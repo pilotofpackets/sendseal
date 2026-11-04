@@ -1,121 +1,111 @@
-# Projektbeschreibung: Self-Hosted Form-Backend („Formspree-Klon“)
+# Technische Spezifikation: Cloudflare-Native Form-Backend v0.1.0
 
-Ein leichtgewichtiges, datenschutzkonformes und extrem unkompliziertes Backend-System in **Node.js (Express)**, das Formulardaten von beliebigen Websites entgegennimmt und automatisiert per E-Mail (SMTP) weiterleitet. 
-
-Das Produkt ist gezielt für das **Self-Hosting** konzipiert. Es verzichtet bewusst auf komplexe Datenbank-Cluster oder Nutzer-Dashboards. Stattdessen nutzt es eine dateibasierte Konfiguration und dockt direkt an bestehende Mailserver oder SMTP-Relays (z. B. Gmail, SendGrid, eigener Postfix) an.
-
----
-
-## 🎯 Kern-Features
-
-* **Zero-Configuration im Frontend:** Kunden müssen lediglich das `action`-Attribut ihres HTML-Formulars auf die Endpoint-URL anpassen.
-* **UUID/Form-ID Mapping:** Kundendaten (wie die Ziel-E-Mail-Adresse) sind im Frontend unsichtbar. Die Zuordnung geschieht im Backend über eine eindeutige Formular-ID (`form-id`).
-* **Dynamische Felderfassung:** Das System ist komplett agnostisch gegenüber den Formularfeldern. Es liest alle übermittelten `POST`-Parameter dynamisch aus und formatiert sie sauber als Text und HTML-Tabelle in der E-Mail.
-* **Smart Reply-To:** Erkennt das System ein Feld mit dem Namen `email` oder `Email`, wird dieses automatisch als `replyTo`-Adresse in der E-Mail gesetzt. Der Kunde kann so im Mail-Programm direkt auf die Nachricht des Website-Besuchers antworten.
-* **Custom Redirects (`_next`):** Unterstützt native Weiterleitungen. Übergibt das Formular ein verstecktes Feld namens `_next`, wird der Nutzer nach dem Absenden automatisch auf diese Danke-Seite weitergeleitet.
-* **CORS-Enabled:** Standardmäßig so konfiguriert, dass Requests von jeder externen Domain akzeptiert werden (wichtig für den Einsatz auf verschiedenen Kunden-Websites).
+## 📝 Dokumenten-Metadaten
+* **Rolle:** Senior Web Developer & Infrastructure Administrator
+* **Architektur-Ansatz:** Cloudflare-Native Serverless & Edge First
+* **Version:** `v0.1.0` (Feature Added: Core Cloudflare & D1 Spec, RBAC, Repo-Structure)
 
 ---
 
-## 🏗️ Systemarchitektur & Datenfluss
+## 🚀 1. Management Summary & Zielsetzung
 
-Das System basiert auf einer schlanken 3-Komponenten-Struktur:
+Dieses Dokument beschreibt die Architektur und das Repository-Design für einen hochskalierbaren, extrem kosteneffizienten **Formspree-Klon**. Als Grundlage dient der **Cloudflare-Stack** (**Workers** für Compute, **D1** als relationale SQL-Datenbank). 
 
-```
-[ Kunden-Website (HTML-Formular) ]
-               │
-               │ (HTTP POST mit Formulardaten)
-               ▼
-   [ Express-Server (Port 3000) ] ◄─── Liest Zuordnung ─── [ config.json ]
-               │
-               │ (Authentifiziert via .env)
-               ▼
-     [ SMTP-Server (z. B. Gmail) ]
-               │
-               │ (E-Mail Zustellung)
-               ▼
-      [ Kunde / Empfänger ]
-```
+Da der E-Mail-Versand (SMTP, SendGrid, Mailgun etc.) entkoppelt über externe APIs oder Drittanbieter-Relays erfolgt, entfällt der Bedarf für klassische, teure Server-Infrastrukturen (VPS). Das gesamte System operiert direkt an der Edge.
 
-1. **Anfrage:** Ein Website-Besucher füllt ein Formular aus und klickt auf Absenden.
-2. **Validierung:** Der Server nimmt den Request unter `/f/:formId` entgegen und prüft in der `config.json`, ob die ID existiert und aktiv ist.
-3. **Verarbeitung:** Die Daten werden in Plain-Text und HTML übersetzt.
-4. **Versand:** Die E-Mail wird über den in der `.env` definierten SMTP-Zugang verschickt.
-5. **Antwort:** Der Client erhält entweder ein JSON/Text-Feedback oder wird per HTTP 302 (`_next`) weitergeleitet.
+### 🔋 Free-Tier Optimierung (D1 / Workers)
+Aufgrund der strengen Free-Tier-Limits von Cloudflare (insb. 5 Millionen Lese- und 100.000 Schreibzugriffe pro Tag bei D1) wird die Architektur konsequent auf **Ressourcensparsamkeit** getrimmt:
+* **Write-Minimierung:** Formulardaten werden **niemals persistent in der Datenbank gespeichert** (No-Storage Proxy-Prinzip). Sie werden im Worker-Memory verarbeitet und direkt an den Mail-Provider gestreamt.
+* **Read-Caching:** Die Zuordnung von `form_id` zu den Kunden- und Routing-Informationen wird aggressiv via **Cloudflare KV** oder In-Memory-Caching im Worker zwischengespeichert, um D1-Datenbankabfragen (Reads) bei jedem Formular-Inbound gegen Null zu senken.
 
 ---
 
-## 🛠️ Technische Spezifikation
+## 📁 2. Repository-Struktur (Monorepo)
 
-### 1. Umgebungsvariablen (`.env`)
-Sämtliche sensiblen Zugangsdaten und Server-Konfigurationen werden über Umgebungsvariablen gesteuert.
+Das Repository ist als professionelles Monorepo organisiert. Es trennt Concerns strikt nach funktionalen Layers, um Wartbarkeit, CI/CD-Pipelines und lokale Entwicklung sauber zu isolieren.
 
-```env
-PORT=3000
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=465
-SMTP_SECURE=true
-SMTP_USER=dein-server-email@gmail.com
-SMTP_PASS=dein-app-passwort
 ```
-
-### 2. Datenstruktur (`config.json`)
-Die Verwaltung der Formulare und Kunden erfolgt über eine flache JSON-Struktur. Dies ermöglicht schnelle Änderungen ohne Datenbank-Overhead und lässt sich bei Bedarf problemlos versionieren (z. B. via Git) oder durch ein einfaches Skript beschreiben.
-
-```json
-{
-  "forms": {
-    "kunden-id-marketing-2027": "marketing@zielkunde.de",
-    "kontakt-firma-xyz": "info@firma-xyz.com"
-  }
-}
+├── .github/                # CI/CD Workflows (Syntax-Checks, Deployment)
+├── apps/
+│   ├── backend/            # Cloudflare Worker Code (Wrangler, Hono API)
+│   └── frontend/           # Admin-Dashboard (Vite, React/Svelte/Vue)
+├── infrastructure/         # Terraform / Wrangler Environments (Dev, Prod)
+├── packages/               # Shared Utilities / Shared Types
+├── prj-miscs/              # Wiederverwendbare, projektunabhängige Assets (z.B. SQL-Snippets, Docker-Dev-Mail-Server)
+├── tools/                  # Build-Skripte, Migrations-Tools, CLI-Hilfsmittel
+├── package.json            # Monorepo Workspace Konfiguration
+└── README.md               # Diese Spezifikation
 ```
-
-### 3. API-Endpunkte
-
-#### `POST /f/:formId`
-Nimmt die Formulardaten entgegen.
-
-* **URL-Parameter:** `formId` (String) – Die in der `config.json` hinterlegte Kennung.
-* **Content-Type:** `application/x-www-form-urlencoded` oder `application/json`
-* **Spezial-Felder im Body:**
-  * `_next` (Optional): Eine valide URL, auf die nach erfolgreichem Versand weitergeleitet wird.
-  * `email` / `Email` (Optional): Wird als Antwortadresse für die E-Mail genutzt.
-* **Ergebnis-Codes:**
-  * `200 OK` / `302 Found`: Formular erfolgreich verarbeitet (und ggf. weitergeleitet).
-  * `404 Not Found`: Die `formId` existiert nicht in der Konfiguration.
-  * `500 Internal Server Error`: Fehler beim Verbindungsaufbau zum SMTP-Server.
 
 ---
 
-## 🔒 Sicherheit & Datenschutz (GDPR / DSGVO)
+## 🔐 3. Identitäts- & Rechtemanagement (RBAC)
 
-Da dieses Produkt zum **Selbsthosten** gedacht ist, bietet es gegenüber Drittanbietern wie Formspree erhebliche Datenschutzvorteile:
+Das Admin-Menü verfügt über eine native User- und Rollenverwaltung, die direkt in der Cloudflare D1 Instanz abgebildet wird. Wir starten mit einer zweistufigen Hierarchie:
 
-* **Keine Datenhaltung (No-Storage):** Der Server fungiert als reiner Proxy. Formulardaten werden im Arbeitsspeicher verarbeitet, als E-Mail verschickt und **niemals** auf der lokalen Festplatte des Servers oder in einer Datenbank zwischengespeichert.
-* **Eigener Mailserver:** Durch den Einsatz eines eigenen SMTP-Servers verbleiben die potenziell sensiblen Kundendaten (z. B. Bewerbungsformulare, Kontaktanfragen) komplett in der eigenen Infrastruktur.
-* **IP-Anonymisierung:** Das System loggt standardmäßig keine IP-Adressen der Endnutzer in persistenten Logdateien.
+### Rollen-Definition
+1. **Admin (Rolle `0`):** Voller Systemzugriff. Kann Benutzer anlegen, Passwörter zurücksetzen, Rollen verändern, globale SMTP/API-Mail-Gateways konfigurieren und alle Form-Mappings einsehen.
+2. **User (Rolle `1`):** Eingeschränkter Zugriff. Kann nur die ihm explizit zugewiesenen Form-IDs verwalten, Log-Statistiken einsehen und Destinations (Ziel-E-Mails) für eigene Formulare ändern.
+
+### Minimales Datenbankschema (D1)
+```sql
+-- prj-miscs/database/schema.sql
+CREATE TABLE roles (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE
+);
+
+INSERT INTO roles (id, name) VALUES (0, 'Admin'), (1, 'User');
+
+CREATE TABLE users (
+    id TEXT PRIMARY KEY, -- UUID
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    role_id INTEGER NOT NULL REFERENCES roles(id),
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE forms (
+    id TEXT PRIMARY KEY, -- Die öffentliche Form-ID (UUID)
+    user_id TEXT NOT NULL REFERENCES users(id),
+    target_email TEXT NOT NULL,
+    custom_redirect TEXT, -- _next URL
+    is_active INTEGER DEFAULT 1,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+```
 
 ---
 
-## 🚀 Deployment & Betrieb
+## 🛠️ 4. Qualitätssicherung (Testing-Strategie)
 
-Das Projekt ist für den Betrieb auf einem kleinen Virtual Private Server (VPS) optimiert (schon 512 MB RAM sind absolut ausreichend).
+Um die Pipeline schlank und die Entwicklungsgeschwindigkeit hoch zu halten, verzichten wir bewusst auf schwerfällige Integrationstests (wie Playwright, lokale Express-Instanzen oder emulierte Browser-Szenarien).
 
-### Ausführung mit PM2
-Für den produktiven Einsatz wird der Prozessmanager **PM2** empfohlen. Er sorgt dafür, dass die Anwendung nach Server-Neustarts oder Abstürzen automatisch neu startet und loggt Fehlermeldungen.
+### Testing-Scope:
+* **Syntax- & Type-Checks:** Validierung mittels TypeScript (`tsc --noEmit`) und ESLint im Pre-Commit-Hook sowie in der CI/CD-Pipeline.
+* **Wrangler Validation:** Automatische Syntax- und Konfigurationsprüfung der `wrangler.toml` vor jedem Edge-Deployment.
 
-```bash
-# Abhängigkeiten installieren
-npm install
+---
 
-# Anwendung im Hintergrund starten
-pm2 start server.js --name "formspree-clone"
+## 📦 5. Das "prj-miscs" Verzeichnis
+Alle Werkzeuge und Konfigurationen, die universell einsetzbar sind, wandern strikt in dieses Verzeichnis, um die Business-Logik im Kern-Repository sauber zu halten:
+* `/prj-miscs/database/`: Globale SQL-Initialisierungsskripte.
+* `/prj-miscs/smtp-test-server/`: Ein lokales Docker-Compose-Setup für einen Test-Mailserver (z. B. Mailpit), um Mail-Inbounds lokal ohne Gmail-Kontingent-Verbrauch zu testen.
 
-# Autostart bei Server-Reset einrichten
-pm2 startup
-pm2 save
+---
+
+## 🔄 6. Release- & Versionierungs-Regeln
+
+Das Projekt folgt einer strikten, an SemVer angelehnten Versionierungs-Infrastruktur. **Die aktuellste Versionsnummer muss zwingend in der Fußzeile des Admin-Frontends ausgegeben werden.**
+
+### Format: `vX.Y.Z`
+* **`X` (Major Release):** Exklusiv vom Product Owner / Auftraggeber vorgegeben. Technischer Start bei `0`.
+* **`Y` (Feature Added):** Wird bei jeder funktionalen Erweiterung inkrementiert (z. B. Integration neuer Mail-Provider, RBAC-Erweiterung).
+* **`Z` (Bugfix):** Inkrementierung bei reinen Fehlerbehebungen, Syntax-Korrekturen oder Security-Patches.
+
+***
+
+### 📄 Fußzeile / Footer-Spezifikation
 ```
-
-### Skalierung & Erweiterbarkeit
-Sollte das Produkt später wachsen, lässt sich die `config.json` ohne Code-Änderungen gegen eine relationale Datenbank (wie SQLite oder PostgreSQL) austauschen. Für den unkomplizierten Start ist die dateibasierte Variante jedoch unschlagbar wartungsarm.
+© 2026 Cloudflare-Native Formspree-Klon | Systemstatus: Operational | Version v0.1.0
+```
