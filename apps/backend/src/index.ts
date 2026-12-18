@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { PRODUCT_NAME, VERSION } from "@sendseal/shared";
 import type { AppEnv } from "./env.js";
+import { ingest } from "./ingest/route.js";
 
 const app = new Hono<AppEnv>();
 
@@ -16,6 +17,8 @@ app.get("/health", (c) =>
     environment: c.env.ENVIRONMENT,
   }),
 );
+
+app.route("/", ingest);
 
 app.notFound((c) => c.json({ ok: false, error: "not_found" }, 404));
 

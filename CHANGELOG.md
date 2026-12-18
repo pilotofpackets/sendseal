@@ -2,6 +2,25 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.5.0] – 2026-12-18
+
+### Hinzugefügt
+- Endpunkt `POST /f/:formId`: liest urlencoded, multipart und JSON; Größe wird beim Lesen begrenzt (64 KB)
+- Grenzen für Feldanzahl, Feldnamen und Feldlängen
+- Steuerfelder `_subject`, `_replyto`, `_next`, `_gotcha`, `_template`, `_envelope`, `_ts` werden abgetrennt; Betreff und Reply-To ohne Zeilenumbrüche (gegen Header-Injection)
+- Reply-To wird automatisch aus `email`/`_replyto` übernommen, wenn die Adresse gültig ist
+- Antworten: JSON für AJAX, sonst Redirect (303) oder eigene Danke-/Fehlerseite
+- `_next` nur auf erlaubte Seiten (kein Open Redirect)
+- CORS inkl. Preflight (`OPTIONS`) passend zur Origin-Allowlist
+- `GET /f/:formId` erklärt, dass nur POST angenommen wird
+
+### Geändert
+- CI startet nur noch manuell (Actions-Minuten aufgebraucht); lokal prüft `pnpm verify` dasselbe
+
+### Hinweis
+- Die Einsendung wird angenommen und geprüft, aber noch nicht zugestellt (kommt mit `v0.7.0`)
+- E2E-Formulare werden bis `v0.14.0` mit `e2e_required` abgelehnt
+
 ## [0.4.0] – 2026-12-18
 
 ### Hinzugefügt

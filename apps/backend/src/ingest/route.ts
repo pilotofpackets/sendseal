@@ -1,0 +1,99 @@
+/**
+ * POST /f/:formId – nimmt eine Einsendung entgegen.
+ *
+ * Reihenfolge (günstigste Prüfung zuerst, docs/konzept.md 5.1):
+ *   Form existiert/aktiv → Größe/Format → Felder → Einsendung bauen → Antwort
+ * Weitere Prüfungen (Origin, Honeypot, Rate Limit, Turnstile) und die Zustellung
+ * werden in den folgenden Versionen an den markierten Stellen ergänzt.
+ */
+import { Hono } from "hono";
+import { randomId, type FormConfig, type Submission } from "@sendseal/shared";
+import type { AppEnv } from "../env.js";
+import { loadFormConfig } from "../config/forms.js";
+import { IngestError } from "./errors.js";
+import { extractControl, userFields } from "./fields.js";
+import { parseFields } from "./parse.js";
+import {
+  corsHeaders,
+  errorResponse,
+  htmlPage,
+  prefersJson,
+  resolveRedirect,
+  safeBackLink,
+  successResponse,
+  toOrigin,
+} from "./respond.js";
+
+export const ingest = new Hono<AppEnv>();
+
+ingest.options("/f/:formId", async (c) => {
+  const origin = toOrigin(c.req.header("origin"));
+  const form = await loadFormConfig(c.env, c.req.param("formId")).catch(() => null);
+  return new Response(null, { status: 204, headers: corsHeaders(form, origin) });
+});
+
+ingest.get("/f/:formId", () =>
+  htmlPage(405, "Nur für Formulare", "Diese Adresse nimmt Formulare per POST entgegen.", null, { Allow: "POST" }),
+);
+
+ingest.post("/f/:formId", async (c) => {
+  const req = c.req.raw;
+  const origin = toOrigin(req.headers.get("origin"));
+  const backLink = safeBackLink(req.headers.get("referer"));
+  let json = prefersJson(req);
+  let form: FormConfig | null = null;
+
+  try {
+    form = await loadFormConfig(c.env, c.req.param("formId"));
+    if (!form) throw new IngestError("not_found", 404);
+    if (!form.isActive) throw new IngestError("form_disabled", 403);
+
+    // [v0.6] Origin-Allowlist und Rate Limit (vor dem Lesen des Bodys)
+
+    const parsed = await parseFields(req);
+    json ||= parsed.isJson;
+    const control = extractControl(parsed.fields);
+
+    // [v0.6] Honeypot und Turnstile
+
+    // [v0.14] E2E-Umschlag prüfen
+    if (form.e2eMode !== "off") throw new IngestError("e2e_required", 501);
+
+    const fields = userFields(parsed.fields);
+    if (Object.keys(fields).length === 0) throw new IngestError("empty_submission", 422);
+
+    if (!form.routes.some((r) => r.channel.verified)) throw new IngestError("no_channels", 503);
+
+    const submission: Submission = {
+      id: randomId(16, "sub_"),
+      formId: form.id,
+      formName: form.name,
+      fields,
+      subject: control.subject,
+      replyTo: control.replyTo,
+      envelope: null,
+      meta: {
+        receivedAt: new Date().toISOString(),
+        origin,
+        country: (req.cf?.country as string | undefined) ?? null,
+      },
+    };
+
+    // [v0.7] Zustellung an die Kanäle (ctx.waitUntil)
+
+    return successResponse({
+      json,
+      submissionId: submission.id,
+      redirect: resolveRedirect(form, control.next, origin),
+      backLink,
+      headers: corsHeaders(form, origin),
+    });
+  } catch (err) {
+    const error = err instanceof IngestError ? err : new IngestError("internal_error", 503);
+    if (!(err instanceof IngestError)) {
+      // Keine Formular-Inhalte loggen, nur den Fehler selbst
+      console.error("ingest_failed", err instanceof Error ? err.message : String(err));
+    }
+    return errorResponse({ json, error, backLink, headers: corsHeaders(form, origin) });
+  }
+});

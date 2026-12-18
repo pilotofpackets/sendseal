@@ -1,9 +1,9 @@
 name: CI
 
+# Nur manueller Start (Actions → CI → "Run workflow"), um keine Actions-Minuten zu verbrauchen.
+# Lokal identisch prüfen mit:  pnpm verify
 on:
-  push:
-    branches: [main, "claude/**"]
-  pull_request:
+  workflow_dispatch:
 
 jobs:
   check:
