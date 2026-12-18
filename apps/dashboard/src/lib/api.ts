@@ -1,0 +1,198 @@
+/** Schlanker Client für die Admin-API (docs/api.md). Same-Origin, Cookies von Cloudflare Access gehen automatisch mit. */
+
+export type Role = "admin" | "user";
+export type ChannelType = "email" | "telegram" | "slack" | "teams" | "discord" | "webhook";
+export type E2eMode = "off" | "pgp" | "hpke";
+
+export interface Me {
+  user: { id: string; email: string; role: Role };
+  version: string;
+  environment: string;
+  publicBaseUrl: string;
+  channelTypes: ChannelType[];
+  features: { queue: boolean; email: boolean; mailFrom: string | null; telegram: boolean; turnstile: boolean };
+}
+
+export interface FormSummary {
+  id: string;
+  userId: string;
+  ownerEmail: string | null;
+  name: string;
+  isActive: boolean;
+  redirectUrl: string | null;
+  allowedOrigins: string[];
+  turnstileRequired: boolean;
+  e2eMode: E2eMode;
+  e2ePlainFields: string[];
+  routeCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ChannelBrief {
+  id: string;
+  type: ChannelType;
+  label: string;
+}
+
+export interface Route {
+  id: string;
+  position: number;
+  channel: ChannelBrief;
+  fallback: ChannelBrief | null;
+}
+
+export interface FormKey {
+  id: string;
+  alg: string;
+  fingerprint: string;
+  label: string | null;
+  active: boolean;
+  createdAt: string;
+  publicKey: string;
+}
+
+export type FormWarning =
+  | "no_routes"
+  | "turnstile_secret_missing"
+  | "mailer_missing"
+  | "telegram_token_missing"
+  | "all_origins_allowed";
+
+export interface FormDetail extends FormSummary {
+  routes: Route[];
+  keys: FormKey[];
+  warnings: FormWarning[];
+}
+
+export interface Channel {
+  id: string;
+  userId: string;
+  ownerEmail: string | null;
+  type: ChannelType;
+  label: string;
+  hint: string | null;
+  configOk: boolean;
+  verified: boolean;
+  routeCount: number;
+  createdAt: string;
+}
+
+export interface User {
+  id: string;
+  email: string;
+  role: Role;
+  formCount: number;
+  channelCount: number;
+  createdAt: string;
+}
+
+export interface TestResult {
+  delivered: boolean;
+  error: string | null;
+  retryable: boolean;
+}
+
+export class ApiError extends Error {
+  override name = "ApiError";
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** Wird bei 401 aufgerufen (Access-Sitzung abgelaufen). */
+let onUnauthenticated: (() => void) | null = null;
+export function setUnauthenticatedHandler(fn: () => void): void {
+  onUnauthenticated = fn;
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, {
+      method,
+      credentials: "same-origin",
+      headers: body !== undefined ? { "content-type": "application/json" } : {},
+      body: body !== undefined ? JSON.stringify(body) : null,
+    });
+  } catch {
+    throw new ApiError(0, "network", "Server nicht erreichbar.");
+  }
+  // Access leitet abgelaufene Sitzungen auf die Login-Seite um – das ist kein JSON
+  const type = res.headers.get("content-type") ?? "";
+  if (!type.includes("application/json")) {
+    if (res.status === 401 || res.status === 403 || res.redirected || res.type === "opaqueredirect") onUnauthenticated?.();
+    throw new ApiError(res.status, "unexpected_response", "Unerwartete Antwort – evtl. ist die Anmeldung abgelaufen.");
+  }
+  const data = (await res.json()) as { ok: boolean; error?: string; message?: string } & T;
+  if (!res.ok || !data.ok) {
+    if (res.status === 401) onUnauthenticated?.();
+    throw new ApiError(res.status, data.error ?? "error", data.message ?? errorText(data.error));
+  }
+  return data;
+}
+
+function errorText(code: string | undefined): string {
+  switch (code) {
+    case "not_found":
+      return "Nicht gefunden.";
+    case "forbidden":
+      return "Keine Berechtigung.";
+    case "rate_limited":
+      return "Zu viele Anfragen, bitte kurz warten.";
+    default:
+      return `Fehler (${code ?? "unbekannt"}).`;
+  }
+}
+
+const get = <T>(p: string) => request<T>("GET", p);
+const post = <T>(p: string, b: unknown = {}) => request<T>("POST", p, b);
+const patch = <T>(p: string, b: unknown) => request<T>("PATCH", p, b);
+const del = <T = { ok: true }>(p: string) => request<T>("DELETE", p);
+
+export const api = {
+  me: () => get<Me>("/me"),
+
+  forms: {
+    list: () => get<{ forms: FormSummary[] }>("/forms").then((r) => r.forms),
+    get: (id: string) => get<{ form: FormDetail }>(`/forms/${id}`).then((r) => r.form),
+    create: (input: { name: string; allowedOrigins?: string[]; redirectUrl?: string | null; turnstileRequired?: boolean; userId?: string }) =>
+      post<{ form: FormDetail }>("/forms", input).then((r) => r.form),
+    update: (id: string, input: Partial<Pick<FormSummary, "name" | "isActive" | "redirectUrl" | "allowedOrigins" | "turnstileRequired" | "e2eMode" | "e2ePlainFields">>) =>
+      patch<{ form: FormDetail }>(`/forms/${id}`, input).then((r) => r.form),
+    remove: (id: string) => del(`/forms/${id}`),
+
+    addRoute: (id: string, channelId: string, fallbackChannelId: string | null) =>
+      post<{ form: FormDetail }>(`/forms/${id}/routes`, { channelId, fallbackChannelId }).then((r) => r.form),
+    updateRoute: (id: string, routeId: string, input: { fallbackChannelId?: string | null; position?: number }) =>
+      patch<{ form: FormDetail }>(`/forms/${id}/routes/${routeId}`, input).then((r) => r.form),
+    removeRoute: (id: string, routeId: string) => del<{ form: FormDetail }>(`/forms/${id}/routes/${routeId}`).then((r) => r.form),
+
+    addKey: (id: string, publicKey: string, label: string | null, enableE2e: boolean) =>
+      post<{ form: FormDetail; fingerprint: string }>(`/forms/${id}/keys`, { publicKey, label, enableE2e }),
+    updateKey: (id: string, keyId: string, input: { active?: boolean; label?: string | null }) =>
+      patch<{ form: FormDetail }>(`/forms/${id}/keys/${keyId}`, input).then((r) => r.form),
+    removeKey: (id: string, keyId: string) => del<{ form: FormDetail }>(`/forms/${id}/keys/${keyId}`).then((r) => r.form),
+  },
+
+  channels: {
+    list: () => get<{ channels: Channel[] }>("/channels").then((r) => r.channels),
+    create: (input: { type: ChannelType; label: string; config: Record<string, unknown>; userId?: string }) =>
+      post<{ channel: Channel }>("/channels", input).then((r) => r.channel),
+    update: (id: string, input: { label?: string; config?: Record<string, unknown> }) =>
+      patch<{ channel: Channel }>(`/channels/${id}`, input).then((r) => r.channel),
+    remove: (id: string) => del(`/channels/${id}`),
+    test: (id: string) => post<{ result: TestResult }>(`/channels/${id}/test`).then((r) => r.result),
+  },
+
+  users: {
+    list: () => get<{ users: User[] }>("/users").then((r) => r.users),
+    create: (email: string, role: Role) => post<{ user: User }>("/users", { email, role }).then((r) => r.user),
+    update: (id: string, role: Role) => patch(`/users/${id}`, { role }),
+    remove: (id: string) => del(`/users/${id}`),
+  },
+};
