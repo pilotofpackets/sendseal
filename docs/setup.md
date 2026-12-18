@@ -1,0 +1,228 @@
+# SendSeal einrichten
+
+Diese Anleitung bringt eine eigene SendSeal-Installation auf Cloudflare zum Laufen. Am Beispiel von `sendseal.de` mit dem Formular-Endpunkt `f.sendseal.de`.
+
+> Alles läuft im Cloudflare-Free-Tier. Es gibt keinen eigenen Server.
+
+## 0. Voraussetzungen
+
+- Cloudflare-Konto, die Domain (hier `sendseal.de`) liegt bei Cloudflare
+- Node.js 22+ und pnpm 10+
+- Repository geklont, im Hauptordner:
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm --filter @sendseal/backend exec wrangler login
+```
+
+## 1. Datenbank und Cache anlegen
+
+```bash
+pnpm --filter @sendseal/backend exec wrangler d1 create sendseal
+```
+
+```bash
+pnpm --filter @sendseal/backend exec wrangler kv namespace create FORMS_CACHE
+```
+
+Die ausgegebenen IDs in `apps/backend/wrangler.toml` eintragen (`database_id` bzw. `id` unter `kv_namespaces`). Dann das Schema anlegen:
+
+```bash
+pnpm --filter @sendseal/backend db:migrate:remote
+```
+
+## 2. Secrets setzen
+
+Einen Schlüssel für die Verschlüsselung der Kanal-Zugangsdaten erzeugen:
+
+```bash
+pnpm --silent cli secrets-key
+```
+
+Diesen Wert als Worker-Secret hinterlegen (die Eingabe wird abgefragt):
+
+```bash
+pnpm --filter @sendseal/backend exec wrangler secret put SECRETS_KEY
+```
+
+Für das CLI denselben Wert in der Shell setzen (nicht in Dateien speichern, die eingecheckt werden):
+
+```bash
+export SENDSEAL_SECRETS_KEY='<derselbe Wert>'
+```
+
+## 3. E-Mail über Cloudflare Email Routing
+
+1. Cloudflare-Dashboard → `sendseal.de` → **Email** → **Email Routing** aktivieren. Cloudflare setzt MX-, SPF- und DKIM-Einträge.
+2. Unter **Destination addresses** die Adresse eintragen, an die Formulare gehen sollen. Dann den Bestätigungslink in der Mail klicken.
+3. In `wrangler.toml` steht `MAIL_FROM = "formular@sendseal.de"`. Die Absender-Adresse muss auf der Domain mit Email Routing liegen.
+
+> ⚠️ Liegt das normale Postfach einer Domain schon bei einem anderen Anbieter (Microsoft 365, Google …), Email Routing **nicht** auf der Hauptdomain einschalten, sonst kommt dort keine Mail mehr an. Stattdessen eine Subdomain verwenden (z. B. `forms.kunde.de`). Bei `sendseal.de` gibt es noch kein anderes Postfach, das passt also.
+
+## 4. Turnstile (empfohlen, bei E2E Pflicht)
+
+1. Cloudflare-Dashboard → **Turnstile** → **Add widget**, Domain(s) der Webseite eintragen
+2. Den **Secret Key** hinterlegen:
+
+```bash
+pnpm --filter @sendseal/backend exec wrangler secret put TURNSTILE_SECRET
+```
+
+3. Den **Site Key** auf der Webseite im Formular verwenden (siehe Abschnitt 8).
+
+## 5. Deployen und eigene Domain
+
+```bash
+pnpm --filter @sendseal/backend deploy
+```
+
+Danach die eigene Domain aktivieren: in `wrangler.toml` die Zeile `routes = [{ pattern = "f.sendseal.de", custom_domain = true }]` einkommentieren, `PUBLIC_BASE_URL` setzen und erneut deployen. Test:
+
+```bash
+curl https://f.sendseal.de/health
+```
+
+## 6. Formular und Kanäle einrichten (CLI)
+
+Alle Befehle ohne `--remote` arbeiten mit der lokalen Datenbank (`wrangler dev`), mit `--remote` mit der echten D1.
+
+```bash
+pnpm --silent cli user:add --email du@sendseal.de --admin --remote
+```
+
+```bash
+pnpm --silent cli form:add --user du@sendseal.de --name "Kontakt" --origins https://meine-seite.de --turnstile --remote
+```
+
+```bash
+pnpm --silent cli channel:add --user du@sendseal.de --type email --label "Postfach" --config '{"to":"du@sendseal.de"}' --remote
+```
+
+```bash
+pnpm --silent cli route:add --form <FORM_ID> --channel <KANAL_ID> --remote
+```
+
+```bash
+pnpm --silent cli snippet --form <FORM_ID>
+```
+
+Übersicht und alle Befehle:
+
+```bash
+pnpm --silent cli list --remote
+```
+
+```bash
+pnpm --silent cli help
+```
+
+### Kanäle im Detail
+
+| Kanal | Was du brauchst | `--config` |
+|---|---|---|
+| E-Mail | bestätigte Destination Address in Email Routing | `{"to":"du@sendseal.de"}` |
+| Telegram | Bot bei **@BotFather** anlegen und Token speichern (`wrangler secret put TELEGRAM_BOT_TOKEN`). Dem Bot schreiben, dann Chat-ID mit `TELEGRAM_BOT_TOKEN=… pnpm --silent cli telegram:chat-id` holen | `{"chatId":"123456789"}` |
+| Slack | Slack-App → **Incoming Webhooks** → Webhook für einen Kanal | `{"webhookUrl":"https://hooks.slack.com/services/…"}` |
+| Teams | Kanal → **Workflows** → Vorlage „Post to a channel when a webhook request is received" → URL kopieren | `{"webhookUrl":"https://….logic.azure.com/…"}` |
+| Discord | Kanal-Einstellungen → **Integrationen** → **Webhooks** → URL kopieren | `{"webhookUrl":"https://discord.com/api/webhooks/…"}` |
+| Webhook | eigene https-URL (z. B. n8n), Secret mit mind. 16 Zeichen | `{"url":"https://…","secret":"…"}` |
+
+Ein Kanal kann mehreren Formularen zugeordnet werden. Ein Formular kann an mehrere Kanäle gehen. Mit `route:add … --fallback <KANAL_ID>` springt ein Ersatzkanal ein, wenn die Zustellung fehlschlägt.
+
+### Webhook-Signatur prüfen (Beispiel Node.js)
+
+```js
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+function verify(req, rawBody, secret) {
+  const ts = req.headers["x-sendseal-timestamp"];
+  const sig = req.headers["x-sendseal-signature"] ?? "";
+  if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false; // älter als 5 Minuten
+  const expected = "sha256=" + createHmac("sha256", secret).update(`${ts}.${rawBody}`).digest("hex");
+  return sig.length === expected.length && timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
+}
+```
+
+## 7. Ende-zu-Ende-Verschlüsselung (PGP)
+
+Du brauchst ein PGP-Schlüsselpaar. Der **öffentliche** Schlüssel kommt zu SendSeal, der **private** bleibt nur bei dir.
+
+**Variante A: mit Thunderbird (empfohlen, wenn du Thunderbird nutzt)**
+1. Thunderbird → Konten-Einstellungen → **Ende-zu-Ende-Verschlüsselung** → **Schlüssel hinzufügen** → **Neuen OpenPGP-Schlüssel erzeugen**
+2. Danach in der OpenPGP-Schlüsselverwaltung den Schlüssel auswählen → **Datei** → **Öffentliche(n) Schlüssel in Datei exportieren** → `public.asc`
+3. Thunderbird entschlüsselt eingehende SendSeal-Mails dann automatisch.
+
+**Variante B: mit dem SendSeal-CLI**
+
+```bash
+pnpm --silent cli keygen --name "Dein Name" --email du@sendseal.de --out ./keys
+```
+
+`keys/private.asc` danach in Thunderbird (oder Proton Mail, Mailvelope, GnuPG) importieren, sicher sichern und aus dem Ordner löschen.
+
+**Öffentlichen Schlüssel hinterlegen und E2E einschalten:**
+
+```bash
+pnpm --silent cli key:add --form <FORM_ID> --file ./keys/public.asc --label "Laptop" --enable --remote
+```
+
+Optional Felder unverschlüsselt erlauben, z. B. damit „Antworten" direkt an den Absender geht:
+
+```bash
+pnpm --silent cli form:set --form <FORM_ID> --plain email --remote
+```
+
+> ⚠️ Geht der private Schlüssel verloren, sind alle verschlüsselten Nachrichten **unwiederbringlich** unlesbar.
+
+## 8. Auf der Webseite einbinden
+
+**Mit embed.js** (AJAX, Spam-Schutz und E2E automatisch):
+
+```html
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script src="https://f.sendseal.de/embed.js" defer></script>
+
+<form data-sendseal="FORM_ID" data-fingerprint="5825 A9F4 2B86 …">
+  <input type="text" name="name" required>
+  <input type="email" name="email" required>
+  <textarea name="message" required></textarea>
+  <div class="cf-turnstile" data-sitekey="DEIN_SITE_KEY"></div>
+  <button type="submit">Senden</button>
+</form>
+```
+
+- `data-fingerprint` nur bei E2E-Formularen. Den Wert gibt `key:add` aus. Er schützt davor, dass jemand den Schlüssel austauscht.
+- `data-success-message`, `data-redirect` und `data-keep-values` passen das Verhalten an.
+
+**Ohne JavaScript:** siehe `pnpm --silent cli snippet --form <FORM_ID>`. Formulare mit E2E funktionieren nur mit JavaScript.
+
+## 9. Lokal entwickeln
+
+```bash
+cp apps/backend/.dev.vars.example apps/backend/.dev.vars
+```
+
+In `.dev.vars` einen `SECRETS_KEY` eintragen (siehe Schritt 2) und für Turnstile den Testschlüssel `1x0000000000000000000000000000000AA`. Dann:
+
+```bash
+pnpm --filter @sendseal/backend db:migrate:local
+```
+
+```bash
+pnpm dev
+```
+
+Der Worker läuft unter `http://localhost:8787` mit lokaler D1 und lokalem KV. Gesendete Mails landen als `.eml`-Dateien unter `apps/backend/.wrangler/tmp/email/`.
+
+Vor jedem Commit:
+
+```bash
+pnpm verify
+```
+
+## 10. Statistik
+
+Zähler (eingegangen, Spam, abgelehnt, zugestellt, fehlgeschlagen) landen ohne Inhalte in Workers Analytics Engine (`sendseal_events`). Abfrage über die Analytics-Engine-SQL-API, Beispiel in `apps/backend/src/analytics.ts`.

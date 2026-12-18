@@ -34,6 +34,11 @@ id = "00000000000000000000000000000000"
 [[send_email]]
 name = "MAILER"
 
+# Statistik (Zähler ohne Inhalte) über Workers Analytics Engine – optional
+[[analytics_engine_datasets]]
+binding = "ANALYTICS"
+dataset = "sendseal_events"
+
 # Rate Limits (Workers Rate Limiting). namespace_id ist eine frei wählbare Zahl pro Konto.
 # period: 10 oder 60 Sekunden.
 [[ratelimits]]

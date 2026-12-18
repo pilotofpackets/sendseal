@@ -1,0 +1,19 @@
+{
+  "name": "@sendseal/tools",
+  "version": "0.15.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/cli.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/cli.mjs --log-level=warning",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@sendseal/channels": "workspace:*",
+    "@sendseal/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "openpgp": "^6.3.3"
+  }
+}

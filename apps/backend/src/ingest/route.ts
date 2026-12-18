@@ -10,6 +10,7 @@ import { randomId, type Envelope, type FormConfig, type Submission } from "@send
 import type { AppEnv } from "../env.js";
 import { loadFormConfig } from "../config/forms.js";
 import { dispatch } from "../dispatch/dispatch.js";
+import { track } from "../analytics.js";
 import { IngestError } from "./errors.js";
 import { parseEnvelope } from "./envelope.js";
 import { extractControl, isValidEmail, userFields } from "./fields.js";
@@ -61,6 +62,7 @@ ingest.post("/f/:formId", async (c) => {
     if (spam) {
       // Still verwerfen: Bots sollen nicht lernen, woran sie erkannt wurden
       console.info("spam_dropped", form.id, spam);
+      track(c.env, "spam", form.id, spam);
       return successResponse({
         json,
         submissionId: randomId(16, "sub_"),
@@ -101,6 +103,7 @@ ingest.post("/f/:formId", async (c) => {
       },
     };
 
+    track(c.env, "received", form.id, envelope ? "e2e" : "plain");
     // Zustellung im Hintergrund: der Besucher bekommt sofort eine Antwort
     c.executionCtx.waitUntil(dispatch(c.env, form, submission));
 
@@ -113,6 +116,7 @@ ingest.post("/f/:formId", async (c) => {
     });
   } catch (err) {
     const error = err instanceof IngestError ? err : new IngestError("internal_error", 503);
+    if (form) track(c.env, "rejected", form.id, error.code);
     if (!(err instanceof IngestError)) {
       // Keine Formular-Inhalte loggen, nur den Fehler selbst
       console.error("ingest_failed", err instanceof Error ? err.message : String(err));

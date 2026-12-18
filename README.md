@@ -4,7 +4,7 @@
 
 SendSeal ist ein selbst gehostetes Form-Backend auf Cloudflare, ähnlich wie Formspree, FormSubmit oder Web3Forms. Du bindest ein Formular auf einer beliebigen Webseite ein. SendSeal nimmt die Einsendungen entgegen, sortiert Spam aus und leitet sie weiter an **E-Mail, Telegram, Slack, Microsoft Teams, Discord oder einen Webhook**.
 
-> 🚧 **Status:** in Entwicklung (Meilenstein 1, MVP). Noch nicht produktiv getestet. Siehe [Umsetzungsplan](docs/plan.md).
+> 🚧 **Status:** Meilenstein 1 (MVP) ist umgesetzt und lokal getestet, aber **noch nicht auf Cloudflare deployt**. Siehe [Umsetzungsplan](docs/plan.md) und [Einrichtung](docs/setup.md).
 
 ## Was SendSeal anders macht
 
@@ -55,11 +55,9 @@ packages/
   channels/     ein Adapter pro Kanal (E-Mail, Telegram, Slack, ...)
   embed/        embed.js für Webseiten (inkl. E2E-Verschlüsselung)
 prj-miscs/      Datenbank-Schema, lokaler Test-Mailserver (Mailpit)
-tools/          CLI zum Einrichten von Formularen und Kanälen
+tools/          CLI zum Einrichten (Formulare, Kanäle, PGP-Schlüssel), release-tags.sh
 docs/           Konzept und Umsetzungsplan
 ```
-
-Einige Ordner entstehen erst mit den nächsten Versionen.
 
 ## Entwicklung
 
@@ -79,10 +77,11 @@ pnpm verify
 pnpm --filter @sendseal/backend dev
 ```
 
-Eine Anleitung für die Einrichtung auf Cloudflare (D1, KV, Email Routing, Turnstile) folgt mit `v0.15.0`.
+Einrichtung auf Cloudflare (D1, KV, Email Routing, Turnstile, Kanäle, PGP): **[docs/setup.md](docs/setup.md)**. Formulare und Kanäle legt das CLI an (`pnpm --silent cli help`).
 
 ## Dokumentation
 
+- [Einrichtung](docs/setup.md): Schritt für Schritt auf Cloudflare, Kanäle, PGP, Einbindung
 - [Konzept](docs/konzept.md): Architektur, Kanäle, Sicherheit, E2E, Betriebsmodell
 - [Umsetzungsplan](docs/plan.md): Versionen und Meilensteine
 - [Anforderungen / technische Spezifikation](docs/anforderungen.md): Rahmenbedingungen (Cloudflare, No-Storage, RBAC, Versionierung)
@@ -90,7 +89,7 @@ Eine Anleitung für die Einrichtung auf Cloudflare (D1, KV, Email Routing, Turns
 
 ## Versionierung
 
-`vX.Y.Z`: `X` setzt der Auftraggeber, `Y` steigt bei jeder neuen Funktion, `Z` bei Bugfixes. Jede Version ist ein eigener Merge auf `main` mit Git-Tag.
+`vX.Y.Z`: `X` setzt der Auftraggeber, `Y` steigt bei jeder neuen Funktion, `Z` bei Bugfixes. Jede Version ist ein eigener Pull Request bzw. Merge-Commit `Merge vX.Y.Z: …` auf `main`. Fehlende GitHub-Releases/Tags legt `tools/release-tags.sh` an.
 
 ## Lizenz
 

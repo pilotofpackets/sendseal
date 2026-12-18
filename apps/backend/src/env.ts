@@ -11,6 +11,8 @@ export interface Env {
   MAILER?: SendEmail;
   /** Absenderadresse auf der Email-Routing-Domain, z. B. formular@sendseal.de */
   MAIL_FROM?: string;
+  /** optional: Workers Analytics Engine für Zähler (ohne Inhalte) */
+  ANALYTICS?: AnalyticsEngineDataset;
   /** D1: Users, Forms, Kanäle, Schlüssel – nie Formular-Inhalte */
   DB: D1Database;
   /** KV: Cache für Form-Konfigurationen (form:v1:<id>) */
