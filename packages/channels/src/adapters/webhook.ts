@@ -45,6 +45,7 @@ export const webhookAdapter: ChannelAdapter<WebhookConfig> = {
         replyTo: sub.replyTo,
         fields: sub.envelope ? {} : sub.fields,
         envelope: sub.envelope,
+        openUrl: sub.openUrl ?? null,
         meta: sub.meta,
       },
     });

@@ -37,6 +37,15 @@ export function title(sub: Submission): string {
 export const E2E_NOTICE =
   "Diese Nachricht ist Ende-zu-Ende-verschlüsselt. Der Inhalt ist nur mit deinem privaten Schlüssel lesbar.";
 
+export const OPEN_LABEL = "Nachricht öffnen";
+export const OPEN_TOO_LONG =
+  "Zu lang für einen Link in diesem Kanal – die Nachricht ist im E-Mail-Kanal bzw. per Webhook mit Link „Nachricht öffnen“ enthalten.";
+
+/** Link zur Entschlüsselungsseite (nur E2E-Web-Modus). */
+export function openUrl(sub: Submission): string | null {
+  return sub.envelope && sub.envelope.alg !== "pgp" && sub.openUrl ? sub.openUrl : null;
+}
+
 export function footer(sub: Submission): string {
   const parts = [`Formular: ${sub.formName}`, `Zeit: ${sub.meta.receivedAt}`];
   if (sub.meta.origin) parts.push(`Seite: ${sub.meta.origin}`);
@@ -47,6 +56,8 @@ export function footer(sub: Submission): string {
 export function plainText(sub: Submission): string {
   const lines: string[] = [title(sub), ""];
   if (sub.envelope) lines.push(E2E_NOTICE, "");
+  const url = openUrl(sub);
+  if (url) lines.push(`${OPEN_LABEL}:`, url, "");
   for (const f of renderFields(sub)) {
     lines.push(f.value.includes("\n") ? `${f.label}:\n${f.value}\n` : `${f.label}: ${f.value}`);
   }

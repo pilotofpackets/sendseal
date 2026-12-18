@@ -3,12 +3,14 @@
  * Werte werden vor dem Escapen gekürzt, damit keine Escape-Sequenzen zerschnitten werden.
  */
 import type { Submission } from "@sendseal/shared";
-import { E2E_NOTICE, footer, renderFields, title, truncate } from "./render.js";
+import { E2E_NOTICE, OPEN_LABEL, OPEN_TOO_LONG, footer, openUrl, renderFields, title, truncate } from "./render.js";
 
 export interface ChatFormat {
   escape: (s: string) => string;
   bold: (escaped: string) => string;
   italic: (escaped: string) => string;
+  /** Link mit bereits escaptem Text; die URL besteht nur aus URL-sicheren Zeichen */
+  link: (url: string, escapedText: string) => string;
   maxLength: number;
   maxValueLength: number;
 }
@@ -19,7 +21,16 @@ export function composeChatMessage(sub: Submission, fmt: ChatFormat): string {
   const notice = sub.envelope ? `🔒 ${fmt.escape(E2E_NOTICE)}` : "";
   const cutNotice = fmt.italic(fmt.escape("… gekürzt, vollständige Nachricht per E-Mail"));
 
-  const budget = fmt.maxLength - head.length - foot.length - cutNotice.length - notice.length - 16;
+  // Web-Modus: Link „Nachricht öffnen“ – passt er nicht ins Limit, lieber ein Hinweis als ein abgeschnittener Link
+  const url = openUrl(sub);
+  let open = "";
+  if (url) {
+    const room = fmt.maxLength - head.length - foot.length - notice.length - cutNotice.length - 32;
+    const link = `🔓 ${fmt.bold(fmt.link(url, fmt.escape(OPEN_LABEL)))}`;
+    open = link.length <= room ? link : fmt.italic(fmt.escape(OPEN_TOO_LONG));
+  }
+
+  const budget = fmt.maxLength - head.length - foot.length - cutNotice.length - notice.length - open.length - 16;
   const lines: string[] = [];
   let used = 0;
   let cut = false;
@@ -36,5 +47,5 @@ export function composeChatMessage(sub: Submission, fmt: ChatFormat): string {
     used += line.length + 1;
   }
 
-  return [head, notice, lines.join("\n"), cut ? cutNotice : "", foot].filter(Boolean).join("\n\n");
+  return [head, notice, open, lines.join("\n"), cut ? cutNotice : "", foot].filter(Boolean).join("\n\n");
 }
