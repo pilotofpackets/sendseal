@@ -117,7 +117,7 @@
       <div class="row">
         <h1>{form.name}</h1>
         {#if form.isActive}<span class="badge ok">aktiv</span>{:else}<span class="badge">pausiert</span>{/if}
-        {#if form.e2eMode !== "off"}<span class="badge seal">E2E · PGP</span>{/if}
+        {#if form.e2eMode !== "off"}<span class="badge seal">E2E · {form.e2eMode === "pgp" ? "PGP" : "Web"}</span>{/if}
       </div>
       <div class="row faint small">
         <span>ID <code>{form.id}</code></span>

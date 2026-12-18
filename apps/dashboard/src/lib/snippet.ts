@@ -5,7 +5,8 @@ import { groupFingerprint } from "./format.js";
 
 export function embedSnippet(form: FormDetail, base: string, pin: EmbedPin | null = null): string {
   const b = base.replace(/\/+$/, "");
-  const key = form.keys.find((k) => k.active);
+  const alg = form.e2eMode === "pgp" ? "pgp" : "hpke-x25519-aes256gcm";
+  const key = form.keys.find((k) => k.active && k.alg === alg);
   const turnstile = form.turnstileRequired || form.e2eMode !== "off";
   const attrs = [`data-sendseal="${form.id}"`];
   if (form.e2eMode !== "off" && key) attrs.push(`data-fingerprint="${groupFingerprint(key.fingerprint)}"`);
