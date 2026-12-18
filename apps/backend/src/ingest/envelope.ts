@@ -2,6 +2,7 @@
  * Prüft den E2E-Umschlag (docs/konzept.md, Abschnitt 6.3).
  * Der Server kann den Inhalt nicht lesen – er prüft nur Form und Herkunft des Umschlags.
  */
+import { CIPHERTEXT_PATTERN, encodeOpenPayload, HPKE_ALG } from "@sendseal/hpke/format";
 import type { Envelope, FormConfig } from "@sendseal/shared";
 import { IngestError } from "./errors.js";
 import { cleanHeader } from "./fields.js";
@@ -12,7 +13,7 @@ const PGP_FOOTER = "-----END PGP MESSAGE-----";
 
 export function parseEnvelope(form: FormConfig, raw: string | null): Envelope {
   if (!raw) throw new IngestError("e2e_required", 400);
-  if (form.e2eMode === "hpke") throw new IngestError("e2e_required", 501, "HPKE folgt in Meilenstein 2");
+  const alg = form.e2eMode === "pgp" ? "pgp" : HPKE_ALG;
 
   let data: unknown;
   try {
@@ -23,14 +24,14 @@ export function parseEnvelope(form: FormConfig, raw: string | null): Envelope {
   if (!data || typeof data !== "object") throw new IngestError("invalid_envelope", 400);
   const env = data as Record<string, unknown>;
 
-  if (env.v !== 1 || env.alg !== "pgp") throw new IngestError("invalid_envelope", 400);
+  // Nur die Art, die das Formular gerade verlangt, und nur für einen aktiven Schlüssel dieser Art
+  if (env.v !== 1 || env.alg !== alg) throw new IngestError("invalid_envelope", 400);
   const kid = typeof env.kid === "string" ? env.kid : "";
-  if (!form.keys.some((k) => k.id === kid && k.alg === "pgp")) throw new IngestError("invalid_envelope", 400);
+  if (!form.keys.some((k) => k.id === kid && k.alg === alg)) throw new IngestError("invalid_envelope", 400);
 
   const ct = typeof env.ct === "string" ? env.ct.trim() : "";
-  if (!ct.startsWith(PGP_HEADER) || !ct.endsWith(PGP_FOOTER) || ct.length > LIMITS.maxEnvelopeBytes) {
-    throw new IngestError("invalid_envelope", 400);
-  }
+  const shapeOk = alg === "pgp" ? ct.startsWith(PGP_HEADER) && ct.endsWith(PGP_FOOTER) : CIPHERTEXT_PATTERN.test(ct);
+  if (!shapeOk || ct.length > LIMITS.maxEnvelopeBytes) throw new IngestError("invalid_envelope", 400);
 
   // Nur ausdrücklich freigegebene Klartext-Felder
   const plain: Record<string, string> = {};
@@ -47,5 +48,25 @@ export function parseEnvelope(form: FormConfig, raw: string | null): Envelope {
     }
   }
 
-  return { v: 1, alg: "pgp", kid, ct, ...(Object.keys(plain).length > 0 ? { plain } : {}) };
+  return { v: 1, alg, kid, ct, ...(Object.keys(plain).length > 0 ? { plain } : {}) };
+}
+
+/**
+ * E2E-Web-Modus: Link „Nachricht öffnen“. Der Chiffretext steht im #-Teil – Browser schicken ihn nie an einen Server,
+ * auch nicht an SendSeal. Entschlüsselt wird auf /open/ mit dem privaten Schlüssel des Empfängers.
+ */
+export function openUrlFor(base: string, form: FormConfig, envelope: Envelope, receivedAt: string): string | null {
+  if (envelope.alg !== HPKE_ALG) return null;
+  const key = form.keys.find((k) => k.id === envelope.kid);
+  const payload = encodeOpenPayload({
+    v: 1,
+    f: form.id,
+    n: form.name,
+    k: envelope.kid,
+    ...(key ? { fp: key.fingerprint } : {}),
+    ct: envelope.ct,
+    t: receivedAt,
+    ...(envelope.plain ? { p: envelope.plain } : {}),
+  });
+  return `${base.replace(/\/+$/, "")}/open/#${payload}`;
 }
