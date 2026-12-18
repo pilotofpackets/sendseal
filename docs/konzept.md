@@ -1,4 +1,6 @@
-# Konzept: Multi-Channel Form-Backend („Formspree, aber modifiziert")
+# SendSeal – Konzept: Multi-Channel Form-Backend mit E2E-Verschlüsselung
+
+> *„Formspree, aber modifiziert": sicher einsammeln, versiegelt weiterleiten.*
 
 > **Status:** Entwurf / Diskussionsgrundlage
 > **Baut auf:** [`projektbeschreibung_jb.md`](../projektbeschreibung_jb.md) (Cloudflare Workers, D1, No-Storage, RBAC)
@@ -112,7 +114,7 @@ const res = await fetch("https://forms.example.com/f/k3J9xQ2mP7aZ", {
 
 ```html
 <script src="https://forms.example.com/embed.js" data-form="k3J9xQ2mP7aZ" defer></script>
-<form data-cmf> ... </form>
+<form data-sendseal> ... </form>
 ```
 
 Das Snippet übernimmt: AJAX-Versand, Ladezustand, Erfolgs- und Fehlermeldungen, Honeypot, Zeitprüfung und Turnstile automatisch.
@@ -278,7 +280,7 @@ Spam wird **still verworfen** (der Bot bekommt trotzdem „ok"), damit Bots nich
 - Kanal-Secrets (Webhook-URLs, Tokens) werden **in D1 verschlüsselt** gespeichert (AES-GCM, Master-Key als `wrangler secret`).
 - **Dashboard-Login:** Am einfachsten und sichersten ist **Cloudflare Access** (Zero Trust, gratis bis 50 Nutzer) vor das Admin-Dashboard zu schalten. Dann gibt es kaum eigenen Auth-Code.
   Alternativ eigener Login: Passwort-Hash mit PBKDF2 über WebCrypto. ⚠️ Das **Free-Tier-CPU-Limit (10 ms)** beachten, bcrypt/argon2 sind dafür zu schwer. Optional Passkeys/WebAuthn.
-- **API-Keys** für die REST-API: nur gehasht speichern (SHA-256), Präfix zur Anzeige (`cmf_live_ab12…`).
+- **API-Keys** für die REST-API: nur gehasht speichern (SHA-256), Präfix zur Anzeige (`seal_live_ab12…`).
 
 ### 5.5 Datenschutz (DSGVO)
 
@@ -582,25 +584,26 @@ Kunde B: Cloudflare-Konto B → Worker + KV + D1 + Email Routing → Mail an Kun
 ## 12. Entscheidungen & offene Fragen
 
 ### Entschieden
+- ✅ **Projektname: SendSeal**
 - ✅ **E2E-Verschlüsselung** ist fester Bestandteil (PGP in v0.2, Web-Modus in v0.3).
 - ✅ **Erst nur für mich, später für Kunden**: jeder Kunde mit **eigener Installation im eigenen Cloudflare-Konto**, kein zentraler SaaS, kein extra Server (siehe Abschnitt 10).
 - ✅ **E-Mail nur an den Betreiber selbst**, über Cloudflare Email Routing. Eigener Mailserver per SMTP ist **mit eingeplant (v0.4), aber nicht bevorzugt** (siehe 4.3).
 - ✅ **Cloudflare + No-Storage** aus der vorhandenen Spezifikation bleiben, das Konzept passt insgesamt.
 
 ### Offen
-1. **Projektname**, danach die **Domain** dazu. Die Domain sollte bei Cloudflare liegen (für Email Routing, SPF/DKIM).
-   Vorschläge mit Domain-Status (Registry-Abfrage am 18.12.2026, .eu war nicht erreichbar):
+1. **Domain für SendSeal.** Stand der Registry-Abfrage vom 18.12.2026:
 
-   | Name | Idee | .de | .com | .dev | .io |
-   |---|---|---|---|---|---|
-   | **Tresorpost** | „Post aus dem Tresor", passt zu E2E | frei | frei | frei | frei |
-   | **Siegelpost** | versiegelte Post | vergeben | frei | frei | frei |
-   | **Formsiegel** | versiegeltes Formular | vergeben | frei | frei | frei |
-   | **SendSeal** | englisch, international | frei | vergeben | frei | ? |
-   | **Sealpost** | englisch | frei | vergeben | vergeben | vergeben |
-   | Formbote, Formkurier, Postfuchs, Kuvert, Formfunk | | vergeben | vergeben | (teils frei) | |
+   | Domain | Status |
+   |---|---|
+   | `sendseal.de` | **registriert**, am 18.12.2026 geändert, Nameserver bei Cloudflare (bei der ersten Abfrage am selben Tag noch frei; klären, ob das unsere Registrierung ist) |
+   | `sendseal.dev` | frei |
+   | `sendseal.io` | frei |
+   | `sendseal.org` | frei |
+   | `getsendseal.com` | frei |
+   | `sendseal.com`, `.net`, `.app` | vergeben |
+   | `sendseal.eu` | nicht prüfbar (Registry nicht erreichbar) |
 
-   „Frei" heißt nur „aktuell nicht registriert". Vor der Entscheidung noch **Markenrecht prüfen** (DPMA / EUIPO).
+   „Frei" heißt nur „aktuell nicht registriert". Vor der Registrierung noch **Markenrecht prüfen** (DPMA / EUIPO). Eine kurze Websuche hat kein Produkt namens „SendSeal" gefunden, nur ähnliche Namen (Seald, SealPact, PostSeal).
 2. **Hast du schon einen PGP-Schlüssel** bzw. nutzt du Thunderbird/Proton? Davon hängt ab, ob der PGP-Modus für dich direkt passt.
 3. **Optionaler Posteingang** im Dashboard ja/nein? (Mit E2E wäre er unkritischer, weil dort nur Chiffretext läge.)
 4. **Frontend-Framework:** Svelte oder React?
