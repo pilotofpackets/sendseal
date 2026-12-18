@@ -47,7 +47,7 @@ Umgesetzt und lokal getestet (`wrangler dev`, Headless-Chromium). **Offen:** ers
 | `v0.21.0` | **Telegram** per Deep-Link verknüpfen | ✅ |
 | `v0.22.0` | `embed.js` versioniert mit **SRI**-Hashes | ✅ |
 | `v0.23.0` | **E2E Stufe 2 (Web-Modus), Teil 1:** HPKE-Paket, Schlüssel im Browser erzeugen mit Passwort-Backup, Entschlüsselungsseite `/open/` | ✅ |
-| `v0.24.0` | **E2E Stufe 2, Teil 2:** Verschlüsseln in `embed.js`, Annahme im Server, Link „Nachricht öffnen“ in Mail und Chat-Kanälen | ⏳ |
+| `v0.24.0` | **E2E Stufe 2, Teil 2:** Verschlüsseln in `embed.js`, Annahme im Server, Link „Nachricht öffnen“ in Mail und Chat-Kanälen | ✅ |
 
 ## Meilenstein 3 – Komfort
 

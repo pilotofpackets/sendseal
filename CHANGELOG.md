@@ -2,6 +2,21 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.24.0] – 2026-12-18
+
+### Hinzugefügt
+- **E2E-Web-Modus, Teil 2: einsatzbereit.** `embed.js` verschlüsselt bei Web-Modus-Formularen im Browser per HPKE. Die Krypto-Bibliothek (`/v/hpke-<hash>.js`, 27 KB) wird nur dann nachgeladen und nur mit festem SRI-Hash ausgeführt.
+- `embed.js` rechnet den Fingerprint vor dem Verschlüsseln selbst nach (gegen `data-fingerprint` **und** die Angabe des Servers), jetzt auch bei PGP
+- Server nimmt HPKE-Umschläge an: nur die vom Formular verlangte Art, nur für aktive Schlüssel, Form des Chiffretexts geprüft
+- **Link „Nachricht öffnen“** in allen Kanälen: E-Mail (Text und Button), Telegram, Slack, Discord, Teams (Button `Action.OpenUrl`), Webhook (`openUrl`). Der Chiffretext steht im `#`-Teil und erreicht nie einen Server. Ist der Link für ein Chat-Limit zu lang, erscheint ein Hinweis statt eines abgeschnittenen Links.
+- Web-Modus im Dashboard und per API einschaltbar (`e2eMode: "hpke"`, `features.hpke: true`), Einrichten mit „Hinterlegen und einschalten“ in einem Schritt
+- Nachrichten im Web-Modus kommen strukturiert an (Felder in Formular-Reihenfolge) und erscheinen auf `/open/` als Tabelle, mit „Antworten an …“
+- CLI: `form:set --e2e hpke`
+- Doku: Einrichtung Web-Modus vs. PGP (docs/setup.md, Abschnitt 7)
+
+### Geändert
+- Einbinde-Code im Dashboard nimmt den Fingerprint des Schlüssels, der zum eingeschalteten Modus passt
+
 ## [0.23.0] – 2026-12-18
 
 ### Hinzugefügt

@@ -171,7 +171,35 @@ function verify(req, rawBody, secret) {
 }
 ```
 
-## 7. Ende-zu-Ende-Verschlüsselung (PGP)
+## 7. Ende-zu-Ende-Verschlüsselung
+
+Zwei Modi, pro Formular wählbar. In beiden verschlüsselt schon der Browser des Absenders. SendSeal, Cloudflare, Mail- und Chat-Dienste sehen nur Chiffretext. Turnstile ist bei E2E Pflicht.
+
+| | **Web-Modus** (empfohlen) | **PGP** |
+|---|---|---|
+| Schlüssel | im Dashboard per Klick erzeugt | eigener PGP-Schlüssel (Thunderbird, GnuPG …) |
+| Lesen | Link „Nachricht öffnen“ in Mail **und** Chats → `/open/` im Browser | verschlüsselte Mail, Mailprogramm entschlüsselt |
+| Chats (Telegram, Slack …) | Link zum Öffnen | nur Hinweis |
+| Verfahren | HPKE (RFC 9180): X25519, AES-256-GCM | OpenPGP |
+
+### 7a. Web-Modus
+
+1. Dashboard → Formular → **Ende-zu-Ende-Verschlüsselung → Einrichten**.
+2. Passwort vergeben (mind. 12 Zeichen). Das Schlüsselpaar entsteht im Browser. Der private Schlüssel wird mit dem Passwort verschlüsselt und als Datei `sendseal-schluessel-….json` heruntergeladen. Diese Datei sicher ablegen, z. B. im Passwort-Manager.
+3. Bestätigen → **Hinterlegen und einschalten**. Zum Server geht nur der öffentliche Schlüssel.
+4. Den Einbinde-Code neu kopieren (Abschnitt 8). Er enthält `data-fingerprint`.
+
+Jede Mail und jede Chat-Nachricht enthält dann einen Link **„Nachricht öffnen“**. Er führt auf `https://f.sendseal.de/open/`. Dort Schlüsseldatei wählen (oder einmal „auf diesem Gerät merken“) und Passwort eingeben, dann wird im Browser entschlüsselt.
+
+- Der Chiffretext steht im Link hinter `#`. Diesen Teil schicken Browser nie an einen Server, auch nicht an SendSeal.
+- `/open/` liegt bewusst **nicht** hinter Cloudflare Access (beim Login-Redirect ginge der `#`-Teil verloren) und baut keine Verbindung auf: Die CSP verbietet sie (`connect-src 'none'`).
+- `PUBLIC_BASE_URL` setzen, damit die Links auf die richtige Domain zeigen. Gemerkte Schlüssel gelten pro Domain.
+- Ist eine Nachricht für einen Chat-Link zu lang (Telegram, Slack, Discord haben Zeichenlimits), steht dort ein Hinweis. Mail und Webhook enthalten den Link immer.
+- Webhooks bekommen den Umschlag und zusätzlich `openUrl`.
+
+> ⚠️ Ohne Schlüsseldatei **und** Passwort sind die Nachrichten unwiederbringlich unlesbar. SendSeal kann nichts wiederherstellen.
+
+### 7b. PGP
 
 Du brauchst ein PGP-Schlüsselpaar. Der **öffentliche** Schlüssel kommt zu SendSeal, der **private** bleibt nur bei dir.
 
@@ -208,7 +236,7 @@ pnpm --silent cli form:set --form <FORM_ID> --plain email --remote
 
 ```html
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-<script src="https://f.sendseal.de/v/0.22.0/embed.js"
+<script src="https://f.sendseal.de/v/0.24.0/embed.js"
         integrity="sha384-…" crossorigin="anonymous" defer></script>
 
 <form data-sendseal="FORM_ID" data-fingerprint="5825 A9F4 2B86 …">
@@ -221,9 +249,9 @@ pnpm --silent cli form:set --form <FORM_ID> --plain email --remote
 ```
 
 - **Den fertigen Code mit dem richtigen Hash** liefern das Dashboard (Formular → Einbinden) und `pnpm --silent cli snippet --form <FORM_ID>`.
-- `integrity` (Subresource Integrity): Der Browser führt `embed.js` nur aus, wenn es exakt der veröffentlichten Version entspricht. `embed.js` lädt die PGP-Bibliothek seinerseits nur mit festem Hash. Wer die Dateien auf dem Server austauscht, kann die Verschlüsselung also nicht aushebeln. Versionierte Dateien unter `/v/` ändern sich nie. Neue Funktionen gibt es, wenn man den neuen Code kopiert.
+- `integrity` (Subresource Integrity): Der Browser führt `embed.js` nur aus, wenn es exakt der veröffentlichten Version entspricht. `embed.js` lädt die Krypto-Bibliothek (PGP bzw. HPKE für den Web-Modus) seinerseits nur mit festem Hash. Wer die Dateien auf dem Server austauscht, kann die Verschlüsselung also nicht aushebeln. Versionierte Dateien unter `/v/` ändern sich nie. Neue Funktionen gibt es, wenn man den neuen Code kopiert.
 - Ohne Pinning geht weiterhin `<script src="https://f.sendseal.de/embed.js" defer></script>` (immer die neueste Version). Für E2E-Formulare ist die gepinnte Variante dringend empfohlen.
-- `data-fingerprint` nur bei E2E-Formularen. Den Wert gibt `key:add` aus. Er schützt davor, dass jemand den Schlüssel austauscht.
+- `data-fingerprint` nur bei E2E-Formularen. Den Wert zeigt das Dashboard, bei PGP auch `key:add`. Er schützt davor, dass jemand den Schlüssel austauscht. `embed.js` rechnet den Fingerprint vor dem Verschlüsseln selbst nach.
 - `data-success-message`, `data-redirect` und `data-keep-values` passen das Verhalten an.
 
 **Ohne JavaScript:** siehe `pnpm --silent cli snippet --form <FORM_ID>`. Formulare mit E2E funktionieren nur mit JavaScript.
