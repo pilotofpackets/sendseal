@@ -15,6 +15,10 @@ ENVIRONMENT = "production"
 FORM_CACHE_TTL = "3600"
 # PUBLIC_BASE_URL = "https://f.sendseal.de"
 MAIL_FROM = "formular@sendseal.de"
+# Admin-API /api/* hinter Cloudflare Access (docs/setup.md, Abschnitt 11):
+# ACCESS_TEAM_DOMAIN = "meinteam.cloudflareaccess.com"
+# ACCESS_AUD = "<Application Audience (AUD) Tag>"
+# BOOTSTRAP_ADMIN_EMAIL = "du@sendseal.de"
 
 # D1-Datenbank. Anlegen mit:  pnpm wrangler d1 create sendseal
 # und die ausgegebene database_id hier eintragen.

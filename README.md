@@ -49,7 +49,7 @@ Details zu Steuerfeldern wie `_subject` und `_next`: [Konzept, Abschnitt 3](docs
 
 ```
 apps/
-  backend/      Cloudflare Worker (Hono): Formular-Endpunkt, Kanäle
+  backend/      Cloudflare Worker (Hono): Formular-Endpunkt, Kanäle, Admin-API
 packages/
   shared/       gemeinsame Typen, Version, Krypto-Helfer
   channels/     ein Adapter pro Kanal (E-Mail, Telegram, Slack, ...)
@@ -82,6 +82,7 @@ Einrichtung auf Cloudflare (D1, KV, Email Routing, Turnstile, Kanäle, PGP): **[
 ## Dokumentation
 
 - [Einrichtung](docs/setup.md): Schritt für Schritt auf Cloudflare, Kanäle, PGP, Einbindung
+- [Admin-API](docs/api.md): Endpunkte für Formulare, Kanäle, Schlüssel und Benutzer
 - [Konzept](docs/konzept.md): Architektur, Kanäle, Sicherheit, E2E, Betriebsmodell
 - [Umsetzungsplan](docs/plan.md): Versionen und Meilensteine
 - [Anforderungen / technische Spezifikation](docs/anforderungen.md): Rahmenbedingungen (Cloudflare, No-Storage, RBAC, Versionierung)

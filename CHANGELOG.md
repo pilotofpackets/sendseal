@@ -2,6 +2,25 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.17.0] – 2026-12-18
+
+### Hinzugefügt
+- **Admin-API** unter `/api/*` als Grundlage für das Dashboard ([Referenz](docs/api.md))
+  - Formulare, Routen inkl. Ersatzkanal und Reihenfolge, öffentliche PGP-Schlüssel, Kanäle, Benutzer
+  - `POST /api/channels/:id/test` schickt eine Testnachricht
+  - `warnings` je Formular (z. B. keine Route, Turnstile-Secret fehlt, Email-Routing fehlt)
+- **Anmeldung über Cloudflare Access:** Der Worker prüft das JWT selbst (RS256 gegen die Team-Schlüssel, Aussteller, Audience, Ablauf), ohne Abhängigkeiten
+  - Nur eingetragene Benutzer kommen rein; `BOOTSTRAP_ADMIN_EMAIL` wird beim ersten Login Admin
+  - Lokal ersetzt `DEV_ADMIN_EMAIL` den Login (nur bei `ENVIRONMENT=development`)
+- **Rollen:** Admins sehen alles, Benutzer nur ihre eigenen Formulare und Kanäle (fremde Objekte → 404). Routen verbinden nur Kanäle desselben Besitzers.
+- Kanal-Konfigurationen sind **write-only**: Sie werden verschlüsselt gespeichert, die API zeigt nur einen gekürzten Hinweis (`du…@sendseal.de`, `hooks.slack.com/…`)
+- Eigener Leser für öffentliche PGP-Schlüssel (v4 und v6): Er berechnet den Fingerprint und lehnt private Schlüssel ab, ohne openpgp im Worker
+- Schutz vor Cross-Site-Requests (fremde Origin, nur JSON), `Cache-Control: no-store`
+- Setup-Abschnitt 11: Cloudflare Access einrichten
+
+### Geändert
+- Jede Änderung über die API leert den Cache der betroffenen Formulare sofort
+
 ## [0.16.0] – 2026-12-18
 
 ### Hinzugefügt

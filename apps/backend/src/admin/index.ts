@@ -1,0 +1,59 @@
+/**
+ * Admin-API unter /api/* – Grundlage für das Dashboard.
+ *
+ *   GET    /api/me                         angemeldeter Benutzer, Version, eingerichtete Funktionen
+ *   *      /api/forms[/:id]                Formulare (+ /routes, /keys)
+ *   *      /api/channels[/:id]             Kanäle (+ POST /:id/test)
+ *   *      /api/users[/:id]                nur Admins
+ *
+ * Anmeldung über Cloudflare Access (siehe auth.ts), Antworten immer JSON, nie gecacht.
+ */
+import { Hono } from "hono";
+import { availableChannelTypes } from "@sendseal/channels";
+import { VERSION } from "@sendseal/shared";
+import { requireAccess, sameOriginOnly, type AdminEnv } from "./auth.js";
+import { channelsApi } from "./channels.js";
+import { formsApi } from "./forms.js";
+import { ApiError, apiError } from "./http.js";
+import { usersApi } from "./users.js";
+
+export const adminApi = new Hono<AdminEnv>();
+
+adminApi.use(async (c, next) => {
+  await next();
+  c.header("Cache-Control", "no-store");
+  c.header("X-Content-Type-Options", "nosniff");
+});
+adminApi.use(sameOriginOnly);
+adminApi.use(requireAccess);
+
+adminApi.get("/me", (c) => {
+  const env = c.env;
+  return c.json({
+    ok: true,
+    user: c.get("user"),
+    version: VERSION,
+    environment: env.ENVIRONMENT,
+    publicBaseUrl: env.PUBLIC_BASE_URL ?? new URL(c.req.url).origin,
+    channelTypes: availableChannelTypes(),
+    features: {
+      queue: Boolean(env.DELIVERY_QUEUE),
+      email: Boolean(env.MAILER && env.MAIL_FROM),
+      mailFrom: env.MAIL_FROM ?? null,
+      telegram: Boolean(env.TELEGRAM_BOT_TOKEN),
+      turnstile: Boolean(env.TURNSTILE_SECRET),
+    },
+  });
+});
+
+adminApi.route("/forms", formsApi);
+adminApi.route("/channels", channelsApi);
+adminApi.route("/users", usersApi);
+
+adminApi.notFound((c) => apiError(c, 404, "not_found"));
+
+adminApi.onError((err, c) => {
+  if (err instanceof ApiError) return apiError(c, err.status, err.code, err.message !== err.code ? err.message : undefined);
+  console.error("admin_error", err);
+  return apiError(c, 500, "internal_error");
+});
