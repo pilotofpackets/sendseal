@@ -1,0 +1,16 @@
+# SendSeal – Cloudflare Worker
+# Doku: https://developers.cloudflare.com/workers/wrangler/configuration/
+name = "sendseal"
+main = "src/index.ts"
+compatibility_date = "2025-12-01"
+workers_dev = true
+send_metrics = false
+
+[vars]
+ENVIRONMENT = "production"
+
+[observability]
+enabled = true
+
+# Eigene Domain (erst eintragen, wenn sendseal.de bereit ist):
+# routes = [{ pattern = "f.sendseal.de", custom_domain = true }]
