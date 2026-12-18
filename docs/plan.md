@@ -20,7 +20,7 @@
 | `v0.1.1` | Doku: README, Umsetzungsplan, Changelog | ✅ |
 | `v0.2.0` | Monorepo-Gerüst: pnpm workspaces, TypeScript, ESLint, Wrangler, Hono mit `/health`, CI, Mailpit für lokale Tests | ✅ |
 | `v0.3.0` | Datenbank: D1-Schema und Migrationen, AES-GCM-Verschlüsselung für Kanal-Secrets | ✅ |
-| `v0.4.0` | Form-Config laden: D1 mit KV-Cache | ⏳ |
+| `v0.4.0` | Form-Config laden: D1 mit KV-Cache | ✅ |
 | `v0.5.0` | Ingest-Endpunkt `POST /f/:formId`: Formdaten/JSON einlesen, Limits, Steuerfelder, Redirect- bzw. JSON-Antwort, CORS | ⏳ |
 | `v0.6.0` | Schutz: Origin-Allowlist, Honeypot, Rate Limit, Turnstile | ⏳ |
 | `v0.7.0` | Kanal-Framework: Adapter-Schnittstelle, Darstellung und Escaping, Dispatcher (Fan-out, Fallback, `waitUntil`) | ⏳ |

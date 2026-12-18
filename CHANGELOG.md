@@ -2,6 +2,15 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.4.0] – 2026-12-18
+
+### Hinzugefügt
+- Gemeinsame Typen (`FormConfig`, `Submission`, `Envelope`, `DeliveryResult`, Kanal-Typen) in `packages/shared`
+- Laden der Form-Konfiguration mit drei Ebenen: Arbeitsspeicher → KV (`FORMS_CACHE`) → D1, alle Abfragen in einem D1-Batch
+- Kanal-Secrets bleiben auch im Cache verschlüsselt
+- Unbekannte Form-IDs werden nur im Arbeitsspeicher gemerkt (schont das KV-Schreib-Limit)
+- Konfigurierbare Cache-Dauer `FORM_CACHE_TTL`
+
 ## [0.3.0] – 2026-12-18
 
 ### Hinzugefügt
