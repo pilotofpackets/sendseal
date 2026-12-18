@@ -3,7 +3,7 @@
   import { WARNING_TEXT, formatDate, splitList } from "../lib/format.js";
   import { href, navigate } from "../lib/router.svelte.js";
   import { isAdmin, me } from "../lib/session.svelte.js";
-  import { embedSnippet, plainSnippet } from "../lib/snippet.js";
+  import { embedSnippet, plainSnippet, widgetSnippet } from "../lib/snippet.js";
   import { embed, loadEmbedManifest } from "../lib/embed-manifest.svelte.js";
   import { toast, toastError } from "../lib/toast.svelte.js";
   import Confirm from "../components/Confirm.svelte";
@@ -17,7 +17,7 @@
   let loadError = $state<string | null>(null);
   let saving = $state(false);
   let confirmDelete = $state(false);
-  let snippetMode = $state<"embed" | "plain">("embed");
+  let snippetMode = $state<"embed" | "widget" | "plain">("embed");
 
   // Bearbeitungsstand
   let name = $state("");
@@ -59,8 +59,16 @@
 
   const base = $derived(me().publicBaseUrl);
   // E2E geht nur mit embed.js
-  const mode = $derived(form && form.e2eMode !== "off" ? "embed" : snippetMode);
-  const snippet = $derived(form ? (mode === "embed" ? embedSnippet(form, base, embed.pin) : plainSnippet(form, base)) : "");
+  const mode = $derived(form && form.e2eMode !== "off" && snippetMode === "plain" ? "embed" : snippetMode);
+  const snippet = $derived(
+    form
+      ? mode === "embed"
+        ? embedSnippet(form, base, embed.pin)
+        : mode === "widget"
+          ? widgetSnippet(form, base, embed.pin)
+          : plainSnippet(form, base)
+      : "",
+  );
 
   async function save(e: SubmitEvent) {
     e.preventDefault();
@@ -186,6 +194,7 @@
       <h2>Einbinden</h2>
       <div class="row" role="tablist" aria-label="Variante">
         <button class="btn sm" class:primary={mode === "embed"} role="tab" aria-selected={mode === "embed"} onclick={() => (snippetMode = "embed")}>Mit embed.js</button>
+        <button class="btn sm" class:primary={mode === "widget"} role="tab" aria-selected={mode === "widget"} onclick={() => (snippetMode = "widget")}>Kontakt-Widget</button>
         <button class="btn sm" class:primary={mode === "plain"} role="tab" aria-selected={mode === "plain"} onclick={() => (snippetMode = "plain")} disabled={form.e2eMode !== "off"}>Ohne JavaScript</button>
       </div>
     </div>
@@ -193,7 +202,11 @@
       <pre class="code">{snippet}</pre>
       <div class="spread">
         <p class="faint small">
-          {#if mode === "embed"}
+          {#if mode === "widget"}
+            Schwebender Button unten rechts mit fertigem Formular (Name, E-Mail, Nachricht) – eine Zeile vor <code>&lt;/body&gt;</code>.
+            Optional: <code>data-widget-color="#9f2a2a"</code>, <code>data-widget-position="left"</code>.
+            {#if form.turnstileRequired || form.e2eMode !== "off"}Turnstile-Site-Key eintragen, das Widget lädt Turnstile selbst.{/if}
+          {:else if mode === "embed"}
             AJAX-Versand, Honeypot und Zeitprüfung automatisch.
             {#if embed.pin}embed.js v{embed.pin.version} ist per SRI-Hash festgeschrieben – bei Updates den Code neu kopieren, um neue Funktionen zu bekommen.{/if}
           {:else}

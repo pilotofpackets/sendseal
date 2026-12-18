@@ -252,7 +252,10 @@ Kanal-Konfigurationen:
 ${scriptTag}
 <form data-sendseal="${id}">
   …
-</form>`);
+</form>
+
+<!-- Kontakt-Widget (schwebender Button mit fertigem Formular) -->
+${scriptTag.replace("></script>", ` data-widget="${id}" data-widget-title="Schreib uns"></script>`)}`);
   },
 };
 
