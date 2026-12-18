@@ -1,12 +1,13 @@
 # SendSeal – Umsetzungsplan
 
-> Grundlage: [`konzept.md`](konzept.md) (Was und Warum) und [`../projektbeschreibung_jb.md`](../projektbeschreibung_jb.md) (technische Rahmenbedingungen).
+> Grundlage: [`konzept.md`](konzept.md) (Was und Warum) und [`anforderungen.md`](anforderungen.md) (technische Rahmenbedingungen).
 > Dieses Dokument beschreibt das **Wie und in welcher Reihenfolge**.
 
 ## Arbeitsweise
 
 - **Kleine Versionen:** Jede Funktion bekommt eine eigene Version. Laut Spezifikation steigt `Y` bei jeder neuen Funktion und `Z` bei Bugfixes. Nur der Auftraggeber setzt `X`.
-- **Ein Merge pro Version:** Entwickelt wird auf einem Feature-Branch. Jede Version wird einzeln mit `--no-ff` nach `main` gemergt und als `vX.Y.Z` getaggt.
+- **Ein Merge pro Version:** Entwickelt wird auf einem Feature-Branch. Jede Version kommt als eigener Pull Request bzw. Merge-Commit `Merge vX.Y.Z: <Titel>` nach `main`.
+- **Tags / Releases:** In der Cloud-Umgebung, in der Claude arbeitet, lassen sich keine Tags pushen. Fehlende Releases legt `tools/release-tags.sh` lokal nach (braucht die `gh` CLI).
 - **Prüfung:** `pnpm typecheck`, `pnpm lint` und `wrangler deploy --dry-run`, laut Spezifikation ohne Integrationstests.
   ⚠️ Echte Ende-zu-Ende-Tests auf Cloudflare sind **erst möglich, wenn wieder Test-Kontingent da ist**. Bis dahin ist der Code nur statisch geprüft.
 - **Versionsnummer** steht an genau einer Stelle (`packages/shared/src/version.ts`). Sie wird unter `/health` ausgeliefert und später im Footer des Dashboards angezeigt.
@@ -16,8 +17,8 @@
 
 | Version | Inhalt | Status |
 |---|---|---|
-| `v0.1.1` | Doku: README, Umsetzungsplan, Changelog | ⏳ |
-| `v0.2.0` | Monorepo-Gerüst: pnpm workspaces, TypeScript, ESLint, Wrangler, Hono mit `/health`, CI, Mailpit für lokale Tests | ⏳ |
+| `v0.1.1` | Doku: README, Umsetzungsplan, Changelog | ✅ |
+| `v0.2.0` | Monorepo-Gerüst: pnpm workspaces, TypeScript, ESLint, Wrangler, Hono mit `/health`, CI, Mailpit für lokale Tests | ✅ |
 | `v0.3.0` | Datenbank: D1-Schema und Migrationen, AES-GCM-Verschlüsselung für Kanal-Secrets | ⏳ |
 | `v0.4.0` | Form-Config laden: D1 mit KV-Cache | ⏳ |
 | `v0.5.0` | Ingest-Endpunkt `POST /f/:formId`: Formdaten/JSON einlesen, Limits, Steuerfelder, Redirect- bzw. JSON-Antwort, CORS | ⏳ |
