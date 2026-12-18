@@ -208,7 +208,8 @@ pnpm --silent cli form:set --form <FORM_ID> --plain email --remote
 
 ```html
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-<script src="https://f.sendseal.de/embed.js" defer></script>
+<script src="https://f.sendseal.de/v/0.22.0/embed.js"
+        integrity="sha384-…" crossorigin="anonymous" defer></script>
 
 <form data-sendseal="FORM_ID" data-fingerprint="5825 A9F4 2B86 …">
   <input type="text" name="name" required>
@@ -219,6 +220,9 @@ pnpm --silent cli form:set --form <FORM_ID> --plain email --remote
 </form>
 ```
 
+- **Den fertigen Code mit dem richtigen Hash** liefern das Dashboard (Formular → Einbinden) und `pnpm --silent cli snippet --form <FORM_ID>`.
+- `integrity` (Subresource Integrity): Der Browser führt `embed.js` nur aus, wenn es exakt der veröffentlichten Version entspricht. `embed.js` lädt die PGP-Bibliothek seinerseits nur mit festem Hash. Wer die Dateien auf dem Server austauscht, kann die Verschlüsselung also nicht aushebeln. Versionierte Dateien unter `/v/` ändern sich nie. Neue Funktionen gibt es, wenn man den neuen Code kopiert.
+- Ohne Pinning geht weiterhin `<script src="https://f.sendseal.de/embed.js" defer></script>` (immer die neueste Version). Für E2E-Formulare ist die gepinnte Variante dringend empfohlen.
 - `data-fingerprint` nur bei E2E-Formularen. Den Wert gibt `key:add` aus. Er schützt davor, dass jemand den Schlüssel austauscht.
 - `data-success-message`, `data-redirect` und `data-keep-values` passen das Verhalten an.
 
@@ -249,6 +253,12 @@ pnpm --filter @sendseal/dashboard dev
 ```
 
 Dann `http://localhost:5173/admin/` öffnen.
+
+Nach jedem Versionssprung die neue `embed.js` unveränderlich ablegen (`packages/embed/releases/`, wird eingecheckt; Deploy bricht sonst ab):
+
+```bash
+pnpm --filter @sendseal/embed release
+```
 
 Vor jedem Commit:
 

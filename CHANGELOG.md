@@ -2,6 +2,21 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.22.0] – 2026-12-18
+
+### Hinzugefügt
+- **Versionierte `embed.js` mit Subresource Integrity (SRI):** `/v/<version>/embed.js` ändert sich nie und wird mit `integrity="sha384-…" crossorigin="anonymous"` eingebunden. Der Browser führt nur exakt diese Datei aus.
+- `embed.js` lädt die PGP-Bibliothek nur noch **mit eingebautem SRI-Hash** (`/v/pgp-<hash>.js`). Die Kette Webseite → embed.js → Krypto-Code ist damit lückenlos festgeschrieben, und ein Austausch auf dem Server fällt auf.
+- Releases liegen eingecheckt in `packages/embed/releases/` (nachprüfbar, bleiben nach jedem Deploy erreichbar), mit `manifest.json` als Übersicht aller Versionen und Hashes, ausgeliefert als `/embed-manifest.json`
+- `pnpm --filter @sendseal/embed release`: legt die aktuelle Version ab und verweigert das Überschreiben einer veröffentlichten Version mit anderem Inhalt
+- Dashboard und `pnpm cli snippet` liefern den gepinnten Code mit dem richtigen Hash
+- CORS und lange Cache-Zeiten (`immutable`) für `/v/*`
+
+### Geändert
+- Der Build ist deterministisch (gleiche Quelle → gleicher Hash)
+- Deploy bricht ab, wenn die aktuelle Version nicht als embed-Release vorliegt
+- `/embed.js` (ohne Version) bleibt für einfache Einbindungen erhalten; `/embed-pgp.js` für ältere Einbindungen
+
 ## [0.21.0] – 2026-12-18
 
 ### Hinzugefügt
