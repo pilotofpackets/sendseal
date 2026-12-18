@@ -2,6 +2,12 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.10.0] – 2026-12-18
+
+### Hinzugefügt
+- **Kanal Slack** über Incoming Webhooks; Escaping verhindert `<!channel>`/`@here`, Nutzer-Erwähnungen und versteckte Links. Funktioniert auch mit Slack-kompatiblen Diensten (Mattermost, Rocket.Chat)
+- **Kanal Discord** über Webhooks als Embed; `allowed_mentions` verhindert `@everyone`-Pings, Markdown wird entschärft; nur echte Discord-Webhook-URLs werden akzeptiert
+
 ## [0.9.0] – 2026-12-18
 
 ### Hinzugefügt
