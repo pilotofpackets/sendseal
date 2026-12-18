@@ -25,9 +25,10 @@ export interface AdminUser {
   role: Role;
 }
 
-export type AdminEnv = { Bindings: Env; Variables: { user: AdminUser } };
+/** keyScope ist nur bei der REST-API (/v1, API-Schlüssel) gesetzt. */
+export type AdminEnv = { Bindings: Env; Variables: { user: AdminUser; keyScope?: "read" | "write" } };
 
-const ROLE_ADMIN = 0;
+export const ROLE_ADMIN = 0;
 
 export const requireAccess = createMiddleware<AdminEnv>(async (c, next) => {
   const env = c.env;
