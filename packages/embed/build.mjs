@@ -1,4 +1,12 @@
 // Baut die Browser-Skripte nach dist/ (werden vom Worker als Static Assets ausgeliefert).
+//
+//   dist/embed.js              aktuelle Version (ohne SRI einbindbar)
+//   dist/embed-pgp.js          openpgp für E2E (Kompatibilität mit embed.js < 0.22)
+//   dist/pgp-<hash>.js         dasselbe unter Inhalts-Hash – embed.js lädt es MIT SRI
+//
+// `node build.mjs --release` legt zusätzlich unveränderliche Kopien in releases/ ab (siehe release.mjs).
+import { createHash } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { build } from "esbuild";
 
 const common = {
@@ -6,11 +14,40 @@ const common = {
   minify: true,
   format: "iife",
   legalComments: "none",
-  logLevel: "info",
+  logLevel: "warning",
+  write: false,
 };
 
-// embed.js: klein, wird auf jeder Seite geladen
-await build({ ...common, entryPoints: ["src/embed.ts"], outfile: "dist/embed.js", target: ["es2019"] });
+export const sri = (bytes) => `sha384-${createHash("sha384").update(bytes).digest("base64")}`;
+const shortHash = (bytes) => createHash("sha256").update(bytes).digest("hex").slice(0, 12);
 
-// embed-pgp.js: enthält openpgp.js, wird nur bei E2E-Formularen nachgeladen
-await build({ ...common, entryPoints: ["src/pgp.ts"], outfile: "dist/embed-pgp.js", target: ["es2020"] });
+export async function buildAll() {
+  // 1. PGP-Bundle zuerst: sein Hash wird in embed.js eingebaut
+  const pgp = (await build({ ...common, entryPoints: ["src/pgp.ts"], target: ["es2020"] })).outputFiles[0].contents;
+  const pgpFile = `pgp-${shortHash(pgp)}.js`;
+  const pgpIntegrity = sri(pgp);
+
+  // 2. embed.js: klein, wird auf jeder Seite geladen
+  const embed = (
+    await build({
+      ...common,
+      entryPoints: ["src/embed.ts"],
+      target: ["es2019"],
+      define: {
+        __PGP_PATH__: JSON.stringify(`/v/${pgpFile}`),
+        __PGP_INTEGRITY__: JSON.stringify(pgpIntegrity),
+      },
+    })
+  ).outputFiles[0].contents;
+
+  return { embed, pgp, pgpFile, pgpIntegrity, embedIntegrity: sri(embed) };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+const out = await buildAll();
+mkdirSync("dist/v", { recursive: true });
+writeFileSync("dist/embed.js", out.embed);
+writeFileSync("dist/embed-pgp.js", out.pgp);
+writeFileSync(`dist/v/${out.pgpFile}`, out.pgp);
+console.info(`embed.js ${(out.embed.length / 1024).toFixed(1)} KB · ${out.pgpFile} ${(out.pgp.length / 1024).toFixed(0)} KB`);
+}

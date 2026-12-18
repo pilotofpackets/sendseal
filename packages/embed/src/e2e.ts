@@ -15,14 +15,23 @@ const normalizeFp = (fp: string) => fp.replace(/\s+/g, "").toUpperCase();
 
 let pgpLoading: Promise<SendSealPgp> | null = null;
 
-export function loadPgp(scriptUrl: string): Promise<SendSealPgp> {
+/**
+ * Lädt openpgp nach – mit Subresource Integrity: Der Browser führt das Skript nur aus,
+ * wenn es exakt dem beim Bauen von embed.js festgeschriebenen Hash entspricht.
+ */
+export function loadPgp(scriptUrl: string, integrity: string): Promise<SendSealPgp> {
   if (window.__SendSealPGP) return Promise.resolve(window.__SendSealPGP);
   pgpLoading ??= new Promise((resolve, reject) => {
     const s = document.createElement("script");
     s.src = scriptUrl;
+    s.integrity = integrity;
+    s.crossOrigin = "anonymous";
     s.async = true;
     s.onload = () => (window.__SendSealPGP ? resolve(window.__SendSealPGP) : reject(new E2eError("internal_error")));
-    s.onerror = () => reject(new E2eError("internal_error"));
+    s.onerror = () => {
+      pgpLoading = null;
+      reject(new E2eError("internal_error"));
+    };
     document.head.appendChild(s);
   });
   return pgpLoading;

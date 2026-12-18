@@ -25,7 +25,8 @@ const scriptOrigin = script?.src ? new URL(script.src).origin : location.origin;
 const defaultFormId = script?.dataset.form ?? null;
 const endpointBase = (script?.dataset.endpoint ?? scriptOrigin).replace(/\/+$/, "");
 const selector = script?.dataset.selector ?? "form[data-sendseal]";
-const pgpScriptUrl = script?.src ? new URL("embed-pgp.js", script.src).toString() : `${endpointBase}/embed-pgp.js`;
+// Pfad und SRI-Hash des openpgp-Bundles werden beim Bauen eingesetzt (build.mjs)
+const pgpScriptUrl = new URL(__PGP_PATH__, script?.src || endpointBase).toString();
 
 function endpointFor(form: HTMLFormElement): string | null {
   const own = form.dataset.sendseal;
@@ -90,7 +91,7 @@ function bind(form: HTMLFormElement): void {
     throw err;
   }));
   void getKeyInfo().then((info) => {
-    if (info.e2e !== "off") void loadPgp(pgpScriptUrl).catch(() => undefined);
+    if (info.e2e !== "off") void loadPgp(pgpScriptUrl, __PGP_INTEGRITY__).catch(() => undefined);
   }, () => undefined);
 
   form.addEventListener("submit", async (event) => {
@@ -108,7 +109,7 @@ function bind(form: HTMLFormElement): void {
       let body = new FormData(form);
       if (info.e2e !== "off") {
         status.textContent = "Wird verschlüsselt …";
-        body = await buildEncryptedBody(form, info, await loadPgp(pgpScriptUrl));
+        body = await buildEncryptedBody(form, info, await loadPgp(pgpScriptUrl, __PGP_INTEGRITY__));
       }
       const res = await fetch(endpoint, {
         method: "POST",

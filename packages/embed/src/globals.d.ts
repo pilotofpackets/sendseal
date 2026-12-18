@@ -6,6 +6,10 @@ export interface SendSealPgp {
 }
 
 declare global {
+  /** beim Bauen gesetzt: Pfad und SRI-Hash des openpgp-Bundles */
+  const __PGP_PATH__: string;
+  const __PGP_INTEGRITY__: string;
+
   interface Window {
     SendSeal?: { version: string; bind: (form: HTMLFormElement) => void };
     __SendSealPGP?: SendSealPgp;
