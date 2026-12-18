@@ -1,5 +1,6 @@
 /** Schlanker Client für die Admin-API (docs/api.md). Same-Origin, Cookies von Cloudflare Access gehen automatisch mit. */
 
+import type { RouteCondition } from "@sendseal/shared";
 export type Role = "admin" | "user";
 export type ChannelType = "email" | "telegram" | "slack" | "teams" | "discord" | "webhook";
 export type E2eMode = "off" | "pgp" | "hpke";
@@ -40,6 +41,8 @@ export interface Route {
   position: number;
   channel: ChannelBrief;
   fallback: ChannelBrief | null;
+  condition: RouteCondition | null;
+  conditionText: string;
 }
 
 export type KeyAlg = "pgp" | "hpke-x25519-aes256gcm";
@@ -60,7 +63,9 @@ export type FormWarning =
   | "turnstile_secret_missing"
   | "mailer_missing"
   | "telegram_token_missing"
-  | "all_origins_allowed";
+  | "all_origins_allowed"
+  | "routes_may_miss"
+  | "condition_field_encrypted";
 
 export interface FormDetail extends FormSummary {
   routes: Route[];
@@ -180,7 +185,7 @@ export const api = {
 
     addRoute: (id: string, channelId: string, fallbackChannelId: string | null) =>
       post<{ form: FormDetail }>(`/forms/${id}/routes`, { channelId, fallbackChannelId }).then((r) => r.form),
-    updateRoute: (id: string, routeId: string, input: { fallbackChannelId?: string | null; position?: number }) =>
+    updateRoute: (id: string, routeId: string, input: { fallbackChannelId?: string | null; position?: number; condition?: RouteCondition | null }) =>
       patch<{ form: FormDetail }>(`/forms/${id}/routes/${routeId}`, input).then((r) => r.form),
     removeRoute: (id: string, routeId: string) => del<{ form: FormDetail }>(`/forms/${id}/routes/${routeId}`).then((r) => r.form),
 

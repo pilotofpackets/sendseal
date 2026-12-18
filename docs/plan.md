@@ -51,14 +51,19 @@ Umgesetzt und lokal getestet (`wrangler dev`, Headless-Chromium). **Offen:** ers
 
 ## Meilenstein 3 – Komfort
 
-- Routing-Regeln und Vorlagen pro Kanal
-- Datei-Uploads über R2 (bei E2E im Browser verschlüsselt)
-- Kontakt-Widget (schwebender Button)
-- REST-API mit API-Keys
-- SMTP-Transport für einen eigenen Mailserver (optional, nicht Standard)
+| Version | Inhalt | Status |
+|---|---|---|
+| `v0.25.0` | **Routing-Regeln** pro Kanal: immer / nur wenn … / sonst | ✅ |
+| `v0.26.0` | **Vorlagen** pro Kanal: eigener Betreff und Text mit Platzhaltern | ⏳ |
+| `v0.27.0` | **Kontakt-Widget**: schwebender Button mit fertigem Formular | ⏳ |
+| `v0.28.0` | **REST-API mit API-Keys** (ohne Cloudflare Access, für Skripte und Automationen) | ⏳ |
+| `v0.29.0` | **Datei-Uploads** über R2 mit automatischer Löschung (bei E2E im Browser verschlüsselt) | ⏳ |
+| `v0.30.0` | **SMTP-Transport** für einen eigenen Mailserver (optional, nicht Standard) | ⏳ |
 
 ## Meilenstein 4 – Auslieferung an Kunden
 
-- „Deploy to Cloudflare"-Button und Setup-Skript
-- Update-Weg mit automatischen D1-Migrationen
-- Installations-Anleitung und Datenschutz-Textbausteine
+| Version | Inhalt | Status |
+|---|---|---|
+| `v0.31.0` | **Setup-Skript** und „Deploy to Cloudflare“-Button | ⏳ |
+| `v0.32.0` | **Update-Weg** mit automatischen D1-Migrationen und Hinweis im Dashboard | ⏳ |
+| `v0.33.0` | **Installations-Anleitung** und **Datenschutz-Textbausteine** | ⏳ |

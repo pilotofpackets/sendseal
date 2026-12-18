@@ -19,6 +19,7 @@ import {
 import {
   decryptJson,
   importSecretsKey,
+  selectRoutes,
   type ChannelRef,
   type DeliveryResult,
   type FormConfig,
@@ -60,7 +61,8 @@ export async function dispatch(env: Env, form: FormConfig, submission: Submissio
     return [];
   }
 
-  const routes = uniqueRoutes(form);
+  const routes = routesFor(form, submission);
+  if (routes.length === 0) track(env, "unrouted", form.id, "no_rule_matched");
   const seen = new Set(routes.map((r) => r.channel.id));
 
   const reports = await Promise.all(
@@ -88,14 +90,15 @@ export async function dispatch(env: Env, form: FormConfig, submission: Submissio
   return reports;
 }
 
-/** Bestätigte Routen, jeder Kanal höchstens einmal. */
-export function uniqueRoutes(form: FormConfig): RouteConfig[] {
+/** Bestätigte Routen, deren Regel zur Einsendung passt; jeder Kanal höchstens einmal. */
+export function routesFor(form: FormConfig, submission: Submission): RouteConfig[] {
   const seen = new Set<string>();
-  return form.routes.filter((r) => {
+  const verified = form.routes.filter((r) => {
     if (!r.channel.verified || seen.has(r.channel.id)) return false;
     seen.add(r.channel.id);
     return true;
   });
+  return selectRoutes(verified, submission);
 }
 
 /** Stellt an einen Kanal zu; optional mit einem schnellen Wiederholungsversuch. */

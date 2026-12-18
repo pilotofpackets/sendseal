@@ -9,7 +9,7 @@
  */
 import type { Env } from "./env.js";
 
-export type TrackEvent = "received" | "spam" | "rejected" | "delivered" | "failed";
+export type TrackEvent = "received" | "spam" | "rejected" | "delivered" | "failed" | "unrouted";
 
 export function track(env: Env, event: TrackEvent, formId: string, detail = ""): void {
   try {

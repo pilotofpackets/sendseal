@@ -2,6 +2,19 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.25.0] – 2026-12-18
+
+### Hinzugefügt
+- **Routing-Regeln** pro Kanal: *immer*, *nur wenn …* (alle oder eine von bis zu 10 Regeln) oder *sonst* (nur wenn keine andere Regel zutrifft)
+- Vergleiche: ist, ist nicht, enthält, enthält nicht, beginnt mit, endet mit, ist leer, ist ausgefüllt. Ohne Groß-/Kleinschreibung und bewusst ohne reguläre Ausdrücke (keine ReDoS-Gefahr im Worker).
+- Regeln prüfen Formularfelder, die Webseite (`$origin`) und das Land (`$country`). Bei E2E nur unverschlüsselt erlaubte Felder.
+- Dashboard: Spalte „Wann“ in der Kanal-Tabelle mit Regel-Editor und Vorschau
+- Admin-API: `condition` an Routen (`POST`/`PATCH`), Antwort mit `conditionText`, Fehler `invalid_condition`
+- Neue Hinweise: `routes_may_miss` (alle Kanäle haben eine Bedingung) und `condition_field_encrypted`
+- Statistik-Ereignis `unrouted`, wenn keine Regel passt
+- Tests für die Regel-Auswertung (`packages/shared`)
+- Plan für Meilenstein 3 und 4 in Versionen aufgeteilt
+
 ## [0.24.0] – 2026-12-18
 
 ### Hinzugefügt
