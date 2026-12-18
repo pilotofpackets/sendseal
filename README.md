@@ -1,2 +1,85 @@
-xD
-1
+# SendSeal
+
+**Sicher einsammeln, versiegelt weiterleiten.**
+
+SendSeal ist ein selbst gehostetes Form-Backend auf Cloudflare, ähnlich wie Formspree, FormSubmit oder Web3Forms. Du bindest ein Formular auf einer beliebigen Webseite ein. SendSeal nimmt die Einsendungen entgegen, sortiert Spam aus und leitet sie weiter an **E-Mail, Telegram, Slack, Microsoft Teams, Discord oder einen Webhook**.
+
+> 🚧 **Status:** in Entwicklung (Meilenstein 1, MVP). Noch nicht produktiv getestet. Siehe [Umsetzungsplan](docs/plan.md).
+
+## Was SendSeal anders macht
+
+- 🔐 **Ende-zu-Ende-Verschlüsselung (optional):** Die Nachricht wird schon im Browser verschlüsselt. Server, Mail-Anbieter und Chat-Dienste sehen nur Chiffretext.
+- 🗄️ **Keine Speicherung:** Nachrichten werden nur weitergeleitet, nie in der Datenbank abgelegt.
+- 📣 **Mehrere Kanäle gleichzeitig:** eine Einsendung an Mail *und* Telegram *und* Slack, mit Ersatzkanal, wenn einer ausfällt.
+- ☁️ **Nur Cloudflare, kein eigener Server:** Workers, D1, KV, Email Routing und Turnstile. Jede Installation läuft autark im eigenen Cloudflare-Konto, im Free-Tier.
+- 🛡️ **Spam-Schutz:** Honeypot, Origin-Allowlist, Rate Limit und Cloudflare Turnstile.
+
+## So wird es eingebunden
+
+```html
+<form action="https://f.sendseal.de/f/DEINE_FORM_ID" method="POST">
+  <input type="text"  name="name" required>
+  <input type="email" name="email" required>
+  <textarea name="message" required></textarea>
+  <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
+  <button type="submit">Senden</button>
+</form>
+```
+
+Oder mit JavaScript (AJAX, optional mit E2E-Verschlüsselung):
+
+```html
+<script src="https://f.sendseal.de/embed.js" data-form="DEINE_FORM_ID" defer></script>
+<form data-sendseal> ... </form>
+```
+
+Details zu Steuerfeldern wie `_subject` und `_next`: [Konzept, Abschnitt 3](docs/konzept.md#3-einbindung-auf-webseiten-developer-experience).
+
+## Aufbau des Repos
+
+```
+apps/
+  backend/      Cloudflare Worker (Hono): Formular-Endpunkt, Kanäle
+packages/
+  shared/       gemeinsame Typen, Version, Krypto-Helfer
+  channels/     ein Adapter pro Kanal (E-Mail, Telegram, Slack, ...)
+  embed/        embed.js für Webseiten (inkl. E2E-Verschlüsselung)
+prj-miscs/      Datenbank-Schema, lokaler Test-Mailserver (Mailpit)
+tools/          CLI zum Einrichten von Formularen und Kanälen
+docs/           Konzept und Umsetzungsplan
+```
+
+Einige Ordner entstehen erst mit den nächsten Versionen.
+
+## Entwicklung
+
+Voraussetzungen: Node.js 22+, pnpm 10+, ein Cloudflare-Konto für das Deployment.
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm typecheck && pnpm lint
+```
+
+```bash
+pnpm --filter @sendseal/backend dev
+```
+
+Eine Anleitung für die Einrichtung auf Cloudflare (D1, KV, Email Routing, Turnstile) folgt mit `v0.15.0`.
+
+## Dokumentation
+
+- [Konzept](docs/konzept.md): Architektur, Kanäle, Sicherheit, E2E, Betriebsmodell
+- [Umsetzungsplan](docs/plan.md): Versionen und Meilensteine
+- [Technische Spezifikation](projektbeschreibung_jb.md): Rahmenbedingungen (Cloudflare, No-Storage, RBAC, Versionierung)
+- [Changelog](CHANGELOG.md)
+
+## Versionierung
+
+`vX.Y.Z`: `X` setzt der Auftraggeber, `Y` steigt bei jeder neuen Funktion, `Z` bei Bugfixes. Jede Version ist ein eigener Merge auf `main` mit Git-Tag.
+
+## Lizenz
+
+Noch nicht festgelegt.
