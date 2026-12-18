@@ -2,6 +2,15 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.9.0] – 2026-12-18
+
+### Hinzugefügt
+- **Kanal Telegram** über die Bot API (eigener Bot pro Installation, Secret `TELEGRAM_BOT_TOKEN`)
+- Unterstützt Chats, Gruppen, Kanäle (`@name`) und Themen in Gruppen (`threadId`)
+- Gemeinsamer Chat-Baukasten (`composeChatMessage`): kürzt Werte vor dem Escapen und hält das Zeichenlimit ein (Telegram: 4096)
+- HTML-Escaping für Telegram, keine Link-Vorschau
+- Fehler wie „Chat nicht gefunden" oder falsches Token werden nicht sinnlos wiederholt
+
 ## [0.8.0] – 2026-12-18
 
 ### Hinzugefügt
