@@ -87,6 +87,15 @@ export interface User {
   createdAt: string;
 }
 
+export interface TelegramLink {
+  token: string;
+  url: string;
+  groupUrl: string;
+  botUsername: string;
+  expiresAt: string;
+  webhook: "ok" | "skipped";
+}
+
 export interface TestResult {
   delivered: boolean;
   error: string | null;
@@ -187,6 +196,13 @@ export const api = {
       patch<{ channel: Channel }>(`/channels/${id}`, input).then((r) => r.channel),
     remove: (id: string) => del(`/channels/${id}`),
     test: (id: string) => post<{ result: TestResult }>(`/channels/${id}/test`).then((r) => r.result),
+  },
+
+  telegram: {
+    createLink: (label: string | null, userId?: string) =>
+      post<TelegramLink>("/telegram/links", { label, ...(userId ? { userId } : {}) }),
+    linkStatus: (token: string) =>
+      get<{ status: "pending" | "linked" | "expired"; channelId: string | null }>(`/telegram/links/${token}`),
   },
 
   users: {
