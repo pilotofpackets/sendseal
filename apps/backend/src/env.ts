@@ -23,6 +23,8 @@ export interface Env {
   RL_FORM?: RateLimit;
   /** Secret (optional): Turnstile Secret Key, Pflicht sobald ein Formular Turnstile verlangt */
   TURNSTILE_SECRET?: string;
+  /** Secret (optional): Token des eigenen Telegram-Bots (von @BotFather) */
+  TELEGRAM_BOT_TOKEN?: string;
   /** Secret: 32 Byte base64url, verschlüsselt Kanal-Konfigurationen (wrangler secret put SECRETS_KEY) */
   SECRETS_KEY: string;
 }

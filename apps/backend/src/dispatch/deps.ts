@@ -10,6 +10,7 @@ export function buildChannelDeps(env: Env): ChannelDeps {
     fetch: (input, init) => fetch(input, init),
     publicBaseUrl: env.PUBLIC_BASE_URL,
     mailFrom: env.MAIL_FROM,
+    telegramBotToken: env.TELEGRAM_BOT_TOKEN,
     sendRawEmail: env.MAILER
       ? async (from, to, raw) => {
           await env.MAILER!.send(new EmailMessage(from, to, raw));
