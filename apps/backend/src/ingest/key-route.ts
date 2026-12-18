@@ -1,0 +1,33 @@
+/**
+ * GET /f/:formId/key – öffentlicher Schlüssel für E2E-Formulare (von embed.js genutzt).
+ * Enthält nur öffentliche Daten. Webseiten sollten den Fingerprint zusätzlich im HTML festlegen
+ * (data-fingerprint), damit ein ausgetauschter Schlüssel auffällt.
+ */
+import { Hono } from "hono";
+import type { AppEnv } from "../env.js";
+import { loadFormConfig } from "../config/forms.js";
+
+export const keyRoute = new Hono<AppEnv>();
+
+keyRoute.get("/f/:formId/key", async (c) => {
+  const form = await loadFormConfig(c.env, c.req.param("formId"));
+  const headers = {
+    "Access-Control-Allow-Origin": "*",
+    "Cache-Control": "public, max-age=300",
+    "X-Content-Type-Options": "nosniff",
+  };
+  if (!form || !form.isActive) return c.json({ ok: false, error: "not_found" }, 404, headers);
+  if (form.e2eMode === "off") return c.json({ ok: true, e2e: "off" }, 200, headers);
+  const key = form.keys.find((k) => k.alg === (form.e2eMode === "pgp" ? "pgp" : "hpke-x25519-aes256gcm"));
+  if (!key) return c.json({ ok: false, error: "no_key" }, 503, headers);
+  return c.json(
+    {
+      ok: true,
+      e2e: form.e2eMode,
+      key: { kid: key.id, alg: key.alg, publicKey: key.publicKey, fingerprint: key.fingerprint },
+      plainFields: form.e2ePlainFields,
+    },
+    200,
+    headers,
+  );
+});
