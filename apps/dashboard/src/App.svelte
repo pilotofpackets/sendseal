@@ -3,16 +3,18 @@
   import Seal from "./components/Seal.svelte";
   import Toasts from "./components/Toasts.svelte";
   import { href, router } from "./lib/router.svelte.js";
-  import { loadSession, session } from "./lib/session.svelte.js";
+  import { isAdmin, loadSession, session } from "./lib/session.svelte.js";
   import Forms from "./views/Forms.svelte";
   import FormDetail from "./views/FormDetail.svelte";
   import Channels from "./views/Channels.svelte";
+  import Users from "./views/Users.svelte";
 
   loadSession();
 
   const nav = $derived([
     { path: "/forms", label: "Formulare" },
     { path: "/channels", label: "Kanäle" },
+    ...(isAdmin() ? [{ path: "/users", label: "Benutzer" }] : []),
   ]);
 
   const section = $derived(router.segments[0] ?? "forms");
@@ -46,6 +48,8 @@
         {/key}
       {:else if section === "channels"}
         <Channels />
+      {:else if section === "users" && isAdmin()}
+        <Users />
       {:else}
         <Forms />
       {/if}

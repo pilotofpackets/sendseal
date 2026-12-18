@@ -2,20 +2,23 @@
   import { api, type Channel, type ChannelType } from "../lib/api.js";
   import { CHANNEL_SPECS, buildConfig, randomSecret } from "../lib/channels.js";
   import { CHANNEL_LABEL } from "../lib/format.js";
-  import { me } from "../lib/session.svelte.js";
+  import { isAdmin, me } from "../lib/session.svelte.js";
   import { toast, toastError } from "../lib/toast.svelte.js";
   import Modal from "./Modal.svelte";
+  import OwnerSelect from "./OwnerSelect.svelte";
 
   let {
     open = $bindable(false),
     channel = null,
+    ownerId = null,
     onsaved,
-  }: { open?: boolean; channel?: Channel | null; onsaved: (c: Channel) => void } = $props();
+  }: { open?: boolean; channel?: Channel | null; ownerId?: string | null; onsaved: (c: Channel) => void } = $props();
 
   let type = $state<ChannelType>("email");
   let label = $state("");
   let values = $state<Record<string, string>>({});
   let replaceConfig = $state(true);
+  let owner = $state("");
   let busy = $state(false);
   let error = $state<string | null>(null);
 
@@ -30,6 +33,7 @@
     label = channel?.label ?? "";
     values = {};
     replaceConfig = channel === null;
+    owner = ownerId ?? "";
     error = null;
   });
 
@@ -40,7 +44,7 @@
     try {
       const saved = channel
         ? await api.channels.update(channel.id, { label, ...(replaceConfig ? { config: buildConfig(type, values) } : {}) })
-        : await api.channels.create({ type, label, config: buildConfig(type, values) });
+        : await api.channels.create({ type, label, config: buildConfig(type, values), ...(isAdmin() && owner ? { userId: owner } : {}) });
       toast(editing ? "Kanal gespeichert" : `Kanal „${saved.label}“ angelegt`);
       open = false;
       onsaved(saved);
@@ -66,6 +70,8 @@
         {/each}
       </fieldset>
     {/if}
+
+    {#if !editing && isAdmin() && !ownerId}<OwnerSelect bind:value={owner} />{/if}
 
     <label class="field">
       <span class="field-label">Bezeichnung</span>

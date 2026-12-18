@@ -5,6 +5,7 @@
   import { isAdmin } from "../lib/session.svelte.js";
   import { toast, toastError } from "../lib/toast.svelte.js";
   import Modal from "../components/Modal.svelte";
+  import OwnerSelect from "../components/OwnerSelect.svelte";
 
   let forms = $state<FormSummary[] | null>(null);
   let loadError = $state<string | null>(null);
@@ -12,6 +13,7 @@
   let busy = $state(false);
   let name = $state("");
   let origins = $state("");
+  let owner = $state("");
 
   async function load() {
     try {
@@ -27,7 +29,7 @@
     e.preventDefault();
     busy = true;
     try {
-      const form = await api.forms.create({ name, allowedOrigins: splitList(origins) });
+      const form = await api.forms.create({ name, allowedOrigins: splitList(origins), ...(isAdmin() && owner ? { userId: owner } : {}) });
       toast(`Formular „${form.name}“ angelegt`);
       creating = false;
       name = "";
@@ -106,6 +108,7 @@
       <textarea bind:value={origins} rows="3" placeholder="https://example.com"></textarea>
       <span class="field-hint">Eine pro Zeile. Leer lassen erlaubt alle – lässt sich später ändern.</span>
     </label>
+    {#if isAdmin()}<OwnerSelect bind:value={owner} />{/if}
   </form>
   {#snippet footer()}
     <button type="button" class="btn" onclick={() => (creating = false)}>Abbrechen</button>
