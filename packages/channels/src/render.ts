@@ -1,0 +1,69 @@
+/**
+ * Darstellung einer Einsendung, unabhängig vom Kanal.
+ * Alle Nutzereingaben gelten als unsicher und werden erst im jeweiligen Kanal escaped.
+ */
+import type { Submission } from "@sendseal/shared";
+
+export interface RenderedField {
+  name: string;
+  label: string;
+  value: string;
+}
+
+/** "first_name" → "First name", "e-mail" → "E mail" */
+export function humanize(name: string): string {
+  const s = name.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : name;
+}
+
+export function renderFields(sub: Submission): RenderedField[] {
+  if (sub.envelope) {
+    return Object.entries(sub.envelope.plain ?? {}).map(([name, value]) => ({ name, label: humanize(name), value }));
+  }
+  return Object.entries(sub.fields).map(([name, value]) => ({
+    name,
+    label: humanize(name),
+    value: Array.isArray(value) ? value.join(", ") : value,
+  }));
+}
+
+export function title(sub: Submission): string {
+  if (sub.subject) return sub.subject;
+  return sub.envelope
+    ? `🔒 Neue verschlüsselte Nachricht über „${sub.formName}"`
+    : `Neue Nachricht über „${sub.formName}"`;
+}
+
+export const E2E_NOTICE =
+  "Diese Nachricht ist Ende-zu-Ende-verschlüsselt. Der Inhalt ist nur mit deinem privaten Schlüssel lesbar.";
+
+export function footer(sub: Submission): string {
+  const parts = [`Formular: ${sub.formName}`, `Zeit: ${sub.meta.receivedAt}`];
+  if (sub.meta.origin) parts.push(`Seite: ${sub.meta.origin}`);
+  parts.push(`ID: ${sub.id}`);
+  return parts.join(" · ");
+}
+
+export function plainText(sub: Submission): string {
+  const lines: string[] = [title(sub), ""];
+  if (sub.envelope) lines.push(E2E_NOTICE, "");
+  for (const f of renderFields(sub)) {
+    lines.push(f.value.includes("\n") ? `${f.label}:\n${f.value}\n` : `${f.label}: ${f.value}`);
+  }
+  lines.push("", "—", footer(sub));
+  return lines.join("\n");
+}
+
+export function truncate(s: string, max: number): string {
+  if (s.length <= max) return s;
+  return s.slice(0, Math.max(0, max - 1)) + "…";
+}
+
+export function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
