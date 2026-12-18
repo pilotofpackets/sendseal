@@ -7,3 +7,5 @@ ENVIRONMENT=development
 # 2x0000000000000000000000000000000AA (scheitert immer)
 TURNSTILE_SECRET=
 TELEGRAM_BOT_TOKEN=
+# Admin-API lokal ohne Cloudflare Access: E-Mail eines vorhandenen Benutzers (pnpm cli user:add --email … --admin)
+DEV_ADMIN_EMAIL=

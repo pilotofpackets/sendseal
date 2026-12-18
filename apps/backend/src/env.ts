@@ -27,6 +27,14 @@ export interface Env {
   RL_IP?: RateLimit;
   /** optional: Rate Limit pro Formular insgesamt */
   RL_FORM?: RateLimit;
+  /** Admin-API: Team-Domain von Cloudflare Access, z. B. "meinteam.cloudflareaccess.com" */
+  ACCESS_TEAM_DOMAIN?: string;
+  /** Admin-API: Application Audience (AUD) Tag der Access-Anwendung */
+  ACCESS_AUD?: string;
+  /** optional: diese E-Mail wird beim ersten Login über Access automatisch Admin */
+  BOOTSTRAP_ADMIN_EMAIL?: string;
+  /** nur lokal (ENVIRONMENT=development): ersetzt den Access-Login */
+  DEV_ADMIN_EMAIL?: string;
   /** Secret (optional): Turnstile Secret Key, Pflicht sobald ein Formular Turnstile verlangt */
   TURNSTILE_SECRET?: string;
   /** Secret (optional): Token des eigenen Telegram-Bots (von @BotFather) */
