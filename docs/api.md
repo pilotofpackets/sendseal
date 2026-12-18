@@ -1,6 +1,9 @@
-# Admin-API
+# Admin-API und REST-API
 
-Grundlage für das Dashboard. Sie liegt unter `/api/*` auf derselben Domain wie der Formular-Endpunkt.
+Zwei Zugänge zu denselben Funktionen, beide auf derselben Domain wie der Formular-Endpunkt:
+
+- **`/api/*` – Admin-API** für das Dashboard, angemeldet über Cloudflare Access (dieser Text).
+- **`/v1/*` – REST-API** für Skripte und Automationen, angemeldet mit API-Schlüssel (siehe [REST-API](#rest-api-v1)).
 
 - **Anmeldung:** über [Cloudflare Access](setup.md#11-dashboard-und-admin-api-cloudflare-access). Jeder Request trägt das Access-JWT (`Cf-Access-Jwt-Assertion`), der Worker prüft Signatur, Aussteller, Audience und Ablauf selbst.
 - **Rollen:** `admin` sieht und ändert alles, inklusive Benutzerverwaltung. `user` sieht nur die eigenen Formulare und Kanäle. Fremde Objekte liefern `404`.
@@ -19,6 +22,10 @@ Grundlage für das Dashboard. Sie liegt unter `/api/*` auf derselben Domain wie 
 | `route_exists` / `key_exists` / `user_exists` | 409 | gibt es schon |
 | `e2e_needs_key` | 409 | E2E braucht mindestens einen aktiven Schlüssel |
 | `admin_not_configured` | 503 | `ACCESS_TEAM_DOMAIN` / `ACCESS_AUD` fehlen |
+| `key_expired` | 401 | API-Schlüssel abgelaufen (nur `/v1`) |
+| `insufficient_scope` | 403 | Schlüssel darf nur lesen (nur `/v1`) |
+| `too_many_keys` | 409 | höchstens 20 API-Schlüssel pro Benutzer |
+| `rate_limited` | 429 | mehr als 120 Anfragen pro Minute und Schlüssel (nur `/v1`) |
 
 ## Allgemein
 
@@ -117,6 +124,54 @@ Der Link ist 15 Minuten gültig und nur einmal benutzbar. Tippt jemand im Bot-Ch
 | `DELETE` | `/api/users/:id` | löscht auch Formulare, Kanäle und Schlüssel des Benutzers |
 
 Sich selbst löschen oder herabstufen geht nicht, damit man sich nicht aussperrt.
+
+## API-Schlüssel
+
+Verwaltet nur über die Admin-API bzw. im Dashboard unter **API-Schlüssel** – immer die eigenen. Ein API-Schlüssel kann keine Schlüssel anlegen.
+
+| Methode | Pfad | Body |
+|---|---|---|
+| `GET` | `/api/keys` | → `{ keys: [{ id, name, prefix, scope, expiresAt, lastUsedAt, createdAt, expired }] }` |
+| `POST` | `/api/keys` | `name`, `scope` (`read`/`write`), `expiresInDays` (1–3650 oder `null` = unbegrenzt) → `{ key, apiKey }` |
+| `DELETE` | `/api/keys/:id` | widerruft sofort |
+
+`key` (Format `ssk_` + 32 Zeichen) steht **nur** in der Antwort auf `POST`. Gespeichert wird nur der SHA-256-Hash, angezeigt danach nur die ersten 12 Zeichen (`prefix`).
+
+## REST-API (`/v1`)
+
+Für n8n, Zapier-Ersatz, CI oder eigene Skripte. Der Server prüft den Schlüssel selbst, Cloudflare Access braucht es dafür nicht. **Wichtig:** Liegt eine Access-Application auf der ganzen Domain, `/v1` dort ausnehmen (Access schützt nur die Pfade `api` und `admin`, siehe [Setup](setup.md#11-dashboard-und-admin-api-cloudflare-access)).
+
+- **Anmeldung:** `Authorization: Bearer ssk_…`
+- **Rechte:** wie der Benutzer, dem der Schlüssel gehört (Admin oder Benutzer, fremde Objekte → `404`). Zusätzlich `read` = nur `GET`, `write` = alles.
+- **Format:** wie oben, ändernde Requests brauchen `Content-Type: application/json`. Keine Origin-Prüfung und keine CORS-Header: gedacht für Server, nicht für Browser – den Schlüssel nie in eine Webseite einbauen.
+- **Grenze:** 120 Anfragen pro Minute und Schlüssel (Binding `RL_API`).
+- **Nachrichten** lassen sich nicht abrufen – SendSeal speichert keine.
+
+| Pfad | entspricht |
+|---|---|
+| `GET /v1/me` | Benutzer, `scope` des Schlüssels, Version |
+| `/v1/forms…` | [Formulare](#formulare) inkl. `/routes` und `/keys` |
+| `/v1/channels…` | [Kanäle](#kanäle) inkl. `POST /:id/test` |
+
+Benutzer, Telegram-Links und API-Schlüssel gibt es unter `/v1` bewusst nicht.
+
+```bash
+export SENDSEAL_API_KEY=ssk_…
+```
+
+```bash
+curl -s https://f.sendseal.de/v1/forms -H "authorization: Bearer $SENDSEAL_API_KEY"
+```
+
+```bash
+curl -s -X POST https://f.sendseal.de/v1/forms \
+  -H "authorization: Bearer $SENDSEAL_API_KEY" -H 'content-type: application/json' \
+  -d '{"name":"Kontakt","allowedOrigins":["https://example.com"]}'
+```
+
+```bash
+curl -s -X POST https://f.sendseal.de/v1/channels/<kanal-id>/test -H "authorization: Bearer $SENDSEAL_API_KEY"
+```
 
 ## Lokal ausprobieren
 

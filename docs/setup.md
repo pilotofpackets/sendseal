@@ -46,7 +46,7 @@ Die ausgegebenen IDs in `apps/backend/wrangler.toml` eintragen (`database_id` bz
 pnpm --filter @sendseal/backend db:migrate:remote
 ```
 
-Den Befehl nach jedem Update erneut ausführen. Er wendet nur neue Migrationen an (z. B. `0002_telegram_links.sql` ab v0.21).
+Den Befehl nach jedem Update erneut ausführen. Er wendet nur neue Migrationen an (z. B. `0002_telegram_links.sql` ab v0.21, `0003_api_keys.sql` ab v0.28).
 
 ## 2. Secrets setzen
 
@@ -332,5 +332,7 @@ BOOTSTRAP_ADMIN_EMAIL = "du@sendseal.de"
 Ohne `ACCESS_TEAM_DOMAIN`/`ACCESS_AUD` antwortet `/api/*` mit `503 admin_not_configured`. Die Formular-Endpunkte funktionieren davon unabhängig.
 
 Lokal ersetzt `DEV_ADMIN_EMAIL` in `.dev.vars` den Access-Login (nur bei `ENVIRONMENT=development`).
+
+**REST-API:** `/v1/*` gehört nicht in die Access-Application – dort meldet man sich mit einem API-Schlüssel an (Dashboard → API-Schlüssel, Details in der [API-Doku](api.md#rest-api-v1)).
 
 Das Dashboard selbst ist eine statische Seite ohne Daten (mit strenger Content-Security-Policy). Alle Daten kommen über `/api`, und das prüft der Worker bei jedem Request.

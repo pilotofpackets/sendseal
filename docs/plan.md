@@ -56,7 +56,7 @@ Umgesetzt und lokal getestet (`wrangler dev`, Headless-Chromium). **Offen:** ers
 | `v0.25.0` | **Routing-Regeln** pro Kanal: immer / nur wenn … / sonst | ✅ |
 | `v0.26.0` | **Vorlagen** pro Kanal: eigener Betreff und Text mit Platzhaltern | ✅ |
 | `v0.27.0` | **Kontakt-Widget**: schwebender Button mit fertigem Formular | ✅ |
-| `v0.28.0` | **REST-API mit API-Keys** (ohne Cloudflare Access, für Skripte und Automationen) | ⏳ |
+| `v0.28.0` | **REST-API mit API-Keys** (ohne Cloudflare Access, für Skripte und Automationen) | ✅ |
 | `v0.29.0` | **Datei-Uploads** über R2 mit automatischer Löschung (bei E2E im Browser verschlüsselt) | ⏳ |
 | `v0.30.0` | **SMTP-Transport** für einen eigenen Mailserver (optional, nicht Standard) | ⏳ |
 

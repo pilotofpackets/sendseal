@@ -6,12 +6,14 @@
  *   *      /api/channels[/:id]             Kanäle (+ POST /:id/test)
  *   *      /api/users[/:id]                nur Admins
  *   *      /api/telegram/links[/:token]    Telegram per Deep-Link verknüpfen
+ *   *      /api/keys[/:id]                 eigene API-Schlüssel für die REST-API (/v1)
  *
  * Anmeldung über Cloudflare Access (siehe auth.ts), Antworten immer JSON, nie gecacht.
  */
 import { Hono } from "hono";
 import { availableChannelTypes } from "@sendseal/channels";
 import { VERSION } from "@sendseal/shared";
+import { apiKeysApi } from "./api-keys.js";
 import { requireAccess, sameOriginOnly, type AdminEnv } from "./auth.js";
 import { channelsApi } from "./channels.js";
 import { formsApi } from "./forms.js";
@@ -54,6 +56,7 @@ adminApi.route("/forms", formsApi);
 adminApi.route("/channels", channelsApi);
 adminApi.route("/users", usersApi);
 adminApi.route("/telegram", telegramApi);
+adminApi.route("/keys", apiKeysApi);
 
 adminApi.notFound((c) => apiError(c, 404, "not_found"));
 
