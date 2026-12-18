@@ -181,8 +181,8 @@ export const telegram: ChannelAdapter<{ chatId: string }> = {
 
 | Kanal | Technik | Einrichtung für Nutzer | Sicherheits-Fallstricke | Prio |
 |---|---|---|---|---|
-| **E-Mail** | Phase 1: Cloudflare Email Routing `send_email` (nur an verifizierte Adressen, passt für „an mich selbst"). Später: **eigener Mailserver** (siehe 4.3) | Ziel-Adresse eintragen und per Klick bestätigen | `From` = eigene Domain (SPF/DKIM/DMARC!), Absender nur als `Reply-To`; Header-Injection | **MVP** |
-| **Telegram** | Bot API `sendMessage` | **Ein gemeinsamer Bot** für den Dienst; Nutzer klickt Deep-Link `t.me/<Bot>?start=<token>` und der Chat ist automatisch verknüpft | HTML escapen, 4096-Zeichen-Limit | **MVP** |
+| **E-Mail** | Cloudflare Email Routing `send_email`, nur an den Betreiber (siehe 4.3) | Ziel-Adresse in Email Routing eintragen, Cloudflare schickt den Bestätigungslink | `From` = eigene Domain (SPF/DKIM/DMARC!), Absender nur als `Reply-To`; Header-Injection | **MVP** |
+| **Telegram** | Bot API `sendMessage` | Eigener Bot pro Installation (einmal über @BotFather anlegen, Token als Secret); danach Deep-Link `t.me/<Bot>?start=<token>` klicken und der Chat ist automatisch verknüpft | HTML escapen, 4096-Zeichen-Limit | **MVP** |
 | **Slack** | Incoming Webhook (später: Slack-App mit OAuth) | Webhook-URL einfügen | `<!channel>` / `@here`-Injection escapen | **MVP** |
 | **Teams** | Workflows-Webhook (Power Automate) mit Adaptive Card | Webhook-URL aus „Workflows" einfügen | Alte O365-Connector-Webhooks sind abgekündigt, also direkt auf Workflows setzen | **MVP** |
 | **Discord** | Webhook mit Embeds | Webhook-URL einfügen | `allowed_mentions: { parse: [] }` gegen `@everyone` | **MVP** |
@@ -203,17 +203,22 @@ export const telegram: ChannelAdapter<{ chatId: string }> = {
 - **Fallback-Kette:** Telegram schlägt fehl → E-Mail.
 - **Ruhezeiten:** nachts nur Mail, tagsüber zusätzlich Push.
 - **Vorlagen pro Kanal:** kurze Variante für Chat, ausführliche Tabelle für Mail.
-- **Autoresponder** an den Absender („Danke, wir melden uns"). ⚠️ Das ist ein Missbrauchsrisiko (siehe 5.3) und nur mit Turnstile-Pflicht und festem Text erlaubt.
+- ~~Autoresponder an den Absender~~: vorerst **nicht**, weil Mails nur an den Betreiber gehen (siehe 4.3).
 
-### 4.3 E-Mail-Versand: austauschbare „Transports"
+### 4.3 E-Mail-Versand: nur Cloudflare, kein eigener Server
 
-**Entscheidung:** Phase 1 nutzt Cloudflare Email Routing. Später kommt **ggf. ein eigener Mailserver**. Damit der Wechsel nur eine Konfigurationsänderung ist, bekommt der E-Mail-Adapter austauschbare Transports:
+**Entscheidung:** Mails gehen **ausschließlich an den Betreiber der Installation selbst** (dich bzw. später den jeweiligen Kunden). Dafür reicht **Cloudflare Email Routing** mit dem `send_email`-Binding: kein Mail-Provider, kein Mailserver, keine Zusatzkosten.
 
-| Transport | Wann | Technik |
-|---|---|---|
-| `cloudflare` | Phase 1 (nur an eigene, verifizierte Adressen) | `send_email`-Binding im Worker |
-| `smtp` | eigener Mailserver | SMTP-Submission auf **Port 587 (STARTTLS) oder 465** mit Login, über `connect()` aus `cloudflare:sockets` |
-| `http` | eigener Mailserver mit API, oder doch ein Provider | HTTP-API (z. B. Postal, Stalwart, Resend) |
+Wie das funktioniert:
+- Die Ziel-Adresse wird in Cloudflare Email Routing als **Destination Address** eingetragen und von **Cloudflare selbst** per Link bestätigt. Eine eigene Bestätigungslogik brauchen wir für E-Mail daher nicht.
+- Der Worker darf nur an diese bestätigten Adressen senden. Damit ist Missbrauch als Spam-Schleuder technisch ausgeschlossen.
+- Absender ist eine Adresse auf der Domain der Installation (z. B. `formular@forms.kunde.de`). SPF/DKIM richtet Cloudflare ein.
+
+⚠️ **Fallstrick MX-Einträge:** Email Routing braucht eigene MX-Einträge. Läuft das normale Postfach des Kunden auf der Hauptdomain schon bei einem anderen Anbieter (z. B. Microsoft 365 oder Google), darf man dort **nicht** einfach Email Routing einschalten. Lösung: Email Routing auf einer **Subdomain** aktivieren (z. B. `forms.kunde.de`). Die Hauptdomain bleibt unberührt. Vor dem Bau noch einmal gegen die aktuelle Cloudflare-Doku prüfen.
+
+**Folgen:**
+- **Kein Autoresponder** an Besucher, denn dafür müsste man an beliebige Adressen senden. Wenn Cloudflare das später nativ anbietet (das „Email Service"-Angebot dafür war zuletzt noch in der Beta), kann man es nachrüsten, weiterhin ohne eigenen Server.
+- Der E-Mail-Adapter bekommt trotzdem eine kleine **Transport-Schnittstelle**. Standard ist `cloudflare`. Weitere Transports sind nur ein **optionaler Notausgang** und nicht geplant:
 
 ```ts
 interface MailTransport {
@@ -221,15 +226,11 @@ interface MailTransport {
 }
 ```
 
-**Wichtig beim eigenen Mailserver:**
-- ⚠️ **Cloudflare blockiert ausgehenden Port 25 aus Workers.** Der Worker liefert also nicht selbst aus, sondern gibt die Mail per 587/465 bzw. HTTP an den Mailserver ab, und der stellt zu.
-- Der Mailserver braucht eine eigene Maschine (VPS). Das ist die einzige Ausnahme vom „kein Server"-Prinzip der Spezifikation.
-- **Zustellbarkeit** ist der schwierige Teil: saubere IP mit gutem Ruf, Reverse-DNS (PTR), SPF, DKIM, DMARC, ggf. MTA-STS. Viele VPS-Anbieter sperren Port 25 standardmäßig, und Privat-IPs landen fast immer im Spam.
-- Passende Open-Source-Mailserver:
-  - **Postal**: für automatisch erzeugte Mails gebaut (Transaktionsmails), mit HTTP-API und Zustell-Logs
-  - **Stalwart**: modern, in Rust geschrieben, alles in einem, mit SMTP und JMAP
-  - **mailcow** / **docker-mailserver**: klassische Komplettpakete
-- Für den Notfall kann ein externer Provider als **Fallback-Transport** eingetragen bleiben.
+| Transport | Status | Technik |
+|---|---|---|
+| `cloudflare` | **Standard, einziger geplanter** | `send_email`-Binding |
+| `smtp` | optional, nur falls jemand unbedingt einen eigenen Mailserver nutzen will | Port **587/465** mit Login über `cloudflare:sockets`. Ausgehender **Port 25 ist aus Workers gesperrt**. |
+| `http` | optional | HTTP-API eines Mailservers oder Providers |
 
 ---
 
@@ -262,7 +263,7 @@ Spam wird **still verworfen** (der Bot bekommt trotzdem „ok"), damit Bots nich
 
 - **Ziele müssen verifiziert sein**: E-Mail per Bestätigungslink, Telegram per `/start`-Deep-Link, Webhooks durch den Account-Besitzer. So kann niemand über den Dienst **fremde Leute zuspammen**.
 - **Form-ID statt E-Mail im HTML** (anders als FormSubmit): keine Adressen-Harvester.
-- **Autoresponder** nur mit Turnstile, festem Text ohne Nutzereingaben und Limit pro Empfänger-Adresse.
+- **Kein Autoresponder** (siehe 4.3). Falls er später kommt: nur mit Turnstile, festem Text ohne Nutzereingaben und Limit pro Empfänger-Adresse.
 
 ### 5.4 Geheimnisse & Konten
 
@@ -361,7 +362,7 @@ sequenceDiagram
 | **Ohne JavaScript** | reines HTML kann nicht verschlüsseln | E2E-Forms **lehnen unverschlüsselte Einsendungen ab**; `<noscript>`-Hinweis |
 | **Routing-Regeln** | Server sieht die Felder nicht | Regeln nur auf freigegebene `plain`-Felder |
 | **Reply-To** | Absender-Mail ist verschlüsselt | Antworten nach dem Entschlüsseln, oder E-Mail-Feld bewusst als `plain` freigeben |
-| **Autoresponder** | Server kennt die Adresse nicht | nur mit freigegebenem `plain`-E-Mail-Feld |
+| **Autoresponder** (falls später) | Server kennt die Adresse nicht | nur mit freigegebenem `plain`-E-Mail-Feld |
 | **Schlüssel verloren** | Nachrichten sind **unwiderruflich** unlesbar | deutliche Warnung, Backup-Pflicht beim Einrichten, mehrere Schlüssel pro Form möglich (z. B. Laptop + Handy) |
 
 ---
@@ -479,29 +480,48 @@ packages/
 
 ---
 
-## 10. Betriebsmodell: erst für mich, später für Kunden
+## 10. Betriebsmodell: jeder betreibt seine eigene Installation
 
-**Entscheidung:** Der Dienst läuft zunächst **nur für dich selbst** (Phase 1). Später sollen **Kunden** dazukommen (Phase 2).
+**Entscheidung:**
+- **Phase 1:** läuft **nur für dich**, in deinem Cloudflare-Konto.
+- **Phase 2:** Jeder **Kunde bekommt eine eigene Installation im eigenen Cloudflare-Konto**. Es gibt **keinen zentralen SaaS** und **keinen extra Server**.
+- Mails gehen jeweils **nur an den Betreiber selbst** (siehe 4.3).
+- **So wenig Abhängigkeiten wie möglich:** nur Cloudflare. Alle anderen Kanäle (Telegram, Slack …) sind optional.
 
-**Phase 1 – nur für mich**
-- Keine öffentliche Registrierung. Du bist der einzige Admin, dein Account wird per Seed bzw. CLI angelegt.
-- Dashboard-Login über **Cloudflare Access**, damit gibt es praktisch keinen eigenen Auth-Code.
-- **E-Mail an dich selbst** über Cloudflare Email Routing (`send_email`). Ein bezahlter Mail-Provider ist noch nicht nötig.
-- Missbrauchsschutz reicht in schlanker Form: Turnstile, Rate Limit, Origin-Allowlist. Kein Autoresponder.
+```
+Kunde A: Cloudflare-Konto A → Worker + KV + D1 + Email Routing → Mail an Kunde A
+Kunde B: Cloudflare-Konto B → Worker + KV + D1 + Email Routing → Mail an Kunde B
+```
 
-**Trotzdem von Anfang an „kundenfähig" bauen**, damit Phase 2 kein Umbau wird:
-- Alle Tabellen hängen schon an `user_id`, und jede Abfrage filtert danach.
-- Die RBAC aus der Spezifikation (Admin/User) wird gleich mit umgesetzt.
-- Ziele werden auch in Phase 1 bestätigt (kostet wenig und ist später Pflicht).
-- Limits pro Form und pro User sind konfigurierbar statt fest im Code.
+**Warum das gut ist**
+- **Datenschutz:** Die Daten verlassen nie das Cloudflare-Konto des Kunden. Du bist kein zentraler Datenverarbeiter. Wenn du die Installation für den Kunden betreust, kann trotzdem ein AV-Vertrag nötig sein; das im Einzelfall klären.
+- **Kosten:** Jeder Kunde läuft im eigenen Cloudflare-Free-Tier. Die Limits teilen sich nicht.
+- **Sicherheit:** Ein Problem bei Kunde A betrifft Kunde B nicht.
+- **Einfacher Code:** keine Mandantenfähigkeit, kein Billing, keine Kontingente, keine Selbst-Registrierung.
 
-**Phase 2 – Kunden**
-- Kunden-Accounts (zunächst von dir angelegt, später ggf. Selbst-Registrierung)
-- Eigener Login (Passkeys oder E-Mail-Link) statt bzw. zusätzlich zu Cloudflare Access
-- **Eigener Mailserver** (oder Provider als Fallback) für beliebige verifizierte Adressen und Autoresponder, siehe 4.3
-- Kontingente pro Kunde, Statistiken pro Kunde, ggf. Billing
-- E2E-Web-Modus (Variante B), weil Kunden meist kein PGP nutzen
-- Rechtliches: AV-Vertrag (Auftragsverarbeitung) mit den Kunden, Impressum, Datenschutzerklärung
+**Was jede Installation braucht (Mindestausstattung)**
+
+| Baustein | Pflicht? | Zweck |
+|---|---|---|
+| Cloudflare-Konto (Free reicht) + Domain bzw. Subdomain auf Cloudflare | ✅ | Hosting, Email Routing |
+| Worker | ✅ | der Dienst selbst |
+| KV | ✅ | Form-Config |
+| D1 | ✅ | Forms, Kanäle, Schlüssel |
+| Email Routing (bestätigte Ziel-Adresse) | ✅ | Mail an den Betreiber |
+| Turnstile | empfohlen | Bot-Schutz, Pflicht bei E2E |
+| Queues | optional | Retries; ohne Queues wird direkt per `waitUntil` zugestellt |
+| R2 | optional | nur für E2E-Web-Modus mit langen Nachrichten bzw. Dateien |
+| Cloudflare Access | empfohlen | Login fürs Dashboard ohne eigenen Auth-Code |
+
+**Installation & Updates beim Kunden**
+- **Ein Befehl bzw. ein Klick:** „Deploy to Cloudflare"-Button bzw. `npx wrangler deploy`. Ein kleines Setup-Skript legt KV, D1 und Secrets an und führt die Migrationen aus.
+- **Updates:** Der Kunde (oder du für ihn) zieht neue Versionen über ein GitHub-Repo mit automatischem Deploy (Workers Builds oder GitHub Actions). D1-Migrationen laufen beim Deploy mit.
+- **Konfiguration ohne Dashboard möglich:** Wer kein Dashboard will, pflegt Forms und Kanäle in einer Config-Datei. Das Dashboard ist Komfort, keine Pflicht.
+
+**Code-seitig heißt das**
+- **Eine Installation = ein Betreiber.** Die RBAC aus der Spezifikation (Admin/User) bleibt für mehrere Personen innerhalb einer Firma.
+- **Keine Abhängigkeit zu einem zentralen Server von dir**, auch nicht für Lizenz oder Telemetrie. Jede Installation läuft autark.
+- **Wenige npm-Abhängigkeiten im Worker:** Hono und Zod (beide klein), sonst WebCrypto und Bordmittel. Krypto-Bibliotheken nur im Browser und nur bei E2E-Forms.
 
 ---
 
@@ -521,31 +541,30 @@ packages/
 ### `v0.3.0` – Zuverlässig & bedienbar
 - [ ] Queues mit Retries, Dead-Letter-Queue, Fallback-Kanal
 - [ ] Admin-Dashboard hinter Cloudflare Access (Forms, Kanäle, Test-Senden, Embed-Generator, PGP-Schlüssel hinterlegen)
-- [ ] Bestätigung der Ziele (Mail-Link, Telegram-Deep-Link)
+- [ ] Verknüpfung von Telegram per Deep-Link (E-Mail-Adressen bestätigt Cloudflare selbst)
 - [ ] `embed.js` ausbauen (Zeitprüfung, SRI-Hashes, versionierte Builds)
 - [ ] **E2E Stufe 2: Web-Modus (HPKE)** mit Schlüsselerzeugung und Entschlüsselungsseite im Dashboard, Links in Telegram/Slack/Teams/Discord
 - [ ] Statistiken über Analytics Engine
 
 ### `v0.4.0` – Komfort
 - [ ] Routing-Regeln und Vorlagen pro Kanal
-- [ ] Autoresponder (abgesichert)
 - [ ] Datei-Uploads über R2 (signierte Links, Auto-Löschung nach X Tagen), bei E2E im Browser verschlüsselt
 - [ ] Kontakt-Widget (schwebender Button)
 - [ ] REST-API mit API-Keys
 
-### `v1.x` – Kunden (Phase 2)
-- [ ] Kunden-Accounts und eigener Login (Passkeys / E-Mail-Link)
-- [ ] Eigener Mailserver (SMTP- bzw. HTTP-Transport) für beliebige verifizierte Adressen
-- [ ] Kontingente, Statistiken und ggf. Billing pro Kunde
-- [ ] Rechtliches (AV-Vertrag, Datenschutz-Textbausteine)
+### `v1.x` – Auslieferung an Kunden (Phase 2)
+- [ ] „Deploy to Cloudflare"-Button und Setup-Skript (legt KV, D1, Secrets an und führt Migrationen aus)
+- [ ] Update-Weg: Repo-Vorlage mit automatischem Deploy und D1-Migrationen
+- [ ] Installations-Anleitung inkl. Email Routing auf einer Subdomain
+- [ ] Optional: Konfiguration per Datei statt Dashboard
+- [ ] Datenschutz-Textbausteine für die Webseiten der Kunden
 
 ### Später / Ideen-Pool
 - KI-Spam-Score und automatische Zusammenfassung/Kategorisierung (Workers AI)
 - Weitere Kanäle: ntfy, Pushover, Matrix, Mattermost, Google Sheets, Notion, SMS, Signal
 - Optionaler Posteingang im Dashboard (verschlüsselt, Opt-in, mit Aufbewahrungsfrist); bewusster Bruch mit No-Storage, daher nur pro Form einschaltbar
 - Mehrsprachige Fehlermeldungen und Vorlagen (de/en)
-- Mandantenfähigkeit (Teams/Organisationen), Kontingente pro Plan, ggf. Billing
-- White-Label (eigene Domain pro Kunde, z. B. `forms.kunde.de`)
+- Autoresponder, sobald Cloudflare das Senden an beliebige Adressen nativ anbietet
 - WordPress-Plugin bzw. React/Vue-Komponenten als npm-Paket
 - Double-Opt-in-Flows für Newsletter-Formulare
 
@@ -555,8 +574,8 @@ packages/
 
 ### Entschieden
 - ✅ **E2E-Verschlüsselung** ist fester Bestandteil (PGP in v0.2, Web-Modus in v0.3).
-- ✅ **Erst nur für mich, später für Kunden** (siehe Abschnitt 10).
-- ✅ **E-Mail:** Phase 1 über Cloudflare Email Routing, später ggf. **eigener Mailserver** (siehe 4.3).
+- ✅ **Erst nur für mich, später für Kunden**: jeder Kunde mit **eigener Installation im eigenen Cloudflare-Konto**, kein zentraler SaaS, kein extra Server (siehe Abschnitt 10).
+- ✅ **E-Mail nur an den Betreiber selbst**, über Cloudflare Email Routing. Eigener Mailserver nur als optionaler Notausgang (siehe 4.3).
 - ✅ **Cloudflare + No-Storage** aus der vorhandenen Spezifikation bleiben, das Konzept passt insgesamt.
 
 ### Offen
