@@ -1,0 +1,84 @@
+/** Gemeinsame Typen für Backend, Kanäle und Tools. */
+
+export const CHANNEL_TYPES = ["email", "telegram", "slack", "teams", "discord", "webhook"] as const;
+export type ChannelType = (typeof CHANNEL_TYPES)[number];
+
+export type E2eMode = "off" | "pgp" | "hpke";
+export type KeyAlg = "pgp" | "hpke-x25519-aes256gcm";
+
+export interface ChannelRef {
+  id: string;
+  type: ChannelType;
+  label: string;
+  /** bleibt bis zur Zustellung verschlüsselt (auch im Cache) */
+  configEncrypted: string;
+  verified: boolean;
+}
+
+export interface RouteConfig {
+  id: string;
+  position: number;
+  template: string | null;
+  /** JSON-Regel, ab Meilenstein 3 ausgewertet */
+  condition: string | null;
+  channel: ChannelRef;
+  fallback: ChannelRef | null;
+}
+
+export interface FormKey {
+  id: string;
+  alg: KeyAlg;
+  publicKey: string;
+  fingerprint: string;
+}
+
+export interface FormConfig {
+  id: string;
+  userId: string;
+  name: string;
+  isActive: boolean;
+  redirectUrl: string | null;
+  /** leer = alle Origins erlaubt */
+  allowedOrigins: string[];
+  turnstileRequired: boolean;
+  e2eMode: E2eMode;
+  e2ePlainFields: string[];
+  routes: RouteConfig[];
+  keys: FormKey[];
+}
+
+export type FieldValue = string | string[];
+
+/** Eine Einsendung, so wie sie an die Kanäle geht. Wird nie gespeichert. */
+export interface Submission {
+  id: string;
+  formId: string;
+  formName: string;
+  /** Felder ohne Steuerfelder (_subject, _next, ...) */
+  fields: Record<string, FieldValue>;
+  subject: string | null;
+  replyTo: string | null;
+  /** gesetzt bei E2E: der verschlüsselte Umschlag */
+  envelope: Envelope | null;
+  meta: {
+    receivedAt: string;
+    origin: string | null;
+    country: string | null;
+  };
+}
+
+/** E2E-Umschlag (docs/konzept.md, Abschnitt 6.3) */
+export interface Envelope {
+  v: 1;
+  alg: KeyAlg;
+  kid: string;
+  ct: string;
+  plain?: Record<string, string>;
+}
+
+export interface DeliveryResult {
+  ok: boolean;
+  /** 429/5xx/Netzwerk → true; Konfigurationsfehler → false */
+  retryable?: boolean;
+  error?: string;
+}
