@@ -3,6 +3,8 @@ import { PRODUCT_NAME, VERSION } from "@sendseal/shared";
 import type { AppEnv } from "./env.js";
 import { ingest } from "./ingest/route.js";
 import { keyRoute } from "./ingest/key-route.js";
+import { handleDeadLetters, handleDeliveryBatch, type DeliveryJob } from "./dispatch/queue.js";
+import type { Env } from "./env.js";
 
 const app = new Hono<AppEnv>();
 
@@ -29,4 +31,10 @@ app.onError((err, c) => {
   return c.json({ ok: false, error: "internal_error" }, 500);
 });
 
-export default app;
+export default {
+  fetch: app.fetch,
+  async queue(batch, env) {
+    if (batch.queue.endsWith("-dlq")) await handleDeadLetters(batch, env);
+    else await handleDeliveryBatch(batch, env);
+  },
+} satisfies ExportedHandler<Env, DeliveryJob>;

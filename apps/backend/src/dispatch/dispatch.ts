@@ -6,7 +6,8 @@
  * - Bei Fehler: ein schneller Wiederholungsversuch (nur wenn sinnvoll), danach Ersatzkanal
  * - Protokolliert werden nur Metadaten, nie Inhalte
  *
- * Retries über Queues mit Dead-Letter-Queue folgen in Meilenstein 2.
+ * Dieser Weg (waitUntil) wird genutzt, wenn keine Queue eingerichtet ist.
+ * Mit Queue übernimmt queue.ts die Zustellung inkl. Retries und Dead-Letter-Queue.
  */
 import {
   ConfigError,
@@ -15,7 +16,15 @@ import {
   resultFromError,
   type ChannelDeps,
 } from "@sendseal/channels";
-import { decryptJson, importSecretsKey, type ChannelRef, type DeliveryResult, type FormConfig, type Submission } from "@sendseal/shared";
+import {
+  decryptJson,
+  importSecretsKey,
+  type ChannelRef,
+  type DeliveryResult,
+  type FormConfig,
+  type RouteConfig,
+  type Submission,
+} from "@sendseal/shared";
 import type { Env } from "../env.js";
 import { buildChannelDeps } from "./deps.js";
 import { track } from "../analytics.js";
@@ -34,7 +43,7 @@ export interface DeliveryReport {
 
 let keyCache: { secret: string; key: Promise<CryptoKey> } | null = null;
 
-function secretsKey(env: Env): Promise<CryptoKey> {
+export function secretsKey(env: Env): Promise<CryptoKey> {
   if (!keyCache || keyCache.secret !== env.SECRETS_KEY) {
     keyCache = { secret: env.SECRETS_KEY, key: importSecretsKey(env.SECRETS_KEY) };
   }
@@ -51,21 +60,17 @@ export async function dispatch(env: Env, form: FormConfig, submission: Submissio
     return [];
   }
 
-  const seen = new Set<string>();
-  const routes = form.routes.filter((r) => {
-    if (!r.channel.verified || seen.has(r.channel.id)) return false;
-    seen.add(r.channel.id);
-    return true;
-  });
+  const routes = uniqueRoutes(form);
+  const seen = new Set(routes.map((r) => r.channel.id));
 
   const reports = await Promise.all(
     routes.map(async (route): Promise<DeliveryReport> => {
-      const primary = await deliverWithRetry(route.channel, submission, key, deps);
+      const primary = await deliverChannel(route.channel, submission, key, deps, true);
       if (primary.ok) return report(route.channel, primary);
 
       const fb = route.fallback;
       if (fb && fb.verified && fb.id !== route.channel.id && !seen.has(fb.id)) {
-        const fallback = await deliverWithRetry(fb, submission, key, deps);
+        const fallback = await deliverChannel(fb, submission, key, deps, true);
         return { ...report(fb, fallback), viaFallback: true };
       }
       return report(route.channel, primary);
@@ -83,14 +88,26 @@ export async function dispatch(env: Env, form: FormConfig, submission: Submissio
   return reports;
 }
 
-async function deliverWithRetry(
+/** Bestätigte Routen, jeder Kanal höchstens einmal. */
+export function uniqueRoutes(form: FormConfig): RouteConfig[] {
+  const seen = new Set<string>();
+  return form.routes.filter((r) => {
+    if (!r.channel.verified || seen.has(r.channel.id)) return false;
+    seen.add(r.channel.id);
+    return true;
+  });
+}
+
+/** Stellt an einen Kanal zu; optional mit einem schnellen Wiederholungsversuch. */
+export async function deliverChannel(
   channel: ChannelRef,
   submission: Submission,
   key: CryptoKey,
   deps: ChannelDeps,
+  quickRetry: boolean,
 ): Promise<DeliveryResult> {
   const first = await deliver(channel, submission, key, deps);
-  if (first.ok || !first.retryable) return first;
+  if (first.ok || !first.retryable || !quickRetry) return first;
   await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
   return deliver(channel, submission, key, deps);
 }

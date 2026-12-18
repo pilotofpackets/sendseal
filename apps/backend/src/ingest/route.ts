@@ -10,6 +10,7 @@ import { randomId, type Envelope, type FormConfig, type Submission } from "@send
 import type { AppEnv } from "../env.js";
 import { loadFormConfig } from "../config/forms.js";
 import { dispatch } from "../dispatch/dispatch.js";
+import { enqueueDelivery } from "../dispatch/queue.js";
 import { track } from "../analytics.js";
 import { IngestError } from "./errors.js";
 import { parseEnvelope } from "./envelope.js";
@@ -104,8 +105,14 @@ ingest.post("/f/:formId", async (c) => {
     };
 
     track(c.env, "received", form.id, envelope ? "e2e" : "plain");
-    // Zustellung im Hintergrund: der Besucher bekommt sofort eine Antwort
-    c.executionCtx.waitUntil(dispatch(c.env, form, submission));
+    // Zustellung: bevorzugt über die Queue (mit Retries), sonst direkt im Hintergrund
+    let queued = false;
+    try {
+      queued = await enqueueDelivery(c.env, form, submission);
+    } catch (err) {
+      console.error("enqueue_failed", err instanceof Error ? err.message : String(err));
+    }
+    if (!queued) c.executionCtx.waitUntil(dispatch(c.env, form, submission));
 
     return successResponse({
       json,

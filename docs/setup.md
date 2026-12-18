@@ -28,6 +28,18 @@ pnpm --filter @sendseal/backend exec wrangler d1 create sendseal
 pnpm --filter @sendseal/backend exec wrangler kv namespace create FORMS_CACHE
 ```
 
+Queues für zuverlässige Zustellung (Wiederholungen mit Backoff, Dead-Letter-Queue):
+
+```bash
+pnpm --filter @sendseal/backend exec wrangler queues create sendseal-delivery
+```
+
+```bash
+pnpm --filter @sendseal/backend exec wrangler queues create sendseal-delivery-dlq
+```
+
+> Stehen Queues im Konto nicht zur Verfügung, die drei `queues`-Blöcke in `wrangler.toml` auskommentieren. Dann wird direkt zugestellt (ein schneller Wiederholungsversuch, danach Ersatzkanal).
+
 Die ausgegebenen IDs in `apps/backend/wrangler.toml` eintragen (`database_id` bzw. `id` unter `kv_namespaces`). Dann das Schema anlegen:
 
 ```bash
