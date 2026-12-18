@@ -2,8 +2,8 @@
  * Antworten an den Browser: JSON (AJAX) oder Redirect bzw. HTML-Seite (klassisches Formular).
  */
 import type { FormConfig } from "@sendseal/shared";
-import { PRODUCT_NAME } from "@sendseal/shared";
-import { ERROR_TEXT, type IngestError } from "./errors.js";
+import { ERROR_TEXT, PRODUCT_NAME } from "@sendseal/shared";
+import type { IngestError } from "./errors.js";
 
 export function prefersJson(req: Request): boolean {
   const accept = (req.headers.get("accept") ?? "").toLowerCase();

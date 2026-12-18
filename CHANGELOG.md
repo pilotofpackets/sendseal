@@ -2,6 +2,18 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.13.0] – 2026-12-18
+
+### Hinzugefügt
+- **`embed.js`** (ca. 4 KB, ohne Abhängigkeiten): AJAX-Versand, Statusmeldungen mit `aria-live`, Buttons während des Sendens gesperrt
+- Fügt Honeypot und Zeitstempel (`_ts`) automatisch hinzu; setzt das Turnstile-Widget nach jedem Versuch zurück
+- Form-ID per `data-form` am Script, `data-sendseal="ID"` am Formular oder über `action`
+- Optionen `data-success-message`, `data-redirect`, `data-keep-values`; Ereignisse `sendseal:success` / `sendseal:error`
+- Worker liefert `embed.js` als Static Asset aus (`[assets]`), Build läuft automatisch vor `dev`/`deploy`
+
+### Geändert
+- Fehlertexte liegen jetzt in `packages/shared` (gemeinsam für Worker und Browser)
+
 ## [0.12.0] – 2026-12-18
 
 ### Hinzugefügt
