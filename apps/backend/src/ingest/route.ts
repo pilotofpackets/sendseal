@@ -6,12 +6,13 @@
  *   → Felder → Einsendung bauen → Antwort
  */
 import { Hono } from "hono";
-import { randomId, type FormConfig, type Submission } from "@sendseal/shared";
+import { randomId, type Envelope, type FormConfig, type Submission } from "@sendseal/shared";
 import type { AppEnv } from "../env.js";
 import { loadFormConfig } from "../config/forms.js";
 import { dispatch } from "../dispatch/dispatch.js";
 import { IngestError } from "./errors.js";
-import { extractControl, userFields } from "./fields.js";
+import { parseEnvelope } from "./envelope.js";
+import { extractControl, isValidEmail, userFields } from "./fields.js";
 import { parseFields } from "./parse.js";
 import { checkOrigin, checkRateLimit, detectBot, requestOrigin, verifyTurnstile } from "./protect.js";
 import {
@@ -70,11 +71,18 @@ ingest.post("/f/:formId", async (c) => {
     }
     await verifyTurnstile(c.env, form, control.turnstileToken, req);
 
-    // [v0.14] E2E-Umschlag prüfen
-    if (form.e2eMode !== "off") throw new IngestError("e2e_required", 501);
-
     const fields = userFields(parsed.fields);
-    if (Object.keys(fields).length === 0) throw new IngestError("empty_submission", 422);
+    let envelope: Envelope | null = null;
+    let replyTo = control.replyTo;
+    if (form.e2eMode !== "off") {
+      // Bei E2E darf kein Klartext mitkommen (außer Steuerfeldern)
+      if (Object.keys(fields).length > 0) throw new IngestError("e2e_required", 400);
+      envelope = parseEnvelope(form, control.envelope);
+      const plainMail = envelope.plain?.email ?? envelope.plain?._replyto;
+      replyTo = plainMail && isValidEmail(plainMail) ? plainMail : null;
+    } else if (Object.keys(fields).length === 0) {
+      throw new IngestError("empty_submission", 422);
+    }
 
     if (!form.routes.some((r) => r.channel.verified)) throw new IngestError("no_channels", 503);
 
@@ -84,8 +92,8 @@ ingest.post("/f/:formId", async (c) => {
       formName: form.name,
       fields,
       subject: control.subject,
-      replyTo: control.replyTo,
-      envelope: null,
+      replyTo,
+      envelope,
       meta: {
         receivedAt: new Date().toISOString(),
         origin,
