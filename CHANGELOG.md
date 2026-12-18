@@ -2,6 +2,14 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.12.0] – 2026-12-18
+
+### Hinzugefügt
+- **Kanal Webhook** (generisch, z. B. für n8n, Zapier, Make): JSON per POST, signiert mit HMAC-SHA256 über `timestamp.body` (`X-SendSeal-Signature`, `X-SendSeal-Timestamp`, `X-SendSeal-Event`)
+- SSRF-Schutz: keine internen Hosts, keine privaten oder reservierten IPv4-/IPv6-Bereiche, keine Redirects
+- Secret mit mindestens 16 Zeichen Pflicht
+- Bei E2E-Einsendungen wird nur der verschlüsselte Umschlag übertragen
+
 ## [0.11.0] – 2026-12-18
 
 ### Hinzugefügt
