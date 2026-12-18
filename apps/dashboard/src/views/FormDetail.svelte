@@ -7,6 +7,7 @@
   import { toast, toastError } from "../lib/toast.svelte.js";
   import Confirm from "../components/Confirm.svelte";
   import CopyButton from "../components/CopyButton.svelte";
+  import Routes from "../components/Routes.svelte";
 
   let { id }: { id: string } = $props();
 
@@ -124,6 +125,8 @@
       {/each}
     </div>
   {/if}
+
+  <Routes {form} onchange={reset} />
 
   <section class="card">
     <div class="card-head"><h2>Einstellungen</h2></div>
