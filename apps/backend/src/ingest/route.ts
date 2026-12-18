@@ -2,9 +2,8 @@
  * POST /f/:formId – nimmt eine Einsendung entgegen.
  *
  * Reihenfolge (günstigste Prüfung zuerst, docs/konzept.md 5.1):
- *   Form existiert/aktiv → Größe/Format → Felder → Einsendung bauen → Antwort
- * Weitere Prüfungen (Origin, Honeypot, Rate Limit, Turnstile) und die Zustellung
- * werden in den folgenden Versionen an den markierten Stellen ergänzt.
+ *   Form existiert/aktiv → Origin → Rate Limit → Größe/Format → Honeypot/Zeit → Turnstile
+ *   → Felder → Einsendung bauen → Antwort
  */
 import { Hono } from "hono";
 import { randomId, type FormConfig, type Submission } from "@sendseal/shared";
@@ -13,6 +12,7 @@ import { loadFormConfig } from "../config/forms.js";
 import { IngestError } from "./errors.js";
 import { extractControl, userFields } from "./fields.js";
 import { parseFields } from "./parse.js";
+import { checkOrigin, checkRateLimit, detectBot, requestOrigin, verifyTurnstile } from "./protect.js";
 import {
   corsHeaders,
   errorResponse,
@@ -38,7 +38,7 @@ ingest.get("/f/:formId", () =>
 
 ingest.post("/f/:formId", async (c) => {
   const req = c.req.raw;
-  const origin = toOrigin(req.headers.get("origin"));
+  const origin = requestOrigin(req);
   const backLink = safeBackLink(req.headers.get("referer"));
   let json = prefersJson(req);
   let form: FormConfig | null = null;
@@ -48,13 +48,26 @@ ingest.post("/f/:formId", async (c) => {
     if (!form) throw new IngestError("not_found", 404);
     if (!form.isActive) throw new IngestError("form_disabled", 403);
 
-    // [v0.6] Origin-Allowlist und Rate Limit (vor dem Lesen des Bodys)
+    checkOrigin(form, req);
+    await checkRateLimit(c.env, form, req);
 
     const parsed = await parseFields(req);
     json ||= parsed.isJson;
     const control = extractControl(parsed.fields);
 
-    // [v0.6] Honeypot und Turnstile
+    const spam = detectBot(control.honeypot, control.timestamp);
+    if (spam) {
+      // Still verwerfen: Bots sollen nicht lernen, woran sie erkannt wurden
+      console.info("spam_dropped", form.id, spam);
+      return successResponse({
+        json,
+        submissionId: randomId(16, "sub_"),
+        redirect: resolveRedirect(form, control.next, origin),
+        backLink,
+        headers: corsHeaders(form, origin),
+      });
+    }
+    await verifyTurnstile(c.env, form, control.turnstileToken, req);
 
     // [v0.14] E2E-Umschlag prüfen
     if (form.e2eMode !== "off") throw new IngestError("e2e_required", 501);

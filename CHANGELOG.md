@@ -2,6 +2,15 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.6.0] – 2026-12-18
+
+### Hinzugefügt
+- **Origin-Allowlist:** Formulare mit Allowlist nehmen nur Einsendungen von erlaubten Seiten an (Origin-Header, ersatzweise Referer)
+- **Rate Limit** über Workers-Rate-Limiting-Bindings: `RL_IP` (5/min pro IP und Formular, IP nur gehasht) und `RL_FORM` (60/min pro Formular)
+- **Honeypot** (`_gotcha`/`_honey`) und **Zeitprüfung** (`_ts`, mind. 2 s): Bots werden still verworfen und bekommen trotzdem „ok"
+- **Cloudflare Turnstile:** serverseitige Prüfung inkl. Hostname-Abgleich mit der Allowlist; Pflicht bei `turnstile_required` und bei allen E2E-Formularen
+- Secret `TURNSTILE_SECRET` (optional)
+
 ## [0.5.0] – 2026-12-18
 
 ### Hinzugefügt

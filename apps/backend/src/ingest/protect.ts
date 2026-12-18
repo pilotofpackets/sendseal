@@ -1,0 +1,101 @@
+/**
+ * Schutzmaßnahmen (docs/konzept.md, Abschnitt 5.1).
+ *
+ * Echte Fehler (Origin, Rate Limit, Turnstile) bekommen eine Fehlermeldung, damit Menschen
+ * es noch einmal versuchen können. Bot-Merkmale (Honeypot, zu schnell) werden still verworfen:
+ * Der Bot bekommt „ok", die Nachricht wird aber nicht zugestellt.
+ */
+import { sha256Hex, type FormConfig } from "@sendseal/shared";
+import type { Env } from "../env.js";
+import { IngestError } from "./errors.js";
+import { isOriginAllowed, toOrigin } from "./respond.js";
+
+const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+/** Mindestzeit zwischen Laden des Formulars (embed.js setzt _ts) und Absenden. */
+const MIN_FILL_MS = 2_000;
+
+/** Origin-Header, ersatzweise der Referer. */
+export function requestOrigin(req: Request): string | null {
+  return toOrigin(req.headers.get("origin")) ?? toOrigin(req.headers.get("referer"));
+}
+
+export function checkOrigin(form: FormConfig, req: Request): void {
+  if (!isOriginAllowed(form, requestOrigin(req))) {
+    throw new IngestError("origin_not_allowed", 403);
+  }
+}
+
+/**
+ * Rate Limit über die Workers-Rate-Limiting-Bindings (optional, siehe wrangler.toml):
+ *   RL_IP   – pro IP und Formular
+ *   RL_FORM – pro Formular insgesamt
+ * Die IP wird nur gehasht als Schlüssel verwendet und nirgends gespeichert.
+ */
+export async function checkRateLimit(env: Env, form: FormConfig, req: Request): Promise<void> {
+  if (env.RL_FORM) {
+    const { success } = await env.RL_FORM.limit({ key: `form:${form.id}` });
+    if (!success) throw new IngestError("rate_limited", 429);
+  }
+  if (env.RL_IP) {
+    const ip = req.headers.get("cf-connecting-ip") ?? "unknown";
+    const ipKey = (await sha256Hex(`${form.id}:${ip}`)).slice(0, 32);
+    const { success } = await env.RL_IP.limit({ key: `ip:${ipKey}` });
+    if (!success) throw new IngestError("rate_limited", 429);
+  }
+}
+
+export type SpamReason = "honeypot" | "too_fast";
+
+export function detectBot(honeypot: string | null, timestamp: string | null, now = Date.now()): SpamReason | null {
+  if (honeypot && honeypot.trim() !== "") return "honeypot";
+  if (timestamp) {
+    const ts = Number(timestamp);
+    // nur plausible Werte auswerten; manipulierte Werte werden ignoriert
+    if (Number.isFinite(ts) && ts > now - 86_400_000 && ts <= now && now - ts < MIN_FILL_MS) {
+      return "too_fast";
+    }
+  }
+  return null;
+}
+
+export function turnstileRequired(form: FormConfig): boolean {
+  // Bei E2E kann der Server den Inhalt nicht prüfen, daher ist Turnstile dort Pflicht.
+  return form.turnstileRequired || form.e2eMode !== "off";
+}
+
+interface SiteverifyResponse {
+  success: boolean;
+  "error-codes"?: string[];
+  hostname?: string;
+}
+
+export async function verifyTurnstile(env: Env, form: FormConfig, token: string | null, req: Request): Promise<void> {
+  if (!turnstileRequired(form)) return;
+  if (!env.TURNSTILE_SECRET) {
+    console.error("turnstile_secret_missing", form.id);
+    throw new IngestError("turnstile_failed", 503);
+  }
+  if (!token || token.length > 2048) throw new IngestError("turnstile_failed", 403);
+
+  const body = new FormData();
+  body.append("secret", env.TURNSTILE_SECRET);
+  body.append("response", token);
+  const ip = req.headers.get("cf-connecting-ip");
+  if (ip) body.append("remoteip", ip);
+
+  let result: SiteverifyResponse;
+  try {
+    const res = await fetch(TURNSTILE_VERIFY_URL, { method: "POST", body });
+    result = (await res.json()) as SiteverifyResponse;
+  } catch (err) {
+    console.error("turnstile_unreachable", err instanceof Error ? err.message : String(err));
+    throw new IngestError("turnstile_failed", 503);
+  }
+  if (!result.success) throw new IngestError("turnstile_failed", 403);
+
+  // Token muss von einer erlaubten Seite stammen (falls eine Allowlist gesetzt ist)
+  if (form.allowedOrigins.length > 0 && result.hostname) {
+    const hosts = form.allowedOrigins.map((o) => toOrigin(o)).filter(Boolean).map((o) => new URL(o!).hostname);
+    if (!hosts.includes(result.hostname)) throw new IngestError("turnstile_failed", 403);
+  }
+}

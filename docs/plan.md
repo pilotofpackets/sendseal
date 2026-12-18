@@ -22,7 +22,7 @@
 | `v0.3.0` | Datenbank: D1-Schema und Migrationen, AES-GCM-Verschlüsselung für Kanal-Secrets | ✅ |
 | `v0.4.0` | Form-Config laden: D1 mit KV-Cache | ✅ |
 | `v0.5.0` | Ingest-Endpunkt `POST /f/:formId`: Formdaten/JSON einlesen, Limits, Steuerfelder, Redirect- bzw. JSON-Antwort, CORS | ✅ |
-| `v0.6.0` | Schutz: Origin-Allowlist, Honeypot, Rate Limit, Turnstile | ⏳ |
+| `v0.6.0` | Schutz: Origin-Allowlist, Honeypot, Rate Limit, Turnstile | ✅ |
 | `v0.7.0` | Kanal-Framework: Adapter-Schnittstelle, Darstellung und Escaping, Dispatcher (Fan-out, Fallback, `waitUntil`) | ⏳ |
 | `v0.8.0` | Kanal **E-Mail** (Cloudflare Email Routing `send_email`) | ⏳ |
 | `v0.9.0` | Kanal **Telegram** | ⏳ |

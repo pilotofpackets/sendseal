@@ -11,6 +11,12 @@ export interface Env {
   FORMS_CACHE: KVNamespace;
   /** optional: TTL des KV-Caches in Sekunden (Standard 3600, mindestens 60) */
   FORM_CACHE_TTL?: string;
+  /** optional: Rate Limit pro IP und Formular */
+  RL_IP?: RateLimit;
+  /** optional: Rate Limit pro Formular insgesamt */
+  RL_FORM?: RateLimit;
+  /** Secret (optional): Turnstile Secret Key, Pflicht sobald ein Formular Turnstile verlangt */
+  TURNSTILE_SECRET?: string;
   /** Secret: 32 Byte base64url, verschlüsselt Kanal-Konfigurationen (wrangler secret put SECRETS_KEY) */
   SECRETS_KEY: string;
 }

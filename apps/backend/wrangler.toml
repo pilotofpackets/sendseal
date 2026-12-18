@@ -23,8 +23,21 @@ migrations_dir = "../../prj-miscs/database/migrations"
 binding = "FORMS_CACHE"
 id = "00000000000000000000000000000000"
 
+# Rate Limits (Workers Rate Limiting). namespace_id ist eine frei wählbare Zahl pro Konto.
+# period: 10 oder 60 Sekunden.
+[[ratelimits]]
+name = "RL_IP"
+namespace_id = "1001"
+simple = { limit = 5, period = 60 }
+
+[[ratelimits]]
+name = "RL_FORM"
+namespace_id = "1002"
+simple = { limit = 60, period = 60 }
+
 # Secrets (nicht hier eintragen!):
-#   SECRETS_KEY  – pnpm wrangler secret put SECRETS_KEY
+#   SECRETS_KEY       – pnpm wrangler secret put SECRETS_KEY
+#   TURNSTILE_SECRET  – pnpm wrangler secret put TURNSTILE_SECRET (nur nötig, wenn Turnstile genutzt wird)
 
 [observability]
 enabled = true
