@@ -109,9 +109,12 @@ formsApi.patch("/:id", async (c) => {
   if (v.has(body, "e2ePlainFields")) set("e2e_plain_fields", JSON.stringify(v.fieldNames(body, "e2ePlainFields")));
   if (v.has(body, "e2eMode")) {
     const mode = v.oneOf(body, "e2eMode", ["off", "pgp", "hpke"] as const);
-    if (mode === "hpke") throw new ApiError(400, "not_supported", "Der Web-Modus (HPKE) folgt in einer späteren Version.");
-    if (mode === "pgp" && !(await hasActiveKey(c, id, "pgp"))) {
-      throw new ApiError(409, "e2e_needs_key", "Erst einen öffentlichen PGP-Schlüssel hinterlegen.");
+    if (mode !== "off" && !(await hasActiveKey(c, id, algForMode(mode)))) {
+      throw new ApiError(
+        409,
+        "e2e_needs_key",
+        mode === "pgp" ? "Erst einen öffentlichen PGP-Schlüssel hinterlegen." : "Erst einen Web-Schlüssel erzeugen und hinterlegen.",
+      );
     }
     set("e2e_mode", mode);
   }
@@ -214,9 +217,9 @@ formsApi.post("/:id/keys", async (c) => {
     .bind(id, formId, alg, key.publicKey, key.fingerprint, label)
     .run();
   if (v.has(body, "enableE2e") && v.bool(body, "enableE2e")) {
-    // Der Web-Modus lässt sich erst einschalten, wenn embed.js und Server ihn können (siehe PATCH e2eMode).
-    if (alg !== "pgp") throw new ApiError(400, "not_supported", "Der Web-Modus (HPKE) folgt in einer späteren Version.");
-    await c.env.DB.prepare(`UPDATE forms SET e2e_mode = 'pgp', updated_at = ${NOW_SQL} WHERE id = ?1`).bind(formId).run();
+    await c.env.DB.prepare(`UPDATE forms SET e2e_mode = ?1, updated_at = ${NOW_SQL} WHERE id = ?2`)
+      .bind(alg === "pgp" ? "pgp" : "hpke", formId)
+      .run();
   }
   await invalidateFormConfig(c.env, formId);
   return c.json({ ok: true, keyId: id, fingerprint: key.fingerprint, form: await formDetail(c, formId) }, 201);
