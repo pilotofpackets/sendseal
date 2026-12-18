@@ -2,6 +2,22 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.18.0] – 2026-12-18
+
+### Hinzugefügt
+- **Dashboard** (Svelte 5 + Vite) unter `/admin/`, geschützt durch Cloudflare Access
+  - Formulare: Liste (Admins sehen den Besitzer), anlegen, umbenennen, Origins, Weiterleitung, Turnstile, pausieren/aktivieren, löschen
+  - Hinweise, wenn etwas für die Zustellung fehlt (z. B. kein Kanal, Turnstile-Secret fehlt)
+  - Code zum Einbinden (mit embed.js oder ohne JavaScript) zum Kopieren, bei E2E mit `data-fingerprint`
+  - **Versionsnummer im Footer** (laut Spezifikation), zusätzlich die Server-Version, falls sie abweicht
+  - Hell und dunkel nach Systemeinstellung, ohne externe Schriften oder CDNs
+  - Eigene Seiten für abgelaufene Anmeldung und nicht eingetragene Benutzer
+- Strenge **Content-Security-Policy** und weitere Sicherheits-Header für `/admin/*` (über `_headers` der Static Assets)
+- `pnpm --filter @sendseal/dashboard dev`: Dashboard mit Hot Reload gegen den lokalen Worker
+
+### Geändert
+- Static Assets werden nach `apps/backend/.assets` zusammengestellt (embed.js + Dashboard), `pnpm run assets` im Backend
+
 ## [0.17.0] – 2026-12-18
 
 ### Hinzugefügt

@@ -227,7 +227,15 @@ pnpm --filter @sendseal/backend db:migrate:local
 pnpm dev
 ```
 
-Der Worker läuft unter `http://localhost:8787` mit lokaler D1 und lokalem KV. Gesendete Mails landen als `.eml`-Dateien unter `apps/backend/.wrangler/tmp/email/`.
+Der Worker läuft unter `http://localhost:8787` mit lokaler D1 und lokalem KV, das Dashboard unter `http://localhost:8787/admin/` (dafür `DEV_ADMIN_EMAIL` setzen, siehe Abschnitt 11). Gesendete Mails landen als `.eml`-Dateien unter `apps/backend/.wrangler/tmp/email/`.
+
+Am Dashboard selbst arbeiten (mit Hot Reload, `/api` geht an den laufenden Worker):
+
+```bash
+pnpm --filter @sendseal/dashboard dev
+```
+
+Dann `http://localhost:5173/admin/` öffnen.
 
 Vor jedem Commit:
 
@@ -241,7 +249,7 @@ Zähler (eingegangen, Spam, abgelehnt, zugestellt, fehlgeschlagen) landen ohne I
 
 ## 11. Dashboard und Admin-API (Cloudflare Access)
 
-Die Admin-API unter `/api/*` (und ab v0.18 das Dashboard unter `/admin/`) wird durch **Cloudflare Access** geschützt. Access übernimmt den Login, z. B. per Einmal-Code an die eigene E-Mail-Adresse. Im Free-Plan sind bis zu 50 Benutzer kostenlos. Der Worker prüft das Access-Token zusätzlich selbst, damit die API auch über die `workers.dev`-Adresse nicht offen ist.
+Das Dashboard unter `/admin/` und die Admin-API unter `/api/*` werden durch **Cloudflare Access** geschützt. Access übernimmt den Login, z. B. per Einmal-Code an die eigene E-Mail-Adresse. Im Free-Plan sind bis zu 50 Benutzer kostenlos. Der Worker prüft das Access-Token zusätzlich selbst, damit die API auch über die `workers.dev`-Adresse nicht offen ist.
 
 1. Im Cloudflare-Dashboard **Zero Trust → Access → Applications → Add an application → Self-hosted**.
 2. Domain `f.sendseal.de`, Pfad `api`. Eine zweite Domain-Zeile mit Pfad `admin` hinzufügen. Bekommt man im Browser `401 unauthenticated`, greift Access auf dem Pfad nicht – dann die Pfade prüfen.
@@ -260,3 +268,5 @@ BOOTSTRAP_ADMIN_EMAIL = "du@sendseal.de"
 Ohne `ACCESS_TEAM_DOMAIN`/`ACCESS_AUD` antwortet `/api/*` mit `503 admin_not_configured`. Die Formular-Endpunkte funktionieren davon unabhängig.
 
 Lokal ersetzt `DEV_ADMIN_EMAIL` in `.dev.vars` den Access-Login (nur bei `ENVIRONMENT=development`).
+
+Das Dashboard selbst ist eine statische Seite ohne Daten (mit strenger Content-Security-Policy). Alle Daten kommen über `/api`, und das prüft der Worker bei jedem Request.

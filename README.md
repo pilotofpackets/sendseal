@@ -50,6 +50,7 @@ Details zu Steuerfeldern wie `_subject` und `_next`: [Konzept, Abschnitt 3](docs
 ```
 apps/
   backend/      Cloudflare Worker (Hono): Formular-Endpunkt, Kanäle, Admin-API
+  dashboard/    Dashboard (Svelte + Vite) unter /admin/
 packages/
   shared/       gemeinsame Typen, Version, Krypto-Helfer
   channels/     ein Adapter pro Kanal (E-Mail, Telegram, Slack, ...)
