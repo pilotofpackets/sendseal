@@ -5,6 +5,7 @@
   import { toast, toastError } from "../lib/toast.svelte.js";
   import ChannelEditor from "./ChannelEditor.svelte";
   import RouteRules from "./RouteRules.svelte";
+  import RouteTemplate from "./RouteTemplate.svelte";
   import TestButton from "./TestButton.svelte";
 
   let { form, onchange }: { form: FormDetail; onchange: (f: FormDetail) => void } = $props();
@@ -14,6 +15,7 @@
   let editorOpen = $state(false);
   let rulesOpen = $state(false);
   let rulesRoute = $state<Route | null>(null);
+  let tplOpen = $state(false);
   let busy = $state(false);
 
   // Nur Kanäle des Formular-Besitzers kommen in Frage
@@ -127,6 +129,14 @@
             </td>
             <td>
               <div class="row nowrap actions">
+                <button
+                  class="btn sm"
+                  class:has-tpl={r.template !== null}
+                  title={r.template ? "Eigene Vorlage aktiv" : "Betreff und Text anpassen"}
+                  onclick={() => {
+                    rulesRoute = r;
+                    tplOpen = true;
+                  }}>Vorlage{r.template ? " ✓" : ""}</button>
                 <TestButton channelId={r.channel.id} label="Test" />
                 <button class="btn sm ghost" onclick={() => move(i, -1)} disabled={busy || i === 0} aria-label="Nach oben">↑</button>
                 <button class="btn sm ghost" onclick={() => move(i, 1)} disabled={busy || i === form.routes.length - 1} aria-label="Nach unten">↓</button>
@@ -157,6 +167,7 @@
 
 <ChannelEditor bind:open={editorOpen} ownerId={form.userId} onsaved={created} />
 <RouteRules bind:open={rulesOpen} {form} route={rulesRoute} {onchange} />
+<RouteTemplate bind:open={tplOpen} {form} route={rulesRoute} {onchange} />
 
 <style>
   .when {
@@ -164,7 +175,8 @@
     white-space: normal;
     max-width: 22rem;
   }
-  .when.conditional {
+  .when.conditional,
+  .has-tpl {
     color: var(--seal);
   }
   .add {

@@ -28,6 +28,7 @@ export function renderFields(sub: Submission): RenderedField[] {
 }
 
 export function title(sub: Submission): string {
+  if (sub.presentation?.title) return sub.presentation.title;
   if (sub.subject) return sub.subject;
   return sub.envelope
     ? `🔒 Neue verschlüsselte Nachricht über „${sub.formName}"`
@@ -58,8 +59,12 @@ export function plainText(sub: Submission): string {
   if (sub.envelope) lines.push(E2E_NOTICE, "");
   const url = openUrl(sub);
   if (url) lines.push(`${OPEN_LABEL}:`, url, "");
-  for (const f of renderFields(sub)) {
-    lines.push(f.value.includes("\n") ? `${f.label}:\n${f.value}\n` : `${f.label}: ${f.value}`);
+  if (sub.presentation?.body !== undefined) {
+    lines.push(sub.presentation.body);
+  } else {
+    for (const f of renderFields(sub)) {
+      lines.push(f.value.includes("\n") ? `${f.label}:\n${f.value}\n` : `${f.label}: ${f.value}`);
+    }
   }
   lines.push("", "—", footer(sub));
   return lines.join("\n");

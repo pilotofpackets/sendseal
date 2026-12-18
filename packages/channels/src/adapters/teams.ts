@@ -32,7 +32,9 @@ function buildCard(sub: Submission): CardElement {
   ];
   if (sub.envelope) body.push({ type: "TextBlock", text: `🔒 ${E2E_NOTICE}`, wrap: true, isSubtle: true });
 
-  const fields = renderFields(sub).slice(0, MAX_FIELDS);
+  const tplBody = sub.presentation?.body;
+  if (tplBody !== undefined) body.push({ type: "TextBlock", text: defuse(truncate(tplBody, 20_000)), wrap: true });
+  const fields = (tplBody !== undefined ? [] : renderFields(sub)).slice(0, MAX_FIELDS);
   const facts = fields.filter((f) => f.value.length <= SHORT_VALUE && !f.value.includes("\n"));
   const long = fields.filter((f) => !facts.includes(f));
 

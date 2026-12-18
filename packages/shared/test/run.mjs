@@ -1,6 +1,7 @@
 // Tests für die Routing-Regeln (Node ≥ 22, Type-Stripping, ohne Framework)
 import assert from "node:assert/strict";
 import { describeCondition, parseCondition, readCondition, selectRoutes } from "../src/routing.ts";
+import { applyTemplate, parseTemplate, readTemplate, templatePlaceholders } from "../src/template.ts";
 
 let failed = 0;
 const t = (name, fn) => {
@@ -87,6 +88,40 @@ t("Validierung", () => {
 
 t("Beschreibung", () => {
   assert.equal(describeCondition(parseCondition({ match: "any", rules: [{ field: "thema", op: "equals", value: "Support" }, { field: "$country", op: "not_empty" }] })), "thema ist „Support“ oder Land ist ausgefüllt");
+});
+
+console.log("@sendseal/shared – Vorlagen");
+
+t("Platzhalter: Felder, Meta, unbekannt leer, Mehrfachwerte", () => {
+  const s = sub({ name: "Ada", thema: ["A", "B"] }, { subject: "Hallo", id: "sub_1" });
+  const out = applyTemplate({ subject: "Neu: {{ name }} / {{subject}}", body: "{{thema}} | {{fehlt}} | {{form}} | {{origin}} | {{country}} | {{id}}" }, s);
+  assert.equal(out.presentation.title, "Neu: Ada / Hallo");
+  assert.equal(out.presentation.body, "A, B |  | F | https://shop.example | DE | sub_1");
+});
+
+t("{{fields}} listet alle Felder", () => {
+  const out = applyTemplate({ body: "{{fields}}" }, sub({ first_name: "Ada", msg: "Zeile 1\nZeile 2" }));
+  assert.equal(out.presentation.body, "First name: Ada\nMsg:\nZeile 1\nZeile 2");
+});
+
+t("Betreff: Zeilenumbrüche aus Werten entfernt", () => {
+  assert.equal(applyTemplate({ subject: "{{x}}" }, sub({ x: "a\nb" })).presentation.title, "a b");
+});
+
+t("E2E: nur Klartext-Felder, sonst 🔒", () => {
+  const s = sub({}, { envelope: { v: 1, alg: "pgp", kid: "k", ct: "x", plain: { email: "a@b.de" } } });
+  assert.equal(applyTemplate({ body: "{{email}} {{nachricht}}" }, s).presentation.body, "a@b.de 🔒");
+});
+
+t("ohne Vorlage unverändert; Validierung", () => {
+  const s = sub({ a: "1" });
+  assert.equal(applyTemplate(null, s), s);
+  assert.equal(parseTemplate({ subject: "  ", body: "" }), null);
+  assert.deepEqual(parseTemplate({ subject: "a\nb", body: " x\r\ny " }), { subject: "a b", body: "x\ny" });
+  assert.throws(() => parseTemplate({ subject: "x".repeat(201) }), /zu lang/);
+  assert.throws(() => parseTemplate({ body: 5 }), /Text/);
+  assert.equal(readTemplate("kaputt"), null);
+  assert.deepEqual(templatePlaceholders({ subject: "{{a}}", body: "{{b}} {{ a }}" }), ["a", "b"]);
 });
 
 if (failed) process.exit(1);

@@ -62,11 +62,19 @@ export interface Submission {
   envelope: Envelope | null;
   /** E2E-Web-Modus: Link zur Entschlüsselungsseite, Chiffretext im #-Teil */
   openUrl?: string | null;
+  /** aus der Vorlage der Route (pro Kanal gesetzt, unescapter Text) */
+  presentation?: Presentation;
   meta: {
     receivedAt: string;
     origin: string | null;
     country: string | null;
   };
+}
+
+/** Darstellung aus einer Vorlage: ersetzt Titel/Betreff bzw. die Feldliste */
+export interface Presentation {
+  title?: string;
+  body?: string;
 }
 
 /** E2E-Umschlag (docs/konzept.md, Abschnitt 6.3) */

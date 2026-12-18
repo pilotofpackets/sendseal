@@ -34,7 +34,17 @@ export function composeChatMessage(sub: Submission, fmt: ChatFormat): string {
   const lines: string[] = [];
   let used = 0;
   let cut = false;
-  for (const f of renderFields(sub)) {
+  // Vorlage: freier Text statt Feldliste (vor dem Escapen kürzen, damit keine Escape-Sequenz zerschnitten wird)
+  const body = sub.presentation?.body;
+  if (body !== undefined) {
+    let text = body;
+    while (text.length > 0 && fmt.escape(text).length > budget) {
+      text = text.slice(0, Math.floor(text.length * 0.9));
+      cut = true;
+    }
+    if (text) lines.push(fmt.escape(text));
+  }
+  for (const f of body !== undefined ? [] : renderFields(sub)) {
     const value = truncate(f.value, fmt.maxValueLength);
     const line = value.includes("\n")
       ? `${fmt.bold(fmt.escape(f.label + ":"))}\n${fmt.escape(value)}`
