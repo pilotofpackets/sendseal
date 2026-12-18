@@ -33,10 +33,10 @@ Oder mit JavaScript (AJAX, optional mit E2E-Verschlüsselung):
 <form data-sendseal> ... </form>
 ```
 
-Mit Ende-zu-Ende-Verschlüsselung (Formular serverseitig als E2E-Formular eingerichtet): Den Fingerprint des öffentlichen Schlüssels fest ins HTML schreiben, damit ein ausgetauschter Schlüssel auffällt:
+Mit Ende-zu-Ende-Verschlüsselung (Formular serverseitig als E2E-Formular eingerichtet): `embed.js` per SRI-Hash und den Fingerprint des öffentlichen Schlüssels fest ins HTML schreiben. So fällt ein ausgetauschtes Skript oder ein ausgetauschter Schlüssel auf. Den fertigen Code liefert das Dashboard.
 
 ```html
-<script src="https://f.sendseal.de/embed.js" defer></script>
+<script src="https://f.sendseal.de/v/0.22.0/embed.js" integrity="sha384-..." crossorigin="anonymous" defer></script>
 <form data-sendseal="DEINE_FORM_ID" data-fingerprint="AF31 81CE 398E 642C ...">
   ...
   <div class="cf-turnstile" data-sitekey="..."></div>  <!-- bei E2E Pflicht -->
@@ -91,7 +91,7 @@ Einrichtung auf Cloudflare (D1, KV, Email Routing, Turnstile, Kanäle, PGP): **[
 
 ## Versionierung
 
-`vX.Y.Z`: `X` setzt der Auftraggeber, `Y` steigt bei jeder neuen Funktion, `Z` bei Bugfixes. Jede Version ist ein eigener Pull Request bzw. Merge-Commit `Merge vX.Y.Z: …` auf `main`. Fehlende GitHub-Releases/Tags legt `tools/release-tags.sh` an.
+`vX.Y.Z`: `X` setzt der Auftraggeber, `Y` steigt bei jeder neuen Funktion, `Z` bei Bugfixes. Jede Version ist ein eigener Pull Request bzw. Merge-Commit `Merge vX.Y.Z: …` auf `main`. Zu jeder Version gehört eine unveränderliche `embed.js` unter `packages/embed/releases/` (`pnpm --filter @sendseal/embed release`). Fehlende GitHub-Releases/Tags legt `tools/release-tags.sh` an.
 
 ## Lizenz
 

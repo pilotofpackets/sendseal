@@ -234,6 +234,10 @@ Kanal-Konfigurationen:
   snippet(f) {
     const id = need(f, "form");
     const base = (typeof f.base === "string" ? f.base : "https://f.sendseal.de").replace(/\/+$/, "");
+    const pin = embedPin();
+    const scriptTag = pin
+      ? `<script src="${base}${pin.path}" integrity="${pin.integrity}" crossorigin="anonymous" defer></script>`
+      : `<script src="${base}/embed.js" defer></script>`;
     console.log(`<!-- Ohne JavaScript -->
 <form action="${base}/f/${id}" method="POST">
   <input type="text" name="name" required>
@@ -243,13 +247,22 @@ Kanal-Konfigurationen:
   <button type="submit">Senden</button>
 </form>
 
-<!-- Mit embed.js (AJAX, bei E2E-Formularen zusätzlich data-fingerprint="…" setzen) -->
-<script src="${base}/embed.js" defer></script>
+<!-- Mit embed.js (AJAX, bei E2E-Formularen zusätzlich data-fingerprint="…" setzen)${pin ? `, v${pin.version} per SRI festgeschrieben` : ""} -->
+${scriptTag}
 <form data-sendseal="${id}">
   …
 </form>`);
   },
 };
+
+/** Neueste veröffentlichte embed.js-Version mit SRI-Hash (packages/embed/releases/manifest.json). */
+function embedPin(): { version: string; path: string; integrity: string } | null {
+  const file = new URL("../../packages/embed/releases/manifest.json", import.meta.url);
+  if (!existsSync(file)) return null;
+  const m = JSON.parse(readFileSync(file, "utf8")) as { latest: string | null; versions: Record<string, { "embed.js": { path: string; integrity: string } }> };
+  const entry = m.latest ? m.versions[m.latest]?.["embed.js"] : undefined;
+  return m.latest && entry ? { version: m.latest, ...entry } : null;
+}
 
 async function main(): Promise<void> {
   const { cmd, flags, rest } = parseArgs(process.argv.slice(2));

@@ -45,7 +45,7 @@ Umgesetzt und lokal getestet (`wrangler dev`, Headless-Chromium). **Offen:** ers
 | `v0.19.0` | Dashboard: Kanäle, Routen, Test-Senden | ✅ |
 | `v0.20.0` | Dashboard: PGP-Schlüssel und E2E-Einstellungen | ✅ |
 | `v0.21.0` | **Telegram** per Deep-Link verknüpfen | ✅ |
-| `v0.22.0` | `embed.js` versioniert mit **SRI**-Hashes | ⏳ |
+| `v0.22.0` | `embed.js` versioniert mit **SRI**-Hashes | ✅ |
 | `v0.23.0` | **E2E Stufe 2:** HPKE-Verschlüsselung (Browser + Server) | ⏳ |
 | `v0.24.0` | Entschlüsselungsseite im Dashboard, Links in Chat-Kanälen | ⏳ |
 

@@ -1,13 +1,16 @@
 /**
  * Stellt die Static Assets des Workers zusammen (apps/backend/.assets, nicht eingecheckt):
- *   /embed.js, /embed-pgp.js   ← packages/embed/dist
+ *   /embed.js, /embed-pgp.js   ← packages/embed/dist (aktuelle Version)
+ *   /v/<version>/embed.js       ← packages/embed/releases (unveränderlich, für SRI)
+ *   /v/pgp-<hash>.js            ← openpgp-Bundle unter Inhalts-Hash
+ *   /embed-manifest.json        alle Versionen mit integrity-Werten
  *   /admin/…                    ← apps/dashboard/dist
  *   /_headers                   Sicherheits-Header (CSP) für das Dashboard
  *
  * Static Assets werden vor dem Worker ausgeliefert. Das Dashboard enthält keine Daten;
  * alles Schützenswerte kommt über /api, das der Worker selbst prüft.
  */
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -16,6 +19,7 @@ const root = join(here, "..", "..", "..");
 const out = join(here, "..", ".assets");
 const embed = join(root, "packages", "embed", "dist");
 const dashboard = join(root, "apps", "dashboard", "dist");
+const releases = join(root, "packages", "embed", "releases");
 
 for (const [name, dir] of [["embed", embed], ["dashboard", dashboard]]) {
   if (!existsSync(dir)) {
@@ -29,6 +33,16 @@ mkdirSync(out, { recursive: true });
 for (const entry of readdirSync(out)) rmSync(join(out, entry), { recursive: true, force: true });
 cpSync(embed, out, { recursive: true });
 cpSync(dashboard, join(out, "admin"), { recursive: true });
+
+// Veröffentlichte Versionen: releases/v1.2.3/ → /v/1.2.3/, releases/pgp-*.js → /v/
+if (existsSync(releases)) {
+  mkdirSync(join(out, "v"), { recursive: true });
+  for (const entry of readdirSync(releases)) {
+    if (entry === "manifest.json") cpSync(join(releases, entry), join(out, "embed-manifest.json"));
+    else if (/^v\d/.test(entry)) cpSync(join(releases, entry), join(out, "v", entry.slice(1)), { recursive: true });
+    else cpSync(join(releases, entry), join(out, "v", entry));
+  }
+}
 
 const csp = [
   "default-src 'self'",
@@ -45,7 +59,26 @@ const csp = [
 
 writeFileSync(
   join(out, "_headers"),
-  `/admin/*
+  `# embed.js wird fremd eingebunden; CORS ist für Subresource Integrity (crossorigin) nötig
+/embed.js
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+
+/embed-pgp.js
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+
+/embed-manifest.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=60
+
+# Versionierte Dateien ändern sich nie
+/v/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=31536000, immutable
+  X-Content-Type-Options: nosniff
+
+/admin/*
   Content-Security-Policy: ${csp}
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
@@ -53,5 +86,16 @@ writeFileSync(
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
 `,
 );
+
+// Deploy nur, wenn die aktuelle Version als embed.js-Release vorliegt (sonst zeigt der Einbinde-Code ins Leere)
+const version = /VERSION\s*=\s*"([^"]+)"/.exec(readFileSync(join(root, "packages", "shared", "src", "version.ts"), "utf8"))?.[1];
+if (!existsSync(join(releases, `v${version}`, "embed.js"))) {
+  const msg = `embed.js v${version} ist nicht veröffentlicht – erst: pnpm --filter @sendseal/embed release`;
+  if (process.argv.includes("--strict")) {
+    console.error(msg);
+    process.exit(1);
+  }
+  console.warn(`Hinweis: ${msg}`);
+}
 
 console.info(`Static Assets → ${out}`);
