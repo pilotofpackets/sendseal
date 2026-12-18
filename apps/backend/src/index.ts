@@ -4,6 +4,7 @@ import type { AppEnv } from "./env.js";
 import { ingest } from "./ingest/route.js";
 import { keyRoute } from "./ingest/key-route.js";
 import { adminApi } from "./admin/index.js";
+import { telegramWebhook } from "./telegram/webhook.js";
 import { handleDeadLetters, handleDeliveryBatch, type DeliveryJob } from "./dispatch/queue.js";
 import type { Env } from "./env.js";
 
@@ -23,6 +24,7 @@ app.get("/health", (c) =>
 );
 
 app.route("/api", adminApi);
+app.route("/", telegramWebhook);
 app.route("/", keyRoute);
 app.route("/", ingest);
 

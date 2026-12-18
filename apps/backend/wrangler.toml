@@ -20,6 +20,8 @@ MAIL_FROM = "formular@sendseal.de"
 # ACCESS_TEAM_DOMAIN = "meinteam.cloudflareaccess.com"
 # ACCESS_AUD = "<Application Audience (AUD) Tag>"
 # BOOTSTRAP_ADMIN_EMAIL = "du@sendseal.de"
+# Telegram: Benutzername des eigenen Bots (optional, spart einen API-Aufruf)
+# TELEGRAM_BOT_USERNAME = "DeinSendSealBot"
 
 # D1-Datenbank. Anlegen mit:  pnpm wrangler d1 create sendseal
 # und die ausgegebene database_id hier eintragen.
