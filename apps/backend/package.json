@@ -1,6 +1,6 @@
 {
   "name": "@sendseal/backend",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,6 +12,7 @@
     "db:migrate:remote": "wrangler d1 migrations apply sendseal --remote"
   },
   "dependencies": {
+    "@sendseal/channels": "workspace:*",
     "@sendseal/shared": "workspace:*",
     "hono": "^5.0.3"
   },
