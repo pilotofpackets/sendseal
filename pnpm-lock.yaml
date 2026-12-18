@@ -64,6 +64,25 @@ importers:
 
   packages/shared: {}
 
+  tools:
+    dependencies:
+      '@sendseal/channels':
+        specifier: workspace:*
+        version: link:../packages/channels
+      '@sendseal/shared':
+        specifier: workspace:*
+        version: link:../packages/shared
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+      openpgp:
+        specifier: ^6.3.3
+        version: 6.3.3
+
 packages:
 
   '@cacheable/memory@2.2.0':
@@ -1482,7 +1501,7 @@ snapshots:
 
   '@types/node-fetch@2.6.13':
     dependencies:
-      '@types/node': 18.19.130
+      '@types/node': 26.6.12
       form-data: 4.0.7
 
   '@types/node@18.19.130':

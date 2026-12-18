@@ -20,4 +20,9 @@ export default tseslint.config(
       "no-console": ["warn", { allow: ["warn", "error", "info"] }],
     },
   },
+  {
+    // CLI-Werkzeuge dürfen auf die Konsole schreiben
+    files: ["tools/**"],
+    rules: { "no-console": "off" },
+  },
 );
