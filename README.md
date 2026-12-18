@@ -55,7 +55,7 @@ Details zu Steuerfeldern wie `_subject` und `_next`: [Konzept, Abschnitt 3](docs
 
 ```
 apps/
-  backend/      Cloudflare Worker (Hono): Formular-Endpunkt, Kanäle, Admin-API
+  backend/      Cloudflare Worker (Hono): Formular-Endpunkt, Kanäle, Admin-API, REST-API
   dashboard/    Dashboard (Svelte + Vite) unter /admin/
   open/         Entschlüsselungsseite für den E2E-Web-Modus unter /open/ (ohne Login, ohne Netz)
 packages/
@@ -86,12 +86,12 @@ pnpm verify
 pnpm --filter @sendseal/backend dev
 ```
 
-Einrichtung auf Cloudflare (D1, KV, Email Routing, Turnstile, Kanäle, E2E): **[docs/setup.md](docs/setup.md)**. Formulare, Kanäle, Schlüssel und Benutzer verwaltest du im **Dashboard** unter `/admin/` (hinter Cloudflare Access) oder mit dem CLI (`pnpm --silent cli help`).
+Einrichtung auf Cloudflare (D1, KV, Email Routing, Turnstile, Kanäle, E2E): **[docs/setup.md](docs/setup.md)**. Formulare, Kanäle, Schlüssel und Benutzer verwaltest du im **Dashboard** unter `/admin/` (hinter Cloudflare Access) oder mit dem CLI (`pnpm --silent cli help`). Für Skripte gibt es die REST-API unter `/v1` mit API-Schlüsseln.
 
 ## Dokumentation
 
 - [Einrichtung](docs/setup.md): Schritt für Schritt auf Cloudflare, Kanäle, E2E (Web-Modus und PGP), Einbindung
-- [Admin-API](docs/api.md): Endpunkte für Formulare, Kanäle, Schlüssel und Benutzer
+- [Admin- und REST-API](docs/api.md): Endpunkte für Formulare, Kanäle, Schlüssel und Benutzer, REST-API mit API-Schlüsseln für Skripte
 - [Konzept](docs/konzept.md): Architektur, Kanäle, Sicherheit, E2E, Betriebsmodell
 - [Umsetzungsplan](docs/plan.md): Versionen und Meilensteine
 - [Anforderungen / technische Spezifikation](docs/anforderungen.md): Rahmenbedingungen (Cloudflare, No-Storage, RBAC, Versionierung)
