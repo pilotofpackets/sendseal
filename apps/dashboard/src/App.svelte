@@ -6,10 +6,14 @@
   import { loadSession, session } from "./lib/session.svelte.js";
   import Forms from "./views/Forms.svelte";
   import FormDetail from "./views/FormDetail.svelte";
+  import Channels from "./views/Channels.svelte";
 
   loadSession();
 
-  const nav = $derived([{ path: "/forms", label: "Formulare" }]);
+  const nav = $derived([
+    { path: "/forms", label: "Formulare" },
+    { path: "/channels", label: "Kanäle" },
+  ]);
 
   const section = $derived(router.segments[0] ?? "forms");
 </script>
@@ -40,6 +44,8 @@
         {#key router.segments[1]}
           <FormDetail id={router.segments[1]} />
         {/key}
+      {:else if section === "channels"}
+        <Channels />
       {:else}
         <Forms />
       {/if}
