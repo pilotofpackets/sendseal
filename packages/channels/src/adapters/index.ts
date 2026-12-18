@@ -1,4 +1,9 @@
+import { registerAdapter } from "../registry.js";
+import { emailAdapter } from "./email.js";
+
+export { emailAdapter };
+
 /** Registriert alle eingebauten Kanal-Adapter. */
 export function registerBuiltinAdapters(): void {
-  // Adapter folgen ab v0.8.0
+  registerAdapter(emailAdapter);
 }
