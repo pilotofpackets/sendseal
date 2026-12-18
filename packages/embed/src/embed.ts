@@ -13,20 +13,25 @@
  *   data-fingerprint="…"       E2E: erwarteter Fingerprint des öffentlichen Schlüssels (dringend empfohlen)
  *
  * E2E: Ist das Formular serverseitig als E2E-Formular eingerichtet, verschlüsselt embed.js alle Felder
- * im Browser mit dem öffentlichen Schlüssel (PGP). Die PGP-Bibliothek wird nur dann nachgeladen.
+ * im Browser mit dem öffentlichen Schlüssel (PGP oder Web-Modus/HPKE). Die Krypto-Bibliothek wird nur dann
+ * nachgeladen – mit festgeschriebenem SRI-Hash.
  *
  * Ereignisse am <form>: "sendseal:success" (detail: { id }) und "sendseal:error" (detail: { error })
  */
 import { ERROR_TEXT, SUCCESS_TEXT, VERSION } from "@sendseal/shared";
-import { E2eError, buildEncryptedBody, fetchKey, loadPgp, type KeyInfo } from "./e2e.js";
+import { E2eError, buildEncryptedBody, fetchKey, loadHpke, loadPgp, type CryptoLoaders, type KeyInfo } from "./e2e.js";
 
 const script = document.currentScript as HTMLScriptElement | null;
 const scriptOrigin = script?.src ? new URL(script.src).origin : location.origin;
 const defaultFormId = script?.dataset.form ?? null;
 const endpointBase = (script?.dataset.endpoint ?? scriptOrigin).replace(/\/+$/, "");
 const selector = script?.dataset.selector ?? "form[data-sendseal]";
-// Pfad und SRI-Hash des openpgp-Bundles werden beim Bauen eingesetzt (build.mjs)
-const pgpScriptUrl = new URL(__PGP_PATH__, script?.src || endpointBase).toString();
+// Pfade und SRI-Hashes der Krypto-Bundles werden beim Bauen eingesetzt (build.mjs)
+const bundleBase = script?.src || endpointBase;
+const crypto: CryptoLoaders = {
+  pgp: () => loadPgp(new URL(__PGP_PATH__, bundleBase).toString(), __PGP_INTEGRITY__),
+  hpke: () => loadHpke(new URL(__HPKE_PATH__, bundleBase).toString(), __HPKE_INTEGRITY__),
+};
 
 function endpointFor(form: HTMLFormElement): string | null {
   const own = form.dataset.sendseal;
@@ -91,7 +96,7 @@ function bind(form: HTMLFormElement): void {
     throw err;
   }));
   void getKeyInfo().then((info) => {
-    if (info.e2e !== "off") void loadPgp(pgpScriptUrl, __PGP_INTEGRITY__).catch(() => undefined);
+    if (info.e2e !== "off") void crypto[info.e2e]().catch(() => undefined);
   }, () => undefined);
 
   form.addEventListener("submit", async (event) => {
@@ -109,7 +114,7 @@ function bind(form: HTMLFormElement): void {
       let body = new FormData(form);
       if (info.e2e !== "off") {
         status.textContent = "Wird verschlüsselt …";
-        body = await buildEncryptedBody(form, info, await loadPgp(pgpScriptUrl, __PGP_INTEGRITY__));
+        body = await buildEncryptedBody(form, endpoint, info, crypto);
       }
       const res = await fetch(endpoint, {
         method: "POST",

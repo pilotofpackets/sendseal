@@ -1,6 +1,6 @@
 {
   "name": "@sendseal/embed",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,6 +9,7 @@
     "release": "node release.mjs"
   },
   "dependencies": {
+    "@sendseal/hpke": "workspace:*",
     "@sendseal/shared": "workspace:*",
     "openpgp": "^6.3.3"
   },

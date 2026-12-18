@@ -29,6 +29,9 @@ importers:
       '@sendseal/channels':
         specifier: workspace:*
         version: link:../../packages/channels
+      '@sendseal/hpke':
+        specifier: workspace:*
+        version: link:../../packages/hpke
       '@sendseal/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -98,6 +101,9 @@ importers:
 
   packages/embed:
     dependencies:
+      '@sendseal/hpke':
+        specifier: workspace:*
+        version: link:../hpke
       '@sendseal/shared':
         specifier: workspace:*
         version: link:../shared
