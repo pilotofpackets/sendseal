@@ -99,6 +99,8 @@ curl https://f.sendseal.de/health
 
 ## 6. Formular und Kanäle einrichten (CLI)
 
+> 💡 **Bequemer im Dashboard:** Ist Cloudflare Access eingerichtet ([Abschnitt 11](#11-dashboard-und-admin-api-cloudflare-access)), geht alles aus diesem und dem nächsten Abschnitt auch unter `https://f.sendseal.de/admin/`: Formulare, Kanäle samt Test-Senden, Ersatzkanäle, PGP-Schlüssel, E2E und Benutzer. Das CLI bleibt für die Ersteinrichtung und zum Skripten.
+
 Alle Befehle ohne `--remote` arbeiten mit der lokalen Datenbank (`wrangler dev`), mit `--remote` mit der echten D1.
 
 ```bash
@@ -175,7 +177,7 @@ pnpm --silent cli keygen --name "Dein Name" --email du@sendseal.de --out ./keys
 
 `keys/private.asc` danach in Thunderbird (oder Proton Mail, Mailvelope, GnuPG) importieren, sicher sichern und aus dem Ordner löschen.
 
-**Öffentlichen Schlüssel hinterlegen und E2E einschalten:**
+**Öffentlichen Schlüssel hinterlegen und E2E einschalten** (oder im Dashboard: Formular → Ende-zu-Ende-Verschlüsselung → Schlüssel hinterlegen; ein versehentlich eingefügter privater Schlüssel wird dort schon im Browser erkannt und nicht gesendet):
 
 ```bash
 pnpm --silent cli key:add --form <FORM_ID> --file ./keys/public.asc --label "Laptop" --enable --remote

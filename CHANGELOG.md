@@ -2,6 +2,26 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.20.0] – 2026-12-18
+
+### Hinzugefügt
+- **Dashboard: Ende-zu-Ende-Verschlüsselung im Formular**
+  - Öffentlichen PGP-Schlüssel per Datei (.asc) oder Einfügen hinterlegen, Bezeichnung aus dem Dateinamen
+  - **Private Schlüssel werden schon im Browser erkannt und nie gesendet**
+  - E2E ein-/ausschalten (nur mit aktivem Schlüssel), Schlüssel aktivieren/deaktivieren/löschen, Fingerprint kopieren
+  - Unverschlüsselt erlaubte Felder (z. B. `email` für „Antworten“)
+  - Einbinde-Code enthält bei E2E automatisch `data-fingerprint` und Turnstile
+- **Dashboard: Benutzer** (nur Admins): eintragen, Rolle ändern, löschen (mit Hinweis auf die Access-Policy). Die eigene Rolle ist gesperrt.
+- Admins können Formulare und Kanäle **für andere Benutzer** anlegen (Besitzer-Auswahl). Neue Kanäle aus einem Formular gehören automatisch dessen Besitzer.
+
+### Geändert
+- Änderungen an Kanälen oder Schlüsseln verwerfen keine ungespeicherten Formular-Einstellungen mehr
+- Turnstile-Häkchen wird bei E2E als „an“ angezeigt
+- Setup und README verweisen auf das Dashboard
+
+### Behoben
+- Lokale Entwicklung: Nach erneutem Bauen der Assets lieferte `wrangler dev` teils alte Dateien (404). Das Skript leert jetzt nur noch den Inhalt von `.assets`.
+
 ## [0.19.0] – 2026-12-18
 
 ### Hinzugefügt

@@ -141,7 +141,7 @@
   </div>
 </section>
 
-<ChannelEditor bind:open={editorOpen} onsaved={created} />
+<ChannelEditor bind:open={editorOpen} ownerId={form.userId} onsaved={created} />
 
 <style>
   .add {

@@ -4,7 +4,7 @@
 
 SendSeal ist ein selbst gehostetes Form-Backend auf Cloudflare, ähnlich wie Formspree, FormSubmit oder Web3Forms. Du bindest ein Formular auf einer beliebigen Webseite ein. SendSeal nimmt die Einsendungen entgegen, sortiert Spam aus und leitet sie weiter an **E-Mail, Telegram, Slack, Microsoft Teams, Discord oder einen Webhook**.
 
-> 🚧 **Status:** Meilenstein 1 (MVP) ist umgesetzt und lokal getestet, aber **noch nicht auf Cloudflare deployt**. Siehe [Umsetzungsplan](docs/plan.md) und [Einrichtung](docs/setup.md).
+> 🚧 **Status:** Meilenstein 1 (MVP) ist fertig. Aus Meilenstein 2 sind Queues, Admin-API und Dashboard umgesetzt. Alles ist lokal getestet, aber **noch nicht auf Cloudflare deployt**. Siehe [Umsetzungsplan](docs/plan.md) und [Einrichtung](docs/setup.md).
 
 ## Was SendSeal anders macht
 
@@ -78,7 +78,7 @@ pnpm verify
 pnpm --filter @sendseal/backend dev
 ```
 
-Einrichtung auf Cloudflare (D1, KV, Email Routing, Turnstile, Kanäle, PGP): **[docs/setup.md](docs/setup.md)**. Formulare und Kanäle legt das CLI an (`pnpm --silent cli help`).
+Einrichtung auf Cloudflare (D1, KV, Email Routing, Turnstile, Kanäle, PGP): **[docs/setup.md](docs/setup.md)**. Formulare, Kanäle, Schlüssel und Benutzer verwaltest du im **Dashboard** unter `/admin/` (hinter Cloudflare Access) oder mit dem CLI (`pnpm --silent cli help`).
 
 ## Dokumentation
 
