@@ -3,7 +3,7 @@
  * Jede Änderung leert den Konfigurations-Cache des Formulars.
  */
 import { Hono } from "hono";
-import { randomId, type E2eMode } from "@sendseal/shared";
+import { ConditionError, describeCondition, parseCondition, readCondition, randomId, type E2eMode } from "@sendseal/shared";
 import { invalidateFormConfig } from "../config/forms.js";
 import type { AdminEnv } from "./auth.js";
 import { ApiError, readJson } from "./http.js";
@@ -37,6 +37,7 @@ interface RouteRow {
   fallback_channel_id: string | null;
   fallback_type: string | null;
   fallback_label: string | null;
+  condition: string | null;
 }
 
 interface KeyRow {
@@ -151,12 +152,13 @@ formsApi.post("/:id/routes", async (c) => {
     .first();
   if (dup) throw new ApiError(409, "route_exists", "Dieser Kanal ist schon verbunden.");
 
+  const condition = v.has(body, "condition") ? conditionJson(body.condition) : null;
   const id = randomId(16, "r_");
   await c.env.DB.prepare(
-    `INSERT INTO form_routes (id, form_id, channel_id, fallback_channel_id, position)
-     VALUES (?1, ?2, ?3, ?4, (SELECT COALESCE(MAX(position), -1) + 1 FROM form_routes WHERE form_id = ?2))`,
+    `INSERT INTO form_routes (id, form_id, channel_id, fallback_channel_id, condition, position)
+     VALUES (?1, ?2, ?3, ?4, ?5, (SELECT COALESCE(MAX(position), -1) + 1 FROM form_routes WHERE form_id = ?2))`,
   )
-    .bind(id, formId, channelId, fallbackId)
+    .bind(id, formId, channelId, fallbackId, condition)
     .run();
   await invalidateFormConfig(c.env, formId);
   return c.json({ ok: true, form: await formDetail(c, formId) }, 201);
@@ -171,6 +173,9 @@ formsApi.patch("/:id/routes/:routeId", async (c) => {
     const fallbackId = v.optionalId(body, "fallbackChannelId");
     await checkRouteChannels(c, form.user_id, route.channel_id, fallbackId);
     await c.env.DB.prepare("UPDATE form_routes SET fallback_channel_id = ?1 WHERE id = ?2").bind(fallbackId, route.id).run();
+  }
+  if (v.has(body, "condition")) {
+    await c.env.DB.prepare("UPDATE form_routes SET condition = ?1 WHERE id = ?2").bind(conditionJson(body.condition), route.id).run();
   }
   if (v.has(body, "position")) {
     await c.env.DB.prepare("UPDATE form_routes SET position = ?1 WHERE id = ?2")
@@ -261,7 +266,7 @@ async function formDetail(c: AdminContext, id: string) {
     db
       .prepare(
         `SELECT r.id, r.position, r.channel_id, c.type AS channel_type, c.label AS channel_label,
-                r.fallback_channel_id, fb.type AS fallback_type, fb.label AS fallback_label
+                r.fallback_channel_id, fb.type AS fallback_type, fb.label AS fallback_label, r.condition
            FROM form_routes r
            JOIN channels c ON c.id = r.channel_id
            LEFT JOIN channels fb ON fb.id = r.fallback_channel_id
@@ -285,6 +290,8 @@ async function formDetail(c: AdminContext, id: string) {
       position: r.position,
       channel: { id: r.channel_id, type: r.channel_type, label: r.channel_label },
       fallback: r.fallback_channel_id ? { id: r.fallback_channel_id, type: r.fallback_type, label: r.fallback_label } : null,
+      condition: readCondition(r.condition),
+      conditionText: describeCondition(readCondition(r.condition)),
     })),
     keys: keys.map((k) => ({
       id: k.id,
@@ -326,7 +333,25 @@ function formWarnings(c: AdminContext, f: ReturnType<typeof formDto>, routes: Ro
   if (types.has("email") && (!c.env.MAILER || !c.env.MAIL_FROM)) w.push("mailer_missing");
   if (types.has("telegram") && !c.env.TELEGRAM_BOT_TOKEN) w.push("telegram_token_missing");
   if (f.allowedOrigins.length === 0) w.push("all_origins_allowed");
+  const conds = routes.map((r) => readCondition(r.condition));
+  if (conds.length > 0 && conds.every((cd) => cd !== null && !("otherwise" in cd))) w.push("routes_may_miss");
+  if (f.e2eMode !== "off") {
+    const visible = new Set(f.e2ePlainFields);
+    const hidden = conds.some((cd) => cd && "rules" in cd && cd.rules.some((r) => !r.field.startsWith("$") && !visible.has(r.field)));
+    if (hidden) w.push("condition_field_encrypted");
+  }
   return w;
+}
+
+/** Routing-Regel prüfen und als JSON speichern (null = immer). */
+function conditionJson(input: unknown): string | null {
+  try {
+    const cond = parseCondition(input);
+    return cond ? JSON.stringify(cond) : null;
+  } catch (err) {
+    if (err instanceof ConditionError) throw new ApiError(400, "invalid_condition", err.message);
+    throw err;
+  }
 }
 
 async function checkRouteChannels(c: AdminContext, ownerId: string, channelId: string, fallbackId: string | null) {

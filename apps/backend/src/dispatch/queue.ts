@@ -12,7 +12,7 @@ import type { Env } from "../env.js";
 import { loadFormConfig } from "../config/forms.js";
 import { track } from "../analytics.js";
 import { buildChannelDeps } from "./deps.js";
-import { deliverChannel, secretsKey, uniqueRoutes } from "./dispatch.js";
+import { deliverChannel, routesFor, secretsKey } from "./dispatch.js";
 
 export interface DeliveryJob {
   v: 1;
@@ -32,8 +32,13 @@ const context = (formId: string, submissionId: string) => `queue:${formId}:${sub
 /** Legt die Zustell-Jobs in die Queue. Liefert false, wenn keine Queue eingerichtet ist. */
 export async function enqueueDelivery(env: Env, form: FormConfig, submission: Submission): Promise<boolean> {
   if (!env.DELIVERY_QUEUE) return false;
-  const routes = uniqueRoutes(form);
-  if (routes.length === 0) return true;
+  const routes = routesFor(form, submission);
+  if (routes.length === 0) {
+    // Keine Regel passt: bewusst nirgends zustellen (der Absender merkt davon nichts)
+    track(env, "unrouted", form.id, "no_rule_matched");
+    console.info("unrouted", JSON.stringify({ form: form.id, submission: submission.id }));
+    return true;
+  }
   const key = await secretsKey(env);
   const payload = await encryptJson(key, submission, context(form.id, submission.id));
   await env.DELIVERY_QUEUE.sendBatch(
