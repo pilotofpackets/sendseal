@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { api, type Channel, type FormDetail } from "../lib/api.js";
+  import { api, type Channel, type FormDetail, type Route } from "../lib/api.js";
   import { CHANNEL_LABEL } from "../lib/format.js";
   import { href } from "../lib/router.svelte.js";
   import { toast, toastError } from "../lib/toast.svelte.js";
   import ChannelEditor from "./ChannelEditor.svelte";
+  import RouteRules from "./RouteRules.svelte";
   import TestButton from "./TestButton.svelte";
 
   let { form, onchange }: { form: FormDetail; onchange: (f: FormDetail) => void } = $props();
@@ -11,6 +12,8 @@
   let channels = $state<Channel[]>([]);
   let adding = $state("");
   let editorOpen = $state(false);
+  let rulesOpen = $state(false);
+  let rulesRoute = $state<Route | null>(null);
   let busy = $state(false);
 
   // Nur Kanäle des Formular-Besitzers kommen in Frage
@@ -71,7 +74,7 @@
   <div class="card-head">
     <div>
       <h2>Kanäle</h2>
-      <p class="faint small">Jede Einsendung geht an alle verbundenen Kanäle. Fällt einer aus, springt der Ersatzkanal ein.</p>
+      <p class="faint small">Jede Einsendung geht an alle verbundenen Kanäle, deren Bedingung passt. Fällt einer aus, springt der Ersatzkanal ein.</p>
     </div>
   </div>
 
@@ -82,6 +85,7 @@
       <thead>
         <tr>
           <th>Kanal</th>
+          <th>Wann</th>
           <th>Ersatzkanal bei Ausfall</th>
           <th><span class="sr-only">Aktionen</span></th>
         </tr>
@@ -94,6 +98,16 @@
                 <span class="badge">{CHANNEL_LABEL[r.channel.type]}</span>
                 <strong>{r.channel.label}</strong>
               </div>
+            </td>
+            <td>
+              <button
+                class="btn sm ghost when"
+                class:conditional={r.condition !== null}
+                onclick={() => {
+                  rulesRoute = r;
+                  rulesOpen = true;
+                }}
+                title="Bedingung bearbeiten">{r.condition ? r.conditionText : "immer"} ✎</button>
             </td>
             <td>
               <select
@@ -142,8 +156,17 @@
 </section>
 
 <ChannelEditor bind:open={editorOpen} ownerId={form.userId} onsaved={created} />
+<RouteRules bind:open={rulesOpen} {form} route={rulesRoute} {onchange} />
 
 <style>
+  .when {
+    text-align: left;
+    white-space: normal;
+    max-width: 22rem;
+  }
+  .when.conditional {
+    color: var(--seal);
+  }
   .add {
     display: flex;
     align-items: center;

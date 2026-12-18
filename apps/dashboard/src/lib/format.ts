@@ -15,6 +15,8 @@ export const WARNING_TEXT: Record<FormWarning, string> = {
   mailer_missing: "E-Mail-Kanal verbunden, aber Email Routing (MAILER/MAIL_FROM) ist nicht eingerichtet.",
   telegram_token_missing: "Telegram-Kanal verbunden, aber TELEGRAM_BOT_TOKEN ist nicht gesetzt.",
   all_origins_allowed: "Keine Origins eingetragen – jede Webseite darf an dieses Formular senden.",
+  routes_may_miss: "Alle Kanäle haben eine Bedingung – passt keine, wird die Einsendung nirgends zugestellt. Tipp: einen Kanal mit „sonst“ anlegen.",
+  condition_field_encrypted: "Eine Bedingung prüft ein verschlüsseltes Feld. Bei E2E sind nur die unverschlüsselt erlaubten Felder sichtbar, alles andere gilt als leer.",
 };
 
 const dateFmt = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short" });
