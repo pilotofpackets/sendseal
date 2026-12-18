@@ -27,13 +27,15 @@ export const emailAdapter: ChannelAdapter<EmailConfig> = {
     if (!deps.sendRawEmail || !deps.mailFrom) {
       throw new ConfigError("E-Mail-Versand nicht eingerichtet (MAILER/MAIL_FROM fehlt)");
     }
+    // E2E (PGP): nur der verschlüsselte Block als Text – Thunderbird, Proton & Co. entschlüsseln ihn direkt
+    const pgp = sub.envelope?.alg === "pgp";
     const raw = buildMime({
       from: { address: deps.mailFrom, name: `SendSeal · ${sub.formName}` },
       to: cfg.to,
       replyTo: sub.replyTo,
       subject: title(sub),
-      text: plainText(sub),
-      html: renderHtml(sub),
+      text: pgp ? sub.envelope!.ct + "\n" : plainText(sub),
+      ...(pgp ? {} : { html: renderHtml(sub) }),
       messageIdLocal: sub.id,
     });
     try {
