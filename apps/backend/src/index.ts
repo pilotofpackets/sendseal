@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { PRODUCT_NAME, VERSION } from "@sendseal/shared";
 import type { AppEnv } from "./env.js";
 import { ingest } from "./ingest/route.js";
+import { keyRoute } from "./ingest/key-route.js";
 
 const app = new Hono<AppEnv>();
 
@@ -18,6 +19,7 @@ app.get("/health", (c) =>
   }),
 );
 
+app.route("/", keyRoute);
 app.route("/", ingest);
 
 app.notFound((c) => c.json({ ok: false, error: "not_found" }, 404));

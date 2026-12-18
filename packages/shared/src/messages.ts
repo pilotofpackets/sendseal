@@ -14,6 +14,7 @@ export const ERROR_TEXT: Record<string, string> = {
   turnstile_failed: "Die Bot-Prüfung ist fehlgeschlagen. Bitte versuche es noch einmal.",
   e2e_required: "Dieses Formular erfordert Verschlüsselung (JavaScript aktivieren).",
   invalid_envelope: "Die verschlüsselte Nachricht ist ungültig.",
+  key_mismatch: "Der Schlüssel dieses Formulars stimmt nicht mit dem erwarteten überein. Bitte informiere den Betreiber der Webseite.",
   internal_error: "Unerwarteter Fehler. Bitte versuche es später noch einmal.",
 };
 

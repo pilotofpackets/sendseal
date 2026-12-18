@@ -10,26 +10,22 @@
  *   data-success-message="…"   eigener Erfolgstext
  *   data-redirect="https://…"  nach Erfolg weiterleiten
  *   data-keep-values           Formular nach Erfolg nicht leeren
+ *   data-fingerprint="…"       E2E: erwarteter Fingerprint des öffentlichen Schlüssels (dringend empfohlen)
+ *
+ * E2E: Ist das Formular serverseitig als E2E-Formular eingerichtet, verschlüsselt embed.js alle Felder
+ * im Browser mit dem öffentlichen Schlüssel (PGP). Die PGP-Bibliothek wird nur dann nachgeladen.
  *
  * Ereignisse am <form>: "sendseal:success" (detail: { id }) und "sendseal:error" (detail: { error })
  */
 import { ERROR_TEXT, SUCCESS_TEXT, VERSION } from "@sendseal/shared";
-
-interface TurnstileApi {
-  reset(container?: Element | string): void;
-}
-declare global {
-  interface Window {
-    SendSeal?: { version: string; bind: (form: HTMLFormElement) => void };
-    turnstile?: TurnstileApi;
-  }
-}
+import { E2eError, buildEncryptedBody, fetchKey, loadPgp, type KeyInfo } from "./e2e.js";
 
 const script = document.currentScript as HTMLScriptElement | null;
 const scriptOrigin = script?.src ? new URL(script.src).origin : location.origin;
 const defaultFormId = script?.dataset.form ?? null;
 const endpointBase = (script?.dataset.endpoint ?? scriptOrigin).replace(/\/+$/, "");
 const selector = script?.dataset.selector ?? "form[data-sendseal]";
+const pgpScriptUrl = script?.src ? new URL("embed-pgp.js", script.src).toString() : `${endpointBase}/embed-pgp.js`;
 
 function endpointFor(form: HTMLFormElement): string | null {
   const own = form.dataset.sendseal;
@@ -87,6 +83,16 @@ function bind(form: HTMLFormElement): void {
 
   const status = statusElement(form);
 
+  // E2E-Status einmal pro Formular abfragen (öffentlicher Endpunkt, gecacht)
+  let keyInfo: Promise<KeyInfo> | null = null;
+  const getKeyInfo = () => (keyInfo ??= fetchKey(endpoint).catch((err) => {
+    keyInfo = null;
+    throw err;
+  }));
+  void getKeyInfo().then((info) => {
+    if (info.e2e !== "off") void loadPgp(pgpScriptUrl).catch(() => undefined);
+  }, () => undefined);
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (form.getAttribute("aria-busy") === "true") return;
@@ -98,10 +104,16 @@ function bind(form: HTMLFormElement): void {
     status.dataset.state = "sending";
 
     try {
+      const info = await getKeyInfo().catch(() => ({ e2e: "off" }) as KeyInfo);
+      let body = new FormData(form);
+      if (info.e2e !== "off") {
+        status.textContent = "Wird verschlüsselt …";
+        body = await buildEncryptedBody(form, info, await loadPgp(pgpScriptUrl));
+      }
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { Accept: "application/json" },
-        body: new FormData(form),
+        body,
       });
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; id?: string; error?: string };
       if (!res.ok || !data.ok) throw new Error(data.error ?? "internal_error");
@@ -114,6 +126,9 @@ function bind(form: HTMLFormElement): void {
       const redirect = form.dataset.redirect;
       if (redirect) location.assign(redirect);
     } catch (err) {
+      if (!(err instanceof E2eError) && !(err instanceof Error && err.message in ERROR_TEXT)) {
+        console.error("SendSeal:", err);
+      }
       const code = err instanceof Error && err.message in ERROR_TEXT ? err.message : "internal_error";
       status.textContent = ERROR_TEXT[code] ?? ERROR_TEXT.internal_error ?? "Fehler";
       status.dataset.state = "error";

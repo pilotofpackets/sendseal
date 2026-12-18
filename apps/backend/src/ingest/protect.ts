@@ -11,6 +11,8 @@ import { IngestError } from "./errors.js";
 import { isOriginAllowed, toOrigin } from "./respond.js";
 
 const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+/** Offizieller Cloudflare-Testschlüssel „besteht immer". */
+const TURNSTILE_TEST_PASS = "1x0000000000000000000000000000000AA";
 /** Mindestzeit zwischen Laden des Formulars (embed.js setzt _ts) und Absenden. */
 const MIN_FILL_MS = 2_000;
 
@@ -76,6 +78,8 @@ export async function verifyTurnstile(env: Env, form: FormConfig, token: string 
     throw new IngestError("turnstile_failed", 503);
   }
   if (!token || token.length > 2048) throw new IngestError("turnstile_failed", 403);
+  // Lokale Entwicklung: mit dem Testschlüssel (besteht ohnehin immer) ohne Netzwerkaufruf
+  if (env.ENVIRONMENT === "development" && env.TURNSTILE_SECRET === TURNSTILE_TEST_PASS) return;
 
   const body = new FormData();
   body.append("secret", env.TURNSTILE_SECRET);

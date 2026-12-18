@@ -2,6 +2,18 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.14.0] – 2026-12-18
+
+### Hinzugefügt
+- **E2E-Verschlüsselung Stufe 1 (PGP):** `embed.js` verschlüsselt alle Felder im Browser mit dem öffentlichen Schlüssel des Formulars; Server, Queue, Mail-Provider und Chat-Dienste sehen nur Chiffretext
+- `embed-pgp.js` (openpgp.js) wird nur bei E2E-Formularen nachgeladen; `embed.js` bleibt klein
+- Fingerprint-Pinning per `data-fingerprint`: Der Browser berechnet den Fingerprint selbst und bricht bei Abweichung mit `key_mismatch` ab
+- Endpunkt `GET /f/:formId/key` mit öffentlichem Schlüssel, Fingerprint und freigegebenen Klartext-Feldern
+- Serverseitige Prüfung des Umschlags (Version, Algorithmus, Schlüssel-ID, PGP-Format, Größe); Klartext-Felder nur, wenn ausdrücklich freigegeben; jeder andere Klartext wird abgelehnt
+- E-Mail bei E2E: nur der PGP-Block als Text (direkt lesbar in Thunderbird, Proton Mail, GnuPG, Mailvelope); Chat-Kanäle bekommen einen Hinweis
+- Reply-To bei E2E nur aus einem freigegebenen Klartext-Feld `email`
+- Lokale Entwicklung: Turnstile-Testschlüssel ohne Netzwerkaufruf (nur bei `ENVIRONMENT=development`)
+
 ## [0.13.0] – 2026-12-18
 
 ### Hinzugefügt
