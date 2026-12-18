@@ -40,7 +40,7 @@ Umgesetzt und lokal getestet (`wrangler dev`, Headless-Chromium). **Offen:** ers
 | Version | Inhalt | Status |
 |---|---|---|
 | `v0.16.0` | Zustellung über **Queues**: ein Job pro Kanal, Backoff, Ersatzkanal, Dead-Letter-Queue | ✅ |
-| `v0.17.0` | **Admin-API** `/api/*` hinter Cloudflare Access, Rollen Admin/User | ⏳ |
+| `v0.17.0` | **Admin-API** `/api/*` hinter Cloudflare Access, Rollen Admin/User | ✅ |
 | `v0.18.0` | **Dashboard** (Svelte + Vite): Grundgerüst, Formulare, Version im Footer | ⏳ |
 | `v0.19.0` | Dashboard: Kanäle, Routen, Test-Senden | ⏳ |
 | `v0.20.0` | Dashboard: PGP-Schlüssel und E2E-Einstellungen | ⏳ |

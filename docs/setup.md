@@ -238,3 +238,25 @@ pnpm verify
 ## 10. Statistik
 
 Zähler (eingegangen, Spam, abgelehnt, zugestellt, fehlgeschlagen) landen ohne Inhalte in Workers Analytics Engine (`sendseal_events`). Abfrage über die Analytics-Engine-SQL-API, Beispiel in `apps/backend/src/analytics.ts`.
+
+## 11. Dashboard und Admin-API (Cloudflare Access)
+
+Die Admin-API unter `/api/*` (und ab v0.18 das Dashboard unter `/admin/`) wird durch **Cloudflare Access** geschützt. Access übernimmt den Login, z. B. per Einmal-Code an die eigene E-Mail-Adresse. Im Free-Plan sind bis zu 50 Benutzer kostenlos. Der Worker prüft das Access-Token zusätzlich selbst, damit die API auch über die `workers.dev`-Adresse nicht offen ist.
+
+1. Im Cloudflare-Dashboard **Zero Trust → Access → Applications → Add an application → Self-hosted**.
+2. Domain `f.sendseal.de`, Pfad `api`. Eine zweite Domain-Zeile mit Pfad `admin` hinzufügen. Bekommt man im Browser `401 unauthenticated`, greift Access auf dem Pfad nicht – dann die Pfade prüfen.
+3. Policy *Allow* mit *Emails*: die eigene Adresse (später die der Kunden-Benutzer).
+4. Nach dem Speichern unter **Overview** das **Application Audience (AUD) Tag** kopieren. Die Team-Domain steht in den Zero-Trust-Einstellungen (*Team domain*, z. B. `meinteam.cloudflareaccess.com`).
+5. In `apps/backend/wrangler.toml` unter `[vars]` eintragen:
+
+```toml
+ACCESS_TEAM_DOMAIN = "meinteam.cloudflareaccess.com"
+ACCESS_AUD = "<AUD-Tag>"
+BOOTSTRAP_ADMIN_EMAIL = "du@sendseal.de"
+```
+
+`BOOTSTRAP_ADMIN_EMAIL` wird beim ersten Login automatisch als Admin angelegt. Alternativ vorher per CLI anlegen: `pnpm cli user:add --email du@sendseal.de --admin --remote`. Weitere Benutzer legen Admins über die API an (siehe [API](api.md)). Wichtig: Sie müssen zusätzlich in der Access-Policy stehen.
+
+Ohne `ACCESS_TEAM_DOMAIN`/`ACCESS_AUD` antwortet `/api/*` mit `503 admin_not_configured`. Die Formular-Endpunkte funktionieren davon unabhängig.
+
+Lokal ersetzt `DEV_ADMIN_EMAIL` in `.dev.vars` den Access-Login (nur bei `ENVIRONMENT=development`).
