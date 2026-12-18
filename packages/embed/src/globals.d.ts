@@ -12,17 +12,33 @@ export interface SendSealHpke {
   seal(publicKey: string, text: string, info: string): Promise<string>;
 }
 
+export interface WidgetConfig {
+  formId: string;
+  title: string;
+  button: string;
+  color: string | null;
+  position: "right" | "left";
+  fingerprint: string | null;
+  turnstile: string | null;
+}
+
 declare global {
   /** beim Bauen gesetzt: Pfad und SRI-Hash der Krypto-Bundles */
   const __PGP_PATH__: string;
   const __PGP_INTEGRITY__: string;
   const __HPKE_PATH__: string;
   const __HPKE_INTEGRITY__: string;
+  const __WIDGET_PATH__: string;
+  const __WIDGET_INTEGRITY__: string;
 
   interface Window {
     SendSeal?: { version: string; bind: (form: HTMLFormElement) => void };
     __SendSealPGP?: SendSealPgp;
     __SendSealHPKE?: SendSealHpke;
-    turnstile?: { reset(container?: Element | string): void };
+    __SendSealWidget?: { mount(cfg: WidgetConfig): void };
+    turnstile?: {
+      reset(container?: Element | string): void;
+      render?(container: Element | string, options: { sitekey: string }): string;
+    };
   }
 }

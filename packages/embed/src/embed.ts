@@ -16,10 +16,13 @@
  * im Browser mit dem öffentlichen Schlüssel (PGP oder Web-Modus/HPKE). Die Krypto-Bibliothek wird nur dann
  * nachgeladen – mit festgeschriebenem SRI-Hash.
  *
+ * Kontakt-Widget (schwebender Button mit fertigem Formular): data-widget="FORM_ID" am Skript-Tag,
+ * Optionen siehe widget.ts. Das Widget-Skript wird nur dann nachgeladen, mit SRI-Hash.
+ *
  * Ereignisse am <form>: "sendseal:success" (detail: { id }) und "sendseal:error" (detail: { error })
  */
 import { ERROR_TEXT, SUCCESS_TEXT, VERSION } from "@sendseal/shared";
-import { E2eError, buildEncryptedBody, fetchKey, loadHpke, loadPgp, type CryptoLoaders, type KeyInfo } from "./e2e.js";
+import { E2eError, buildEncryptedBody, fetchKey, loadBundle, loadHpke, loadPgp, type CryptoLoaders, type KeyInfo } from "./e2e.js";
 
 const script = document.currentScript as HTMLScriptElement | null;
 const scriptOrigin = script?.src ? new URL(script.src).origin : location.origin;
@@ -153,6 +156,33 @@ function init(): void {
   document.querySelectorAll<HTMLFormElement>(selector).forEach(bind);
 }
 
+function initWidget(): void {
+  const d = script?.dataset;
+  const formId = d?.widget;
+  if (!d || !formId) return;
+  if (!/^[0-9A-Za-z_-]{8,64}$/.test(formId)) {
+    console.warn("SendSeal: ungültige Form-ID in data-widget");
+    return;
+  }
+  loadBundle("__SendSealWidget", new URL(__WIDGET_PATH__, bundleBase).toString(), __WIDGET_INTEGRITY__)
+    .then((w) =>
+      w.mount({
+        formId,
+        title: d.widgetTitle || "Schreib uns",
+        button: d.widgetButton || "Kontakt",
+        color: d.widgetColor || null,
+        position: d.widgetPosition === "left" ? "left" : "right",
+        fingerprint: d.widgetFingerprint || null,
+        turnstile: d.widgetTurnstile || null,
+      }),
+    )
+    .catch(() => console.warn("SendSeal: Widget konnte nicht geladen werden"));
+}
+
 window.SendSeal = { version: VERSION, bind };
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-else init();
+const start = () => {
+  init();
+  initWidget();
+};
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+else start();
