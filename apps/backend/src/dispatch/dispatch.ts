@@ -136,6 +136,8 @@ async function deliver(
   try {
     return await adapter.send(submission, config, deps);
   } catch (err) {
+    // z. B. TELEGRAM_BOT_TOKEN oder MAILER fehlt: Wiederholen hilft nicht
+    if (err instanceof ConfigError) return { ok: false, retryable: false, error: "not_configured" };
     return resultFromError(err);
   }
 }
