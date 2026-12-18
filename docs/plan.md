@@ -30,7 +30,7 @@
 | `v0.11.0` | Kanal **Microsoft Teams** (Workflows-Webhook, Adaptive Card) | ✅ |
 | `v0.12.0` | Kanal **Webhook** (HMAC-Signatur, SSRF-Schutz) | ✅ |
 | `v0.13.0` | `embed.js`: AJAX-Versand, Statusmeldungen, Honeypot, Zeitprüfung | ✅ |
-| `v0.14.0` | **E2E Stufe 1:** PGP-Verschlüsselung im Browser, verschlüsselte Mail, Hinweis in Chat-Kanälen | ⏳ |
+| `v0.14.0` | **E2E Stufe 1:** PGP-Verschlüsselung im Browser, verschlüsselte Mail, Hinweis in Chat-Kanälen | ✅ |
 | `v0.15.0` | CLI zum Einrichten (Forms, Kanäle, PGP-Schlüssel), Setup-Anleitung, Statistik über Analytics Engine | ⏳ |
 
 ## Meilenstein 2 – Zuverlässig & bedienbar

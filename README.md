@@ -33,6 +33,16 @@ Oder mit JavaScript (AJAX, optional mit E2E-Verschlüsselung):
 <form data-sendseal> ... </form>
 ```
 
+Mit Ende-zu-Ende-Verschlüsselung (Formular serverseitig als E2E-Formular eingerichtet): Den Fingerprint des öffentlichen Schlüssels fest ins HTML schreiben, damit ein ausgetauschter Schlüssel auffällt:
+
+```html
+<script src="https://f.sendseal.de/embed.js" defer></script>
+<form data-sendseal="DEINE_FORM_ID" data-fingerprint="AF31 81CE 398E 642C ...">
+  ...
+  <div class="cf-turnstile" data-sitekey="..."></div>  <!-- bei E2E Pflicht -->
+</form>
+```
+
 Details zu Steuerfeldern wie `_subject` und `_next`: [Konzept, Abschnitt 3](docs/konzept.md#3-einbindung-auf-webseiten-developer-experience).
 
 ## Aufbau des Repos
