@@ -11,7 +11,8 @@
   "scripts": {
     "typecheck": "pnpm -r --parallel typecheck",
     "lint": "eslint .",
-    "check": "pnpm typecheck && pnpm lint",
+    "test": "pnpm -r --if-present test",
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
     "verify": "pnpm check && pnpm deploy:dry",
     "dev": "pnpm --filter @sendseal/backend dev",
     "deploy:dry": "pnpm --filter @sendseal/backend deploy:dry",
