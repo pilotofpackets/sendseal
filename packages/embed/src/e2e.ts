@@ -19,7 +19,7 @@ const loading = new Map<string, Promise<unknown>>();
  * Lädt ein Krypto-Bundle nach – mit Subresource Integrity: Der Browser führt das Skript nur aus,
  * wenn es exakt dem beim Bauen von embed.js festgeschriebenen Hash entspricht.
  */
-function loadBundle<K extends "__SendSealPGP" | "__SendSealHPKE">(
+export function loadBundle<K extends "__SendSealPGP" | "__SendSealHPKE" | "__SendSealWidget">(
   global: K,
   scriptUrl: string,
   integrity: string,

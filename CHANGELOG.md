@@ -2,6 +2,15 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.27.0] – 2026-12-18
+
+### Hinzugefügt
+- **Kontakt-Widget:** schwebender Button mit fertigem Formular (Name, E-Mail, Nachricht), eingebunden mit einer Zeile: `data-widget="FORM_ID"` am `embed.js`-Skript-Tag
+- Optionen: Überschrift, Button-Text, Akzentfarbe, Position links/rechts, Fingerprint für E2E, Turnstile-Site-Key (Turnstile wird dann automatisch geladen)
+- Das Widget-Skript (`/v/widget-<hash>.js`, 5 KB) wird nur bei Bedarf nachgeladen und nur mit festem SRI-Hash ausgeführt. `embed.js` wächst um 0,7 KB.
+- Funktioniert mit E2E (PGP und Web-Modus), hell und dunkel, mit Tastatur bedienbar (Fokus ins Formular, Escape schließt, Fokus zurück zum Button) und berücksichtigt `prefers-reduced-motion`
+- Dashboard: Reiter „Kontakt-Widget“ unter *Einbinden*, CLI `snippet` zeigt die Widget-Variante
+
 ## [0.26.0] – 2026-12-18
 
 ### Hinzugefügt

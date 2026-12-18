@@ -39,3 +39,21 @@ export function plainSnippet(form: FormDetail, base: string): string {
     `</form>`,
   ].join("\n");
 }
+
+/** Kontakt-Widget: schwebender Button mit fertigem Formular (eine Zeile im HTML). */
+export function widgetSnippet(form: FormDetail, base: string, pin: EmbedPin | null = null): string {
+  const b = base.replace(/\/+$/, "");
+  const alg = form.e2eMode === "pgp" ? "pgp" : "hpke-x25519-aes256gcm";
+  const key = form.keys.find((k) => k.active && k.alg === alg);
+  const turnstile = form.turnstileRequired || form.e2eMode !== "off";
+  const src = pin ? `${b}${pin.path}" integrity="${pin.integrity}" crossorigin="anonymous` : `${b}/embed.js`;
+  return [
+    `<script src="${src}" defer`,
+    `        data-widget="${form.id}"`,
+    `        data-widget-title="Schreib uns"`,
+    `        data-widget-button="Kontakt"`,
+    ...(form.e2eMode !== "off" && key ? [`        data-widget-fingerprint="${groupFingerprint(key.fingerprint)}"`] : []),
+    ...(turnstile ? [`        data-widget-turnstile="DEIN_TURNSTILE_SITE_KEY"`] : []),
+    `></script>`,
+  ].join("\n");
+}

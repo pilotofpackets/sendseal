@@ -36,11 +36,17 @@ Oder mit JavaScript (AJAX, optional mit E2E-Verschlüsselung):
 Mit Ende-zu-Ende-Verschlüsselung (Formular serverseitig als E2E-Formular eingerichtet): `embed.js` per SRI-Hash und den Fingerprint des öffentlichen Schlüssels fest ins HTML schreiben. So fällt ein ausgetauschtes Skript oder ein ausgetauschter Schlüssel auf. Den fertigen Code liefert das Dashboard.
 
 ```html
-<script src="https://f.sendseal.de/v/0.24.0/embed.js" integrity="sha384-..." crossorigin="anonymous" defer></script>
+<script src="https://f.sendseal.de/v/0.27.0/embed.js" integrity="sha384-..." crossorigin="anonymous" defer></script>
 <form data-sendseal="DEINE_FORM_ID" data-fingerprint="AF31 81CE 398E 642C ...">
   ...
   <div class="cf-turnstile" data-sitekey="..."></div>  <!-- bei E2E Pflicht -->
 </form>
+```
+
+Oder als **Kontakt-Widget** (schwebender Button mit fertigem Formular):
+
+```html
+<script src="https://f.sendseal.de/embed.js" data-widget="DEINE_FORM_ID" data-widget-title="Schreib uns" defer></script>
 ```
 
 Details zu Steuerfeldern wie `_subject` und `_next`: [Konzept, Abschnitt 3](docs/konzept.md#3-einbindung-auf-webseiten-developer-experience).

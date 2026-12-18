@@ -1,0 +1,25 @@
+"use strict";(()=>{var y=`
+.ssw-root{--ssw-accent:#9f2a2a;--ssw-bg:#fffdf8;--ssw-ink:#1f1c17;--ssw-muted:#6b645a;--ssw-line:#e4ddd0;position:fixed;bottom:20px;z-index:2147483000;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ssw-ink)}
+@media (prefers-color-scheme:dark){.ssw-root{--ssw-bg:#1d1b18;--ssw-ink:#f1ece3;--ssw-muted:#a69f94;--ssw-line:#3a362f}}
+.ssw-root.ssw-right{right:20px}.ssw-root.ssw-left{left:20px}
+.ssw-root *{box-sizing:border-box}
+.ssw-btn{display:inline-flex;align-items:center;gap:.5em;border:0;border-radius:999px;padding:.8em 1.2em;background:var(--ssw-accent);color:#fff;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 8px 24px #0000002e}
+.ssw-btn:focus-visible,.ssw-panel :focus-visible{outline:3px solid color-mix(in srgb,var(--ssw-accent) 45%,transparent);outline-offset:2px}
+.ssw-panel{position:absolute;bottom:64px;width:min(360px,calc(100vw - 40px));max-height:min(620px,calc(100vh - 110px));overflow:auto;background:var(--ssw-bg);border:1px solid var(--ssw-line);border-radius:14px;box-shadow:0 18px 50px #00000040;padding:18px}
+.ssw-right .ssw-panel{right:0}.ssw-left .ssw-panel{left:0}
+.ssw-panel[hidden]{display:none}
+.ssw-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px}
+.ssw-head h2{font-size:1.05em;margin:0}
+.ssw-x{border:0;background:none;color:var(--ssw-muted);font-size:1.3em;line-height:1;cursor:pointer;padding:4px}
+.ssw-panel label{display:block;margin:0 0 10px;font-size:.88em;font-weight:600}
+.ssw-panel input,.ssw-panel textarea{display:block;width:100%;margin-top:4px;padding:.6em .7em;border:1px solid var(--ssw-line);border-radius:8px;background:transparent;color:inherit;font:inherit;font-weight:400}
+.ssw-panel textarea{min-height:110px;resize:vertical}
+.ssw-send{width:100%;justify-content:center;border-radius:8px;box-shadow:none;margin-top:4px}
+.ssw-send:disabled{opacity:.6;cursor:progress}
+.ssw-panel [data-sendseal-status]{margin:10px 0 0;font-size:.9em;color:var(--ssw-muted)}
+.ssw-panel [data-sendseal-status][data-state=success]{color:#2f7a3e}
+.ssw-panel [data-sendseal-status][data-state=error]{color:var(--ssw-accent)}
+.ssw-note{margin:10px 0 0;font-size:.78em;color:var(--ssw-muted)}
+.ssw-ts{margin:8px 0}
+@media (prefers-reduced-motion:no-preference){.ssw-panel{animation:ssw-in .16s ease-out}@keyframes ssw-in{from{opacity:0;transform:translateY(8px)}}}
+`,k='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"/></svg>';function s(e,o={},t){let n=document.createElement(e);for(let[i,r]of Object.entries(o))n.setAttribute(i,r);return t!==void 0&&(n.textContent=t),n}function f(e,o){let t=s("label",{},e);return t.appendChild(o),t}var d=null;function C(){var e;return(e=window.turnstile)!=null&&e.render?Promise.resolve():(d!=null||(d=new Promise((o,t)=>{let n=s("script",{src:"https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit",async:""});n.onload=()=>o(),n.onerror=()=>{d=null,t(new Error("turnstile"))},document.head.appendChild(n)})),d)}function S(e){var b;if(document.querySelector(".ssw-root"))return;let o=s("style",{},y);document.head.appendChild(o);let t=s("div",{class:`ssw-root ssw-${e.position}`});e.color&&/^#[0-9a-f]{3,8}$|^[a-z]+$|^rgb/i.test(e.color)&&t.style.setProperty("--ssw-accent",e.color);let n=`ssw-panel-${Math.random().toString(36).slice(2,8)}`,i=s("button",{type:"button",class:"ssw-btn","aria-expanded":"false","aria-controls":n});i.innerHTML=k,i.appendChild(s("span",{},e.button));let r=s("div",{class:"ssw-panel",id:n,role:"dialog","aria-label":e.title,hidden:""}),u=s("div",{class:"ssw-head"});u.appendChild(s("h2",{},e.title));let h=s("button",{type:"button",class:"ssw-x","aria-label":"Schlie\xDFen"},"\xD7");u.appendChild(h);let a=s("form",{"data-sendseal":e.formId});e.fingerprint&&(a.dataset.fingerprint=e.fingerprint),a.appendChild(f("Name",s("input",{type:"text",name:"name",autocomplete:"name",required:""}))),a.appendChild(f("E-Mail",s("input",{type:"email",name:"email",autocomplete:"email",required:""}))),a.appendChild(f("Nachricht",s("textarea",{name:"nachricht",required:""})));let l=e.turnstile?s("div",{class:"ssw-ts"}):null;l&&a.appendChild(l);let v=s("button",{type:"submit",class:"ssw-btn ssw-send"},"Senden");a.appendChild(v),a.appendChild(s("p",{"data-sendseal-status":""})),r.append(u,a,s("p",{class:"ssw-note"},"Sicher \xFCbermittelt mit SendSeal")),t.append(r,i),document.body.appendChild(t),(b=window.SendSeal)==null||b.bind(a);let w=!1,m=p=>{var x;r.hidden=!p,i.setAttribute("aria-expanded",String(p)),p?((x=a.querySelector("input"))==null||x.focus(),l&&e.turnstile&&!w&&(w=!0,C().then(()=>{var c,g;l.classList.add("cf-turnstile"),(g=(c=window.turnstile)==null?void 0:c.render)==null||g.call(c,l,{sitekey:e.turnstile})}).catch(()=>w=!1))):i.focus()};i.addEventListener("click",()=>m(!!r.hidden)),h.addEventListener("click",()=>m(!1)),document.addEventListener("keydown",p=>{p.key==="Escape"&&!r.hidden&&m(!1)})}window.__SendSealWidget={mount:S};})();

@@ -240,7 +240,7 @@ pnpm --silent cli form:set --form <FORM_ID> --plain email --remote
 
 ```html
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-<script src="https://f.sendseal.de/v/0.24.0/embed.js"
+<script src="https://f.sendseal.de/v/0.27.0/embed.js"
         integrity="sha384-…" crossorigin="anonymous" defer></script>
 
 <form data-sendseal="FORM_ID" data-fingerprint="5825 A9F4 2B86 …">
@@ -257,6 +257,15 @@ pnpm --silent cli form:set --form <FORM_ID> --plain email --remote
 - Ohne Pinning geht weiterhin `<script src="https://f.sendseal.de/embed.js" defer></script>` (immer die neueste Version). Für E2E-Formulare ist die gepinnte Variante dringend empfohlen.
 - `data-fingerprint` nur bei E2E-Formularen. Den Wert zeigt das Dashboard, bei PGP auch `key:add`. Er schützt davor, dass jemand den Schlüssel austauscht. `embed.js` rechnet den Fingerprint vor dem Verschlüsseln selbst nach.
 - `data-success-message`, `data-redirect` und `data-keep-values` passen das Verhalten an.
+
+**Kontakt-Widget** (schwebender Button mit fertigem Formular, eine Zeile vor `</body>`):
+
+```html
+<script src="https://f.sendseal.de/v/0.27.0/embed.js" integrity="sha384-…" crossorigin="anonymous" defer
+        data-widget="FORM_ID" data-widget-title="Schreib uns" data-widget-button="Kontakt"></script>
+```
+
+Optionen: `data-widget-color="#9f2a2a"`, `data-widget-position="left"`, bei E2E `data-widget-fingerprint="…"`, mit Turnstile `data-widget-turnstile="SITE_KEY"` (das Widget lädt Turnstile selbst). Das Widget-Skript (5 KB) wird nur dann nachgeladen, mit festem SRI-Hash. Den fertigen Code zeigt das Dashboard unter *Einbinden → Kontakt-Widget*.
 
 **Ohne JavaScript:** siehe `pnpm --silent cli snippet --form <FORM_ID>`. Formulare mit E2E funktionieren nur mit JavaScript.
 

@@ -3,6 +3,7 @@
 //   releases/v<VERSION>/embed.js   exakt die Datei, deren Hash Webseiten per SRI festschreiben
 //   releases/pgp-<hash>.js         openpgp-Bundle (nur neu, wenn es sich ändert)
 //   releases/hpke-<hash>.js        HPKE-Bundle für den Web-Modus (dito)
+//   releases/widget-<hash>.js      Kontakt-Widget (dito)
 //   releases/manifest.json         alle Versionen mit integrity-Werten
 //
 // Aufruf nach jedem Versionssprung:  pnpm --filter @sendseal/embed release
@@ -31,7 +32,7 @@ if (existsSync(embedPath)) {
   console.info(`veröffentlicht: ${embedPath}`);
 }
 
-for (const [file, bytes] of [[out.pgpFile, out.pgp], [out.hpkeFile, out.hpke]]) {
+for (const [file, bytes] of [[out.pgpFile, out.pgp], [out.hpkeFile, out.hpke], [out.widgetFile, out.widget]]) {
   const path = `releases/${file}`;
   if (!existsSync(path)) {
     writeFileSync(path, bytes);
@@ -45,6 +46,7 @@ manifest.versions[version] = {
   "embed.js": { path: `/v/${version}/embed.js`, integrity: out.embedIntegrity },
   pgp: { path: `/v/${out.pgpFile}`, integrity: out.pgpIntegrity },
   hpke: { path: `/v/${out.hpkeFile}`, integrity: out.hpkeIntegrity },
+  widget: { path: `/v/${out.widgetFile}`, integrity: out.widgetIntegrity },
 };
 const semver = (v) => v.split(".").map(Number);
 const newer = (a, b) => { const [x, y] = [semver(a), semver(b)]; for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
