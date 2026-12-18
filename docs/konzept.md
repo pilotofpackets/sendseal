@@ -3,7 +3,7 @@
 > *„Formspree, aber modifiziert": sicher einsammeln, versiegelt weiterleiten.*
 
 > **Status:** Entwurf / Diskussionsgrundlage
-> **Baut auf:** [`projektbeschreibung_jb.md`](../projektbeschreibung_jb.md) (Cloudflare Workers, D1, No-Storage, RBAC)
+> **Baut auf:** [`anforderungen.md`](anforderungen.md) (Cloudflare Workers, D1, No-Storage, RBAC)
 > **Umsetzung:** siehe [Umsetzungsplan](plan.md)
 
 ---
