@@ -1,8 +1,9 @@
 /** HTML-Schnipsel zum Einbinden eines Formulars (wie `pnpm cli snippet`). */
 import type { FormDetail } from "./api.js";
+import type { EmbedPin } from "./embed-manifest.svelte.js";
 import { groupFingerprint } from "./format.js";
 
-export function embedSnippet(form: FormDetail, base: string): string {
+export function embedSnippet(form: FormDetail, base: string, pin: EmbedPin | null = null): string {
   const b = base.replace(/\/+$/, "");
   const key = form.keys.find((k) => k.active);
   const turnstile = form.turnstileRequired || form.e2eMode !== "off";
@@ -10,7 +11,10 @@ export function embedSnippet(form: FormDetail, base: string): string {
   if (form.e2eMode !== "off" && key) attrs.push(`data-fingerprint="${groupFingerprint(key.fingerprint)}"`);
   return [
     ...(turnstile ? [`<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>`] : []),
-    `<script src="${b}/embed.js" defer></script>`,
+    // Versioniert mit Subresource Integrity: der Browser führt nur exakt diese Datei aus
+    pin
+      ? `<script src="${b}${pin.path}" integrity="${pin.integrity}" crossorigin="anonymous" defer></script>`
+      : `<script src="${b}/embed.js" defer></script>`,
     ``,
     `<form ${attrs.join(" ")}>`,
     `  <input type="text" name="name" placeholder="Name" required>`,

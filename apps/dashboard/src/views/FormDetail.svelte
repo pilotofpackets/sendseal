@@ -4,6 +4,7 @@
   import { href, navigate } from "../lib/router.svelte.js";
   import { isAdmin, me } from "../lib/session.svelte.js";
   import { embedSnippet, plainSnippet } from "../lib/snippet.js";
+  import { embed, loadEmbedManifest } from "../lib/embed-manifest.svelte.js";
   import { toast, toastError } from "../lib/toast.svelte.js";
   import Confirm from "../components/Confirm.svelte";
   import CopyButton from "../components/CopyButton.svelte";
@@ -46,6 +47,7 @@
     }
   }
   load();
+  loadEmbedManifest();
 
   const dirty = $derived(
     form !== null &&
@@ -58,7 +60,7 @@
   const base = $derived(me().publicBaseUrl);
   // E2E geht nur mit embed.js
   const mode = $derived(form && form.e2eMode !== "off" ? "embed" : snippetMode);
-  const snippet = $derived(form ? (mode === "embed" ? embedSnippet(form, base) : plainSnippet(form, base)) : "");
+  const snippet = $derived(form ? (mode === "embed" ? embedSnippet(form, base, embed.pin) : plainSnippet(form, base)) : "");
 
   async function save(e: SubmitEvent) {
     e.preventDefault();
@@ -191,7 +193,12 @@
       <pre class="code">{snippet}</pre>
       <div class="spread">
         <p class="faint small">
-          {mode === "embed" ? "AJAX-Versand, Honeypot und Zeitprüfung automatisch." : "Klassischer POST mit Weiterleitung."}
+          {#if mode === "embed"}
+            AJAX-Versand, Honeypot und Zeitprüfung automatisch.
+            {#if embed.pin}embed.js v{embed.pin.version} ist per SRI-Hash festgeschrieben – bei Updates den Code neu kopieren, um neue Funktionen zu bekommen.{/if}
+          {:else}
+            Klassischer POST mit Weiterleitung.
+          {/if}
           Feldnamen sind frei wählbar.
         </p>
         <CopyButton text={snippet} label="Code kopieren" />
