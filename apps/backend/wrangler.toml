@@ -8,6 +8,7 @@ send_metrics = false
 
 [vars]
 ENVIRONMENT = "production"
+FORM_CACHE_TTL = "3600"
 
 # D1-Datenbank. Anlegen mit:  pnpm wrangler d1 create sendseal
 # und die ausgegebene database_id hier eintragen.
@@ -16,6 +17,11 @@ binding = "DB"
 database_name = "sendseal"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "../../prj-miscs/database/migrations"
+
+# KV-Cache für Form-Konfigurationen. Anlegen mit:  pnpm wrangler kv namespace create FORMS_CACHE
+[[kv_namespaces]]
+binding = "FORMS_CACHE"
+id = "00000000000000000000000000000000"
 
 # Secrets (nicht hier eintragen!):
 #   SECRETS_KEY  – pnpm wrangler secret put SECRETS_KEY
