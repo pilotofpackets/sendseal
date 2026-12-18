@@ -1,1 +1,3 @@
 export * from "./version.js";
+export * from "./encoding.js";
+export * from "./crypto.js";

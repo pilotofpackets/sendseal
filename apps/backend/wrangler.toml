@@ -9,6 +9,17 @@ send_metrics = false
 [vars]
 ENVIRONMENT = "production"
 
+# D1-Datenbank. Anlegen mit:  pnpm wrangler d1 create sendseal
+# und die ausgegebene database_id hier eintragen.
+[[d1_databases]]
+binding = "DB"
+database_name = "sendseal"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "../../prj-miscs/database/migrations"
+
+# Secrets (nicht hier eintragen!):
+#   SECRETS_KEY  – pnpm wrangler secret put SECRETS_KEY
+
 [observability]
 enabled = true
 

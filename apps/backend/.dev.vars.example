@@ -1,0 +1,5 @@
+# Für lokale Entwicklung nach .dev.vars kopieren (wird nicht eingecheckt).
+# Neuen Schlüssel erzeugen:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+SECRETS_KEY=
+ENVIRONMENT=development
