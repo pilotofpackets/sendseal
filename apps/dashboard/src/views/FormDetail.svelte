@@ -8,6 +8,7 @@
   import Confirm from "../components/Confirm.svelte";
   import CopyButton from "../components/CopyButton.svelte";
   import Routes from "../components/Routes.svelte";
+  import E2e from "../components/E2e.svelte";
 
   let { id }: { id: string } = $props();
 
@@ -31,6 +32,12 @@
     turnstile = f.turnstileRequired;
   }
 
+  /** Änderungen aus Kanälen/Schlüsseln übernehmen, ohne ungespeicherte Einstellungen zu verwerfen. */
+  function update(f: FormDetail) {
+    if (dirty) form = f;
+    else reset(f);
+  }
+
   async function load() {
     try {
       reset(await api.forms.get(id));
@@ -49,7 +56,9 @@
   );
 
   const base = $derived(me().publicBaseUrl);
-  const snippet = $derived(form ? (snippetMode === "embed" ? embedSnippet(form, base) : plainSnippet(form, base)) : "");
+  // E2E geht nur mit embed.js
+  const mode = $derived(form && form.e2eMode !== "off" ? "embed" : snippetMode);
+  const snippet = $derived(form ? (mode === "embed" ? embedSnippet(form, base) : plainSnippet(form, base)) : "");
 
   async function save(e: SubmitEvent) {
     e.preventDefault();
@@ -126,7 +135,7 @@
     </div>
   {/if}
 
-  <Routes {form} onchange={reset} />
+  <Routes {form} onchange={update} />
 
   <section class="card">
     <div class="card-head"><h2>Einstellungen</h2></div>
@@ -148,7 +157,12 @@
         </label>
       </div>
       <label class="check">
-        <input type="checkbox" bind:checked={turnstile} disabled={form.e2eMode !== "off"} />
+        <input
+          type="checkbox"
+          checked={form.e2eMode !== "off" || turnstile}
+          disabled={form.e2eMode !== "off"}
+          onchange={(e) => (turnstile = e.currentTarget.checked)}
+        />
         <span>
           <span class="field-label">Cloudflare Turnstile verlangen</span>
           <span class="field-hint">
@@ -163,19 +177,21 @@
     </form>
   </section>
 
+  <E2e {form} onchange={update} />
+
   <section class="card">
     <div class="card-head">
       <h2>Einbinden</h2>
       <div class="row" role="tablist" aria-label="Variante">
-        <button class="btn sm" class:primary={snippetMode === "embed"} role="tab" aria-selected={snippetMode === "embed"} onclick={() => (snippetMode = "embed")}>Mit embed.js</button>
-        <button class="btn sm" class:primary={snippetMode === "plain"} role="tab" aria-selected={snippetMode === "plain"} onclick={() => (snippetMode = "plain")} disabled={form.e2eMode !== "off"}>Ohne JavaScript</button>
+        <button class="btn sm" class:primary={mode === "embed"} role="tab" aria-selected={mode === "embed"} onclick={() => (snippetMode = "embed")}>Mit embed.js</button>
+        <button class="btn sm" class:primary={mode === "plain"} role="tab" aria-selected={mode === "plain"} onclick={() => (snippetMode = "plain")} disabled={form.e2eMode !== "off"}>Ohne JavaScript</button>
       </div>
     </div>
     <div class="card-body stack">
       <pre class="code">{snippet}</pre>
       <div class="spread">
         <p class="faint small">
-          {snippetMode === "embed" ? "AJAX-Versand, Honeypot und Zeitprüfung automatisch." : "Klassischer POST mit Weiterleitung."}
+          {mode === "embed" ? "AJAX-Versand, Honeypot und Zeitprüfung automatisch." : "Klassischer POST mit Weiterleitung."}
           Feldnamen sind frei wählbar.
         </p>
         <CopyButton text={snippet} label="Code kopieren" />
