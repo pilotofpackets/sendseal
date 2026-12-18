@@ -2,6 +2,14 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.11.0] – 2026-12-18
+
+### Hinzugefügt
+- **Kanal Microsoft Teams** über Workflows-Webhooks (Power Automate) als Adaptive Card 1.4
+- Kurze Felder als Faktenliste, lange bzw. mehrzeilige Felder als eigene Textblöcke
+- Link-Syntax und Hervorhebungen aus Nutzereingaben werden entschärft (keine versteckten Links)
+- Nur Webhook-Hosts von Microsoft werden akzeptiert (`*.logic.azure.com`, `*.powerplatform.com`, `*.webhook.office.com`)
+
 ## [0.10.0] – 2026-12-18
 
 ### Hinzugefügt

@@ -27,7 +27,7 @@
 | `v0.8.0` | Kanal **E-Mail** (Cloudflare Email Routing `send_email`) | ✅ |
 | `v0.9.0` | Kanal **Telegram** | ✅ |
 | `v0.10.0` | Kanäle **Slack** und **Discord** | ✅ |
-| `v0.11.0` | Kanal **Microsoft Teams** (Workflows-Webhook, Adaptive Card) | ⏳ |
+| `v0.11.0` | Kanal **Microsoft Teams** (Workflows-Webhook, Adaptive Card) | ✅ |
 | `v0.12.0` | Kanal **Webhook** (HMAC-Signatur, SSRF-Schutz) | ⏳ |
 | `v0.13.0` | `embed.js`: AJAX-Versand, Statusmeldungen, Honeypot, Zeitprüfung | ⏳ |
 | `v0.14.0` | **E2E Stufe 1:** PGP-Verschlüsselung im Browser, verschlüsselte Mail, Hinweis in Chat-Kanälen | ⏳ |
