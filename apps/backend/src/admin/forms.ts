@@ -3,7 +3,17 @@
  * Jede Änderung leert den Konfigurations-Cache des Formulars.
  */
 import { Hono } from "hono";
-import { ConditionError, describeCondition, parseCondition, readCondition, randomId, type E2eMode } from "@sendseal/shared";
+import {
+  ConditionError,
+  TemplateError,
+  describeCondition,
+  parseCondition,
+  parseTemplate,
+  randomId,
+  readCondition,
+  readTemplate,
+  type E2eMode,
+} from "@sendseal/shared";
 import { invalidateFormConfig } from "../config/forms.js";
 import type { AdminEnv } from "./auth.js";
 import { ApiError, readJson } from "./http.js";
@@ -38,6 +48,7 @@ interface RouteRow {
   fallback_type: string | null;
   fallback_label: string | null;
   condition: string | null;
+  template: string | null;
 }
 
 interface KeyRow {
@@ -153,12 +164,13 @@ formsApi.post("/:id/routes", async (c) => {
   if (dup) throw new ApiError(409, "route_exists", "Dieser Kanal ist schon verbunden.");
 
   const condition = v.has(body, "condition") ? conditionJson(body.condition) : null;
+  const template = v.has(body, "template") ? templateJson(body.template) : null;
   const id = randomId(16, "r_");
   await c.env.DB.prepare(
-    `INSERT INTO form_routes (id, form_id, channel_id, fallback_channel_id, condition, position)
-     VALUES (?1, ?2, ?3, ?4, ?5, (SELECT COALESCE(MAX(position), -1) + 1 FROM form_routes WHERE form_id = ?2))`,
+    `INSERT INTO form_routes (id, form_id, channel_id, fallback_channel_id, condition, template, position)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, (SELECT COALESCE(MAX(position), -1) + 1 FROM form_routes WHERE form_id = ?2))`,
   )
-    .bind(id, formId, channelId, fallbackId, condition)
+    .bind(id, formId, channelId, fallbackId, condition, template)
     .run();
   await invalidateFormConfig(c.env, formId);
   return c.json({ ok: true, form: await formDetail(c, formId) }, 201);
@@ -176,6 +188,9 @@ formsApi.patch("/:id/routes/:routeId", async (c) => {
   }
   if (v.has(body, "condition")) {
     await c.env.DB.prepare("UPDATE form_routes SET condition = ?1 WHERE id = ?2").bind(conditionJson(body.condition), route.id).run();
+  }
+  if (v.has(body, "template")) {
+    await c.env.DB.prepare("UPDATE form_routes SET template = ?1 WHERE id = ?2").bind(templateJson(body.template), route.id).run();
   }
   if (v.has(body, "position")) {
     await c.env.DB.prepare("UPDATE form_routes SET position = ?1 WHERE id = ?2")
@@ -266,7 +281,7 @@ async function formDetail(c: AdminContext, id: string) {
     db
       .prepare(
         `SELECT r.id, r.position, r.channel_id, c.type AS channel_type, c.label AS channel_label,
-                r.fallback_channel_id, fb.type AS fallback_type, fb.label AS fallback_label, r.condition
+                r.fallback_channel_id, fb.type AS fallback_type, fb.label AS fallback_label, r.condition, r.template
            FROM form_routes r
            JOIN channels c ON c.id = r.channel_id
            LEFT JOIN channels fb ON fb.id = r.fallback_channel_id
@@ -292,6 +307,7 @@ async function formDetail(c: AdminContext, id: string) {
       fallback: r.fallback_channel_id ? { id: r.fallback_channel_id, type: r.fallback_type, label: r.fallback_label } : null,
       condition: readCondition(r.condition),
       conditionText: describeCondition(readCondition(r.condition)),
+      template: readTemplate(r.template),
     })),
     keys: keys.map((k) => ({
       id: k.id,
@@ -350,6 +366,17 @@ function conditionJson(input: unknown): string | null {
     return cond ? JSON.stringify(cond) : null;
   } catch (err) {
     if (err instanceof ConditionError) throw new ApiError(400, "invalid_condition", err.message);
+    throw err;
+  }
+}
+
+/** Vorlage prüfen und als JSON speichern (null = Standard-Darstellung). */
+function templateJson(input: unknown): string | null {
+  try {
+    const tpl = parseTemplate(input);
+    return tpl ? JSON.stringify(tpl) : null;
+  } catch (err) {
+    if (err instanceof TemplateError) throw new ApiError(400, "invalid_template", err.message);
     throw err;
   }
 }

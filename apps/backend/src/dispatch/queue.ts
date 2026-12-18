@@ -7,7 +7,7 @@
  * - Backoff: 10 s, 30 s, 2 min, 10 min, 30 min; danach Ersatzkanal, dann Dead-Letter-Queue
  * - Dead-Letter-Queue: nur protokollieren und verwerfen (kein Inhalt im Log)
  */
-import { decryptJson, encryptJson, type FormConfig, type Submission } from "@sendseal/shared";
+import { applyTemplate, decryptJson, encryptJson, readTemplate, type FormConfig, type Submission } from "@sendseal/shared";
 import type { Env } from "../env.js";
 import { loadFormConfig } from "../config/forms.js";
 import { track } from "../analytics.js";
@@ -66,7 +66,9 @@ export async function handleDeliveryBatch(batch: MessageBatch<DeliveryJob>, env:
         msg.ack();
         continue;
       }
-      const submission = await decryptJson<Submission>(key, job.payload, context(job.formId, job.submissionId));
+      const raw = await decryptJson<Submission>(key, job.payload, context(job.formId, job.submissionId));
+      // Vorlage erst bei der Zustellung anwenden: Änderungen gelten auch für Wiederholungen
+      const submission = applyTemplate(readTemplate(route.template), raw);
 
       const result = await deliverChannel(route.channel, submission, key, deps, false);
       if (result.ok) {

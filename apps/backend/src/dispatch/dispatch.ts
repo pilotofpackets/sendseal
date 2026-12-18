@@ -20,6 +20,8 @@ import {
   decryptJson,
   importSecretsKey,
   selectRoutes,
+  applyTemplate,
+  readTemplate,
   type ChannelRef,
   type DeliveryResult,
   type FormConfig,
@@ -67,12 +69,13 @@ export async function dispatch(env: Env, form: FormConfig, submission: Submissio
 
   const reports = await Promise.all(
     routes.map(async (route): Promise<DeliveryReport> => {
-      const primary = await deliverChannel(route.channel, submission, key, deps, true);
+      const sub = applyTemplate(readTemplate(route.template), submission);
+      const primary = await deliverChannel(route.channel, sub, key, deps, true);
       if (primary.ok) return report(route.channel, primary);
 
       const fb = route.fallback;
       if (fb && fb.verified && fb.id !== route.channel.id && !seen.has(fb.id)) {
-        const fallback = await deliverChannel(fb, submission, key, deps, true);
+        const fallback = await deliverChannel(fb, sub, key, deps, true);
         return { ...report(fb, fallback), viaFallback: true };
       }
       return report(route.channel, primary);
