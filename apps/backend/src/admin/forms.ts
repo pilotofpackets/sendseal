@@ -7,6 +7,7 @@ import { randomId, type E2eMode } from "@sendseal/shared";
 import { invalidateFormConfig } from "../config/forms.js";
 import type { AdminEnv } from "./auth.js";
 import { ApiError, readJson } from "./http.js";
+import { algForMode, HPKE_ALG, parseHpkePublicKey } from "./hpke-key.js";
 import { parsePublicKey } from "./pgp-key.js";
 import { isAdmin, NOW_SQL, owned, targetUserId, type AdminContext } from "./scope.js";
 import * as v from "./validate.js";
@@ -192,8 +193,15 @@ formsApi.post("/:id/keys", async (c) => {
   const formId = c.req.param("id");
   await owned(c, "forms", formId, "id, user_id");
   const body = await readJson(c);
-  const key = await parsePublicKey(v.text(body, "publicKey", 32 * 1024));
-  const label = v.optionalText(body, "label", 100) ?? key.userId;
+  const alg = v.has(body, "alg") ? v.oneOf(body, "alg", ["pgp", HPKE_ALG] as const) : "pgp";
+  let key: { publicKey: string; fingerprint: string; label: string | null };
+  if (alg === "pgp") {
+    const pgp = await parsePublicKey(v.text(body, "publicKey", 32 * 1024));
+    key = { publicKey: pgp.armored, fingerprint: pgp.fingerprint, label: pgp.userId };
+  } else {
+    key = { ...(await parseHpkePublicKey(v.text(body, "publicKey", 100))), label: null };
+  }
+  const label = v.optionalText(body, "label", 100) ?? key.label;
   const exists = await c.env.DB.prepare("SELECT id FROM form_keys WHERE form_id = ?1 AND fingerprint = ?2")
     .bind(formId, key.fingerprint)
     .first<{ id: string }>();
@@ -201,11 +209,13 @@ formsApi.post("/:id/keys", async (c) => {
 
   const id = randomId(12, "k_");
   await c.env.DB.prepare(
-    `INSERT INTO form_keys (id, form_id, alg, public_key, fingerprint, label, active) VALUES (?1, ?2, 'pgp', ?3, ?4, ?5, 1)`,
+    `INSERT INTO form_keys (id, form_id, alg, public_key, fingerprint, label, active) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1)`,
   )
-    .bind(id, formId, key.armored, key.fingerprint, label)
+    .bind(id, formId, alg, key.publicKey, key.fingerprint, label)
     .run();
   if (v.has(body, "enableE2e") && v.bool(body, "enableE2e")) {
+    // Der Web-Modus lässt sich erst einschalten, wenn embed.js und Server ihn können (siehe PATCH e2eMode).
+    if (alg !== "pgp") throw new ApiError(400, "not_supported", "Der Web-Modus (HPKE) folgt in einer späteren Version.");
     await c.env.DB.prepare(`UPDATE forms SET e2e_mode = 'pgp', updated_at = ${NOW_SQL} WHERE id = ?1`).bind(formId).run();
   }
   await invalidateFormConfig(c.env, formId);
@@ -348,8 +358,8 @@ async function hasActiveKey(c: AdminContext, formId: string, alg: string, except
 
 /** Bei eingeschaltetem E2E darf der letzte aktive Schlüssel nicht verschwinden. */
 async function ensureNotLastKey(c: AdminContext, formId: string, keyId: string) {
-  const form = await c.env.DB.prepare("SELECT e2e_mode FROM forms WHERE id = ?1").bind(formId).first<{ e2e_mode: string }>();
-  if (form?.e2e_mode === "pgp" && !(await hasActiveKey(c, formId, "pgp", keyId))) {
+  const form = await c.env.DB.prepare("SELECT e2e_mode FROM forms WHERE id = ?1").bind(formId).first<{ e2e_mode: E2eMode }>();
+  if (form && form.e2e_mode !== "off" && !(await hasActiveKey(c, formId, algForMode(form.e2e_mode), keyId))) {
     throw new ApiError(409, "e2e_needs_key", "Letzter aktiver Schlüssel – erst E2E ausschalten oder einen neuen Schlüssel hinterlegen.");
   }
 }
