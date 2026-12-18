@@ -60,8 +60,10 @@ pnpm install
 ```
 
 ```bash
-pnpm typecheck && pnpm lint
+pnpm verify
 ```
+
+`pnpm verify` führt Typecheck, Lint und `wrangler deploy --dry-run` aus. Die GitHub-Actions-CI macht dasselbe, startet aber nur manuell, damit keine Actions-Minuten verbraucht werden.
 
 ```bash
 pnpm --filter @sendseal/backend dev
