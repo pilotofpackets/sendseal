@@ -1,3 +1,5 @@
+import type { DeliveryJob } from "./dispatch/queue.js";
+
 /**
  * Bindings und Secrets des Workers (siehe wrangler.toml).
  * Wird mit jeder Version um neue Bindings erweitert.
@@ -13,6 +15,8 @@ export interface Env {
   MAIL_FROM?: string;
   /** optional: Workers Analytics Engine für Zähler (ohne Inhalte) */
   ANALYTICS?: AnalyticsEngineDataset;
+  /** optional: Queue für die Zustellung (Retries + Dead-Letter-Queue); ohne Queue direkt per waitUntil */
+  DELIVERY_QUEUE?: Queue<DeliveryJob>;
   /** D1: Users, Forms, Kanäle, Schlüssel – nie Formular-Inhalte */
   DB: D1Database;
   /** KV: Cache für Form-Konfigurationen (form:v1:<id>) */

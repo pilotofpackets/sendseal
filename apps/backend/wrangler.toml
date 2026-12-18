@@ -34,6 +34,26 @@ id = "00000000000000000000000000000000"
 [[send_email]]
 name = "MAILER"
 
+# Zustellung über Queues (Retries mit Backoff, Dead-Letter-Queue). Anlegen mit:
+#   pnpm wrangler queues create sendseal-delivery
+#   pnpm wrangler queues create sendseal-delivery-dlq
+# Ohne Queues diese drei Blöcke auskommentieren – dann wird direkt per waitUntil zugestellt.
+[[queues.producers]]
+binding = "DELIVERY_QUEUE"
+queue = "sendseal-delivery"
+
+[[queues.consumers]]
+queue = "sendseal-delivery"
+max_batch_size = 10
+max_batch_timeout = 5
+max_retries = 5            # = MAX_RETRIES in src/dispatch/queue.ts
+dead_letter_queue = "sendseal-delivery-dlq"
+
+[[queues.consumers]]
+queue = "sendseal-delivery-dlq"
+max_batch_size = 10
+max_retries = 0
+
 # Statistik (Zähler ohne Inhalte) über Workers Analytics Engine – optional
 [[analytics_engine_datasets]]
 binding = "ANALYTICS"
