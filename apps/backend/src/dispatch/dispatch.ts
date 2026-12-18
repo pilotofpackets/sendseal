@@ -18,6 +18,7 @@ import {
 import { decryptJson, importSecretsKey, type ChannelRef, type DeliveryResult, type FormConfig, type Submission } from "@sendseal/shared";
 import type { Env } from "../env.js";
 import { buildChannelDeps } from "./deps.js";
+import { track } from "../analytics.js";
 
 registerBuiltinAdapters();
 
@@ -71,6 +72,9 @@ export async function dispatch(env: Env, form: FormConfig, submission: Submissio
     }),
   );
 
+  for (const r of reports) {
+    track(env, r.ok ? "delivered" : "failed", form.id, r.ok ? r.type : `${r.type}:${r.error ?? "unknown"}`);
+  }
   const ok = reports.filter((r) => r.ok).length;
   console.info(
     "dispatch",
