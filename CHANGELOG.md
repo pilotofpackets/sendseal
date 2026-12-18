@@ -2,6 +2,19 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.19.0] – 2026-12-18
+
+### Hinzugefügt
+- **Dashboard: Kanäle** (neuer Menüpunkt): Liste mit gekürztem Ziel, Nutzung und Besitzer, anlegen, umbenennen, Ziel neu eintragen, löschen
+  - Eingabefelder und Anleitung je Kanal-Typ, Webhook-Secret per Knopfdruck erzeugen
+  - Hinweis, wenn auf dem Server etwas fehlt (Email Routing, `TELEGRAM_BOT_TOKEN`)
+  - Kanäle, deren Konfiguration sich nicht mehr entschlüsseln lässt, sind markiert
+- **Dashboard: Kanäle im Formular:** verbinden (vorhandener oder neuer Kanal), Ersatzkanal wählen, Reihenfolge ändern, trennen
+- **Test senden** pro Kanal, mit verständlicher Fehlermeldung (z. B. „Ziel lehnt ab (HTTP 403) – URL oder Token prüfen“)
+
+### Behoben
+- Fehlte auf dem Server etwas, das ein Kanal braucht (z. B. `TELEGRAM_BOT_TOKEN`), wurde das als Netzwerkfehler gewertet und bis zu fünfmal wiederholt. Jetzt: `not_configured`, ohne Wiederholung, direkt zum Ersatzkanal.
+
 ## [0.18.0] – 2026-12-18
 
 ### Hinzugefügt
