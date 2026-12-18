@@ -4,7 +4,7 @@
 
 > **Status:** Entwurf / Diskussionsgrundlage
 > **Baut auf:** [`projektbeschreibung_jb.md`](../projektbeschreibung_jb.md) (Cloudflare Workers, D1, No-Storage, RBAC)
-> **Ziel-Version nach Umsetzung des MVP:** `v0.2.0`
+> **Umsetzung:** siehe [Umsetzungsplan](plan.md)
 
 ---
 
@@ -231,7 +231,7 @@ interface MailTransport {
 | Transport | Status | Technik |
 |---|---|---|
 | `cloudflare` | **Standard, bevorzugt** | `send_email`-Binding |
-| `smtp` | **eingeplant (v0.4), nicht bevorzugt**: für einen eigenen Mailserver | Port **587 (STARTTLS) oder 465** mit Login über `cloudflare:sockets`. Ausgehender **Port 25 ist aus Workers gesperrt**. |
+| `smtp` | **eingeplant (Meilenstein 3), nicht bevorzugt**: für einen eigenen Mailserver | Port **587 (STARTTLS) oder 465** mit Login über `cloudflare:sockets`. Ausgehender **Port 25 ist aus Workers gesperrt**. |
 | `http` | später optional | HTTP-API eines Mailservers (z. B. Postal, Stalwart) oder Providers |
 
 **Wann ein eigener Mailserver sinnvoll sein kann:** wenn Email Routing beim Kunden nicht möglich ist, wenn Mails auch an andere Adressen gehen sollen (z. B. ein Autoresponder) oder wenn der Kunde ohnehin einen eigenen Mailserver betreibt.
@@ -470,7 +470,7 @@ Statistiken (Eingänge, Spam, Fehler pro Kanal) landen in **Workers Analytics En
 | Bot-Schutz | **Turnstile** + Rate Limiting Binding | kostenlos, nativ |
 | E2E-Krypto | **openpgp.js** (PGP-Modus), **HPKE** über `hpke-js` bzw. WebCrypto (Web-Modus) | Standardverfahren statt Eigenbau |
 | Statistik | **Analytics Engine** | billige Zähler, keine D1-Writes |
-| Frontend | Vite + **Svelte** oder React, ausgeliefert über Workers Static Assets | |
+| Frontend | Vite + **Svelte**, ausgeliefert über Workers Static Assets | entschieden |
 | Auth Dashboard | **Cloudflare Access** (oder eigener Login) | |
 | Lokal testen | `wrangler dev` + **Mailpit** (`prj-miscs/smtp-test-server/`) | |
 | CI | GitHub Actions: `tsc --noEmit`, ESLint, `wrangler deploy --dry-run` | laut Spezifikation |
@@ -535,9 +535,11 @@ Kunde B: Cloudflare-Konto B → Worker + KV + D1 + Email Routing → Mail an Kun
 
 ---
 
-## 11. Roadmap (Vorschlag)
+## 11. Roadmap
 
-### `v0.2.0` – MVP „Es kommt an" (Phase 1, nur für mich)
+Die Aufteilung in einzelne Versionen steht im [Umsetzungsplan](plan.md).
+
+### Meilenstein 1 – MVP „Es kommt an" (Phase 1, nur für mich)
 - [ ] Monorepo-Gerüst (pnpm workspaces, TS, ESLint, Wrangler)
 - [ ] `POST /f/:formId` mit HTML-Redirect- und JSON-Antwort
 - [ ] Prüfungen: Größe, Origin, Honeypot, Rate Limit, Turnstile
@@ -548,7 +550,7 @@ Kunde B: Cloudflare-Konto B → Worker + KV + D1 + Email Routing → Mail an Kun
 - [ ] **E2E Stufe 1: PGP-Modus → verschlüsselte E-Mail**, Chat-Kanäle bekommen einen Hinweis
 - [ ] Einrichtung zunächst per CLI/SQL-Seed, noch ohne Dashboard
 
-### `v0.3.0` – Zuverlässig & bedienbar
+### Meilenstein 2 – Zuverlässig & bedienbar
 - [ ] Queues mit Retries, Dead-Letter-Queue, Fallback-Kanal
 - [ ] Admin-Dashboard hinter Cloudflare Access (Forms, Kanäle, Test-Senden, Embed-Generator, PGP-Schlüssel hinterlegen)
 - [ ] Verknüpfung von Telegram per Deep-Link (E-Mail-Adressen bestätigt Cloudflare selbst)
@@ -556,14 +558,14 @@ Kunde B: Cloudflare-Konto B → Worker + KV + D1 + Email Routing → Mail an Kun
 - [ ] **E2E Stufe 2: Web-Modus (HPKE)** mit Schlüsselerzeugung und Entschlüsselungsseite im Dashboard, Links in Telegram/Slack/Teams/Discord
 - [ ] Statistiken über Analytics Engine
 
-### `v0.4.0` – Komfort
+### Meilenstein 3 – Komfort
 - [ ] Routing-Regeln und Vorlagen pro Kanal
 - [ ] Datei-Uploads über R2 (signierte Links, Auto-Löschung nach X Tagen), bei E2E im Browser verschlüsselt
 - [ ] Kontakt-Widget (schwebender Button)
 - [ ] SMTP-Transport für einen eigenen Mailserver (optional, nicht Standard)
 - [ ] REST-API mit API-Keys
 
-### `v1.x` – Auslieferung an Kunden (Phase 2)
+### Meilenstein 4 – Auslieferung an Kunden (Phase 2)
 - [ ] „Deploy to Cloudflare"-Button und Setup-Skript (legt KV, D1, Secrets an und führt Migrationen aus)
 - [ ] Update-Weg: Repo-Vorlage mit automatischem Deploy und D1-Migrationen
 - [ ] Installations-Anleitung inkl. Email Routing auf einer Subdomain
@@ -573,7 +575,6 @@ Kunde B: Cloudflare-Konto B → Worker + KV + D1 + Email Routing → Mail an Kun
 ### Später / Ideen-Pool
 - KI-Spam-Score und automatische Zusammenfassung/Kategorisierung (Workers AI)
 - Weitere Kanäle: ntfy, Pushover, Matrix, Mattermost, Google Sheets, Notion, SMS, Signal
-- Optionaler Posteingang im Dashboard (verschlüsselt, Opt-in, mit Aufbewahrungsfrist); bewusster Bruch mit No-Storage, daher nur pro Form einschaltbar
 - Mehrsprachige Fehlermeldungen und Vorlagen (de/en)
 - Autoresponder, sobald Cloudflare das Senden an beliebige Adressen nativ anbietet
 - WordPress-Plugin bzw. React/Vue-Komponenten als npm-Paket
@@ -591,12 +592,13 @@ Kunde B: Cloudflare-Konto B → Worker + KV + D1 + Email Routing → Mail an Kun
   - Email Routing auf `sendseal.de`. Die Domain hat noch kein anderes Postfach, also gibt es keinen MX-Konflikt. Absender z. B. `formular@sendseal.de`.
   - `sendseal.de` selbst später als Projekt-Webseite bzw. Doku
   - Optional `sendseal.dev` / `.io` als Schutz dazukaufen
-- ✅ **E2E-Verschlüsselung** ist fester Bestandteil (PGP in v0.2, Web-Modus in v0.3).
+- ✅ **E2E-Verschlüsselung** ist fester Bestandteil (PGP in Meilenstein 1, Web-Modus in Meilenstein 2).
 - ✅ **Erst nur für mich, später für Kunden**: jeder Kunde mit **eigener Installation im eigenen Cloudflare-Konto**, kein zentraler SaaS, kein extra Server (siehe Abschnitt 10).
-- ✅ **E-Mail nur an den Betreiber selbst**, über Cloudflare Email Routing. Eigener Mailserver per SMTP ist **mit eingeplant (v0.4), aber nicht bevorzugt** (siehe 4.3).
+- ✅ **E-Mail nur an den Betreiber selbst**, über Cloudflare Email Routing. Eigener Mailserver per SMTP ist **mit eingeplant (Meilenstein 3), aber nicht bevorzugt** (siehe 4.3).
 - ✅ **Cloudflare + No-Storage** aus der vorhandenen Spezifikation bleiben, das Konzept passt insgesamt.
+- ✅ **PGP:** Es gibt noch keinen Schlüssel. Er wird mit Thunderbird oder dem SendSeal-CLI erzeugt (Anleitung kommt mit `v0.15.0`).
+- ✅ **Kein Posteingang** im Dashboard. Es bleibt konsequent bei „keine Speicherung".
+- ✅ **Dashboard mit Svelte** (+ Vite): kleinere Bundles, weniger Code und Abhängigkeiten als React.
 
 ### Offen
-1. **Hast du schon einen PGP-Schlüssel** bzw. nutzt du Thunderbird/Proton? Davon hängt ab, ob der PGP-Modus für dich direkt passt.
-2. **Optionaler Posteingang** im Dashboard ja/nein? (Mit E2E wäre er unkritischer, weil dort nur Chiffretext läge.)
-3. **Frontend-Framework:** Svelte oder React?
+- Derzeit nichts. Neue Fragen landen hier.
