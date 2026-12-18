@@ -1,6 +1,6 @@
 {
   "name": "sendseal",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "private": true,
   "description": "SendSeal – selbst gehostetes Multi-Channel Form-Backend mit E2E-Verschlüsselung auf Cloudflare",
   "type": "module",
@@ -11,7 +11,8 @@
   "scripts": {
     "typecheck": "pnpm -r --parallel typecheck",
     "lint": "eslint .",
-    "check": "pnpm typecheck && pnpm lint",
+    "test": "pnpm -r --if-present test",
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
     "verify": "pnpm check && pnpm deploy:dry",
     "dev": "pnpm --filter @sendseal/backend dev",
     "deploy:dry": "pnpm --filter @sendseal/backend deploy:dry",

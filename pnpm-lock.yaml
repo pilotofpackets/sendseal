@@ -45,9 +45,34 @@ importers:
 
   apps/dashboard:
     dependencies:
+      '@sendseal/hpke':
+        specifier: workspace:*
+        version: link:../../packages/hpke
       '@sendseal/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+    devDependencies:
+      '@sveltejs/vite-plugin-svelte':
+        specifier: ^7.3.3
+        version: 7.3.3(svelte@5.61.1(@typescript-eslint/types@8.76.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2))
+      '@tsconfig/svelte':
+        specifier: ^5.0.9
+        version: 5.0.9
+      svelte:
+        specifier: ^5.61.1
+        version: 5.61.1(@typescript-eslint/types@8.76.0)
+      svelte-check:
+        specifier: ^4.8.1
+        version: 4.8.1(picomatch@4.0.7)(svelte@5.61.1(@typescript-eslint/types@8.76.0))(typescript@6.0.3)
+      vite:
+        specifier: ^8.4.4
+        version: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)
+
+  apps/open:
+    dependencies:
+      '@sendseal/hpke':
+        specifier: workspace:*
+        version: link:../../packages/hpke
     devDependencies:
       '@sveltejs/vite-plugin-svelte':
         specifier: ^7.3.3
@@ -83,6 +108,15 @@ importers:
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
+
+  packages/hpke:
+    dependencies:
+      '@hpke/core':
+        specifier: ^1.10.1
+        version: 1.10.1
+      '@hpke/dhkem-x25519':
+        specifier: ^1.8.1
+        version: 1.8.1
 
   packages/shared: {}
 
@@ -369,6 +403,18 @@ packages:
   '@eslint/plugin-kit@0.7.3':
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
+
+  '@hpke/common@1.13.0':
+    resolution: {integrity: sha512-PqaJR89RWJQmt/WOGuBLrcrtXtEMbWu91XIbxDjKDTDgKvqvhlxOzQ9BAf9a0Q+yqqbTtQ0pK6KUyVi2WMehbA==}
+    engines: {node: '>=16.0.0'}
+
+  '@hpke/core@1.10.1':
+    resolution: {integrity: sha512-VZOk0rHC4vPsbW/fIRz7Q2IviSl0+9dRhP9yi/PmkKVKjj4vZDs1ufkN47twBFLZmiw37YFtTqBrxKAI7dlOrg==}
+    engines: {node: '>=16.0.0'}
+
+  '@hpke/dhkem-x25519@1.8.1':
+    resolution: {integrity: sha512-bAshBoHmVKJY8MQdl09E8dRsfPUfWwniqCOCAOAN6IlUZzpZFI/QG6hAXqIQpu/XNDPSl0tXYBocq4423whXpg==}
+    engines: {node: '>=16.0.0'}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -1707,6 +1753,16 @@ snapshots:
     dependencies:
       '@eslint/core': 1.2.1
       levn: 0.4.1
+
+  '@hpke/common@1.13.0': {}
+
+  '@hpke/core@1.10.1':
+    dependencies:
+      '@hpke/common': 1.13.0
+
+  '@hpke/dhkem-x25519@1.8.1':
+    dependencies:
+      '@hpke/common': 1.13.0
 
   '@humanfs/core@0.19.2':
     dependencies:

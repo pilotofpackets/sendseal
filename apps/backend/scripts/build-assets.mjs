@@ -5,7 +5,8 @@
  *   /v/pgp-<hash>.js            ← openpgp-Bundle unter Inhalts-Hash
  *   /embed-manifest.json        alle Versionen mit integrity-Werten
  *   /admin/…                    ← apps/dashboard/dist
- *   /_headers                   Sicherheits-Header (CSP) für das Dashboard
+ *   /open/…                     ← apps/open/dist (Entschlüsselungsseite, ohne Login, ohne Netz)
+ *   /_headers                   Sicherheits-Header (CSP) für Dashboard und /open/
  *
  * Static Assets werden vor dem Worker ausgeliefert. Das Dashboard enthält keine Daten;
  * alles Schützenswerte kommt über /api, das der Worker selbst prüft.
@@ -19,9 +20,10 @@ const root = join(here, "..", "..", "..");
 const out = join(here, "..", ".assets");
 const embed = join(root, "packages", "embed", "dist");
 const dashboard = join(root, "apps", "dashboard", "dist");
+const openPage = join(root, "apps", "open", "dist");
 const releases = join(root, "packages", "embed", "releases");
 
-for (const [name, dir] of [["embed", embed], ["dashboard", dashboard]]) {
+for (const [name, dir] of [["embed", embed], ["dashboard", dashboard], ["open", openPage]]) {
   if (!existsSync(dir)) {
     console.error(`${name} ist nicht gebaut (${dir}) – erst: pnpm --filter @sendseal/${name} build`);
     process.exit(1);
@@ -33,6 +35,7 @@ mkdirSync(out, { recursive: true });
 for (const entry of readdirSync(out)) rmSync(join(out, entry), { recursive: true, force: true });
 cpSync(embed, out, { recursive: true });
 cpSync(dashboard, join(out, "admin"), { recursive: true });
+cpSync(openPage, join(out, "open"), { recursive: true });
 
 // Veröffentlichte Versionen: releases/v1.2.3/ → /v/1.2.3/, releases/pgp-*.js → /v/
 if (existsSync(releases)) {
@@ -54,6 +57,20 @@ const csp = [
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+// /open/ entschlüsselt lokal und braucht kein Netz: connect-src 'none' garantiert,
+// dass der Klartext die Seite nicht verlassen kann – auch nicht durch eingeschleusten Code.
+const openCsp = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self' data:",
+  "connect-src 'none'",
+  "font-src 'self'",
+  "base-uri 'none'",
+  "form-action 'none'",
   "frame-ancestors 'none'",
 ].join("; ");
 
@@ -83,6 +100,14 @@ writeFileSync(
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+
+/open/*
+  Content-Security-Policy: ${openCsp}
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex, nofollow
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
 `,
 );

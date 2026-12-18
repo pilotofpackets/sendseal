@@ -10,7 +10,7 @@ export interface Me {
   environment: string;
   publicBaseUrl: string;
   channelTypes: ChannelType[];
-  features: { queue: boolean; email: boolean; mailFrom: string | null; telegram: boolean; turnstile: boolean };
+  features: { queue: boolean; email: boolean; mailFrom: string | null; telegram: boolean; turnstile: boolean; hpke: boolean };
 }
 
 export interface FormSummary {
@@ -42,9 +42,12 @@ export interface Route {
   fallback: ChannelBrief | null;
 }
 
+export type KeyAlg = "pgp" | "hpke-x25519-aes256gcm";
+export const HPKE_ALG = "hpke-x25519-aes256gcm" as const;
+
 export interface FormKey {
   id: string;
-  alg: string;
+  alg: KeyAlg;
   fingerprint: string;
   label: string | null;
   active: boolean;
@@ -181,8 +184,8 @@ export const api = {
       patch<{ form: FormDetail }>(`/forms/${id}/routes/${routeId}`, input).then((r) => r.form),
     removeRoute: (id: string, routeId: string) => del<{ form: FormDetail }>(`/forms/${id}/routes/${routeId}`).then((r) => r.form),
 
-    addKey: (id: string, publicKey: string, label: string | null, enableE2e: boolean) =>
-      post<{ form: FormDetail; fingerprint: string }>(`/forms/${id}/keys`, { publicKey, label, enableE2e }),
+    addKey: (id: string, input: { alg?: KeyAlg; publicKey: string; label: string | null; enableE2e: boolean }) =>
+      post<{ form: FormDetail; fingerprint: string }>(`/forms/${id}/keys`, input),
     updateKey: (id: string, keyId: string, input: { active?: boolean; label?: string | null }) =>
       patch<{ form: FormDetail }>(`/forms/${id}/keys/${keyId}`, input).then((r) => r.form),
     removeKey: (id: string, keyId: string) => del<{ form: FormDetail }>(`/forms/${id}/keys/${keyId}`).then((r) => r.form),

@@ -15,7 +15,7 @@ Grundlage für das Dashboard. Sie liegt unter `/api/*` auf derselben Domain wie 
 | `cross_origin` / `json_required` | 403 / 415 | CSRF-Schutz |
 | `not_found` | 404 | gibt es nicht oder gehört jemand anderem |
 | `invalid_input` / `invalid_json` / `invalid_config` | 400 | Eingabe fehlerhaft, `message` nennt das Feld |
-| `invalid_key` / `private_key` | 400 | PGP-Schlüssel unlesbar bzw. privat |
+| `invalid_key` / `private_key` | 400 | Schlüssel unlesbar bzw. privat |
 | `route_exists` / `key_exists` / `user_exists` | 409 | gibt es schon |
 | `e2e_needs_key` | 409 | E2E braucht mindestens einen aktiven Schlüssel |
 | `admin_not_configured` | 503 | `ACCESS_TEAM_DOMAIN` / `ACCESS_AUD` fehlen |
@@ -28,7 +28,7 @@ Grundlage für das Dashboard. Sie liegt unter `/api/*` auf derselben Domain wie 
 { "ok": true, "user": { "id": "u_…", "email": "du@sendseal.de", "role": "admin" },
   "version": "0.17.0", "publicBaseUrl": "https://f.sendseal.de",
   "channelTypes": ["email", "telegram", "slack", "discord", "teams", "webhook"],
-  "features": { "queue": true, "email": true, "mailFrom": "formular@sendseal.de", "telegram": false, "turnstile": true } }
+  "features": { "queue": true, "email": true, "mailFrom": "formular@sendseal.de", "telegram": false, "turnstile": true, "hpke": true } }
 ```
 
 ## Formulare
@@ -57,11 +57,16 @@ Kanal und Ersatzkanal müssen dem Besitzer des Formulars gehören.
 
 | Methode | Pfad | Body |
 |---|---|---|
-| `POST` | `/api/forms/:id/keys` | `publicKey` (ASCII-armored), optional `label`, `enableE2e: true` |
+| `POST` | `/api/forms/:id/keys` | `alg` (`pgp` oder `hpke-x25519-aes256gcm`, Standard `pgp`), `publicKey`, optional `label`, `enableE2e: true` (nur PGP) |
 | `PATCH` | `/api/forms/:id/keys/:keyId` | `active`, `label` |
 | `DELETE` | `/api/forms/:id/keys/:keyId` | |
 
-Der Server berechnet den Fingerprint selbst (v4 und v6) und lehnt private Schlüssel ab. Die Antwort enthält `fingerprint` für `data-fingerprint` im HTML.
+Der Server berechnet den Fingerprint selbst und lehnt private Schlüssel ab. Die Antwort enthält `fingerprint` für `data-fingerprint` im HTML.
+
+- **PGP:** `publicKey` ASCII-armored, Fingerprint nach OpenPGP v4 (SHA-1) bzw. v6 (SHA-256).
+- **Web-Modus (HPKE):** `publicKey` sind 32 Byte X25519 als base64url (43 Zeichen). Fingerprint = SHA-256 des Schlüssels, 64 Hex-Zeichen. Das Dashboard erzeugt das Paar im Browser, der private Schlüssel kommt nie zum Server.
+
+`e2eMode` eines Formulars verlangt einen aktiven Schlüssel der passenden Art. Der letzte aktive Schlüssel des eingeschalteten Modus lässt sich nicht deaktivieren oder löschen (`409 e2e_needs_key`). `GET /api/me` meldet unter `features.hpke`, ob der Server den Web-Modus schon annimmt.
 
 ## Kanäle
 

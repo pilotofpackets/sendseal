@@ -21,8 +21,8 @@ export default tseslint.config(
     },
   },
   {
-    // CLI-Werkzeuge dürfen auf die Konsole schreiben
-    files: ["tools/**"],
+    // CLI-Werkzeuge und Tests dürfen auf die Konsole schreiben
+    files: ["tools/**", "packages/*/test/**"],
     rules: { "no-console": "off" },
   },
 );

@@ -44,6 +44,8 @@ adminApi.get("/me", (c) => {
       mailFrom: env.MAIL_FROM ?? null,
       telegram: Boolean(env.TELEGRAM_BOT_TOKEN),
       turnstile: Boolean(env.TURNSTILE_SECRET),
+      /** E2E-Web-Modus (HPKE) einschaltbar – kommt mit v0.24.0 */
+      hpke: false,
     },
   });
 });
