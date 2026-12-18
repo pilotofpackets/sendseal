@@ -65,7 +65,7 @@ Allgemein:  --remote  echte D1 auf Cloudflare statt lokal
   user:add     --email E [--admin]
   form:add     --user E --name N [--origins https://a,https://b] [--redirect URL] [--turnstile]
   form:set     --form ID [--active true|false] [--origins …] [--redirect URL] [--turnstile true|false]
-               [--e2e off|pgp] [--plain email,…]
+               [--e2e off|pgp|hpke] [--plain email,…]
   channel:add  --user E --type ${CHANNEL_TYPES.join("|")} --label L --config '{…}'
   route:add    --form ID --channel ID [--fallback ID]
   key:add      --form ID --file public.asc [--label L] [--enable]
@@ -116,7 +116,8 @@ Kanal-Konfigurationen:
     if (f.redirect !== undefined) sets.push(`redirect_url = ${q(typeof f.redirect === "string" ? f.redirect : null)}`);
     if (f.turnstile !== undefined) sets.push(`turnstile_required = ${bool(f.turnstile)}`);
     if (f.e2e !== undefined) {
-      if (f.e2e !== "off" && f.e2e !== "pgp") throw new Error("--e2e muss off oder pgp sein (hpke folgt)");
+      if (f.e2e !== "off" && f.e2e !== "pgp" && f.e2e !== "hpke") throw new Error("--e2e muss off, pgp oder hpke sein");
+      if (f.e2e === "hpke") console.log("Hinweis: Web-Schlüssel werden im Dashboard erzeugt (der private Schlüssel entsteht im Browser).");
       sets.push(`e2e_mode = ${q(f.e2e)}`);
     }
     if (f.plain !== undefined) sets.push(`e2e_plain_fields = ${q(JSON.stringify(list(f.plain)))}`);

@@ -1,7 +1,7 @@
 /**
  * E2E im Browser: Schlüssel holen, Fingerprint prüfen, Felder verschlüsseln, Umschlag bauen.
  */
-import type { SendSealPgp } from "./globals.js";
+import type { SendSealHpke, SendSealPgp } from "./globals.js";
 
 export interface KeyInfo {
   e2e: "off" | "pgp" | "hpke";
@@ -13,29 +13,45 @@ export class E2eError extends Error {}
 
 const normalizeFp = (fp: string) => fp.replace(/\s+/g, "").toUpperCase();
 
-let pgpLoading: Promise<SendSealPgp> | null = null;
+const loading = new Map<string, Promise<unknown>>();
 
 /**
- * Lädt openpgp nach – mit Subresource Integrity: Der Browser führt das Skript nur aus,
+ * Lädt ein Krypto-Bundle nach – mit Subresource Integrity: Der Browser führt das Skript nur aus,
  * wenn es exakt dem beim Bauen von embed.js festgeschriebenen Hash entspricht.
  */
-export function loadPgp(scriptUrl: string, integrity: string): Promise<SendSealPgp> {
-  if (window.__SendSealPGP) return Promise.resolve(window.__SendSealPGP);
-  pgpLoading ??= new Promise((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = scriptUrl;
-    s.integrity = integrity;
-    s.crossOrigin = "anonymous";
-    s.async = true;
-    s.onload = () => (window.__SendSealPGP ? resolve(window.__SendSealPGP) : reject(new E2eError("internal_error")));
-    s.onerror = () => {
-      pgpLoading = null;
-      reject(new E2eError("internal_error"));
-    };
-    document.head.appendChild(s);
-  });
-  return pgpLoading;
+function loadBundle<K extends "__SendSealPGP" | "__SendSealHPKE">(
+  global: K,
+  scriptUrl: string,
+  integrity: string,
+): Promise<NonNullable<Window[K]>> {
+  const ready = window[global];
+  if (ready) return Promise.resolve(ready as NonNullable<Window[K]>);
+  let p = loading.get(global) as Promise<NonNullable<Window[K]>> | undefined;
+  if (!p) {
+    p = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = scriptUrl;
+      s.integrity = integrity;
+      s.crossOrigin = "anonymous";
+      s.async = true;
+      s.onload = () => {
+        const api = window[global];
+        if (api) resolve(api as NonNullable<Window[K]>);
+        else reject(new E2eError("internal_error"));
+      };
+      s.onerror = () => {
+        loading.delete(global);
+        reject(new E2eError("internal_error"));
+      };
+      document.head.appendChild(s);
+    });
+    loading.set(global, p);
+  }
+  return p;
 }
+
+export const loadPgp = (scriptUrl: string, integrity: string): Promise<SendSealPgp> => loadBundle("__SendSealPGP", scriptUrl, integrity);
+export const loadHpke = (scriptUrl: string, integrity: string): Promise<SendSealHpke> => loadBundle("__SendSealHPKE", scriptUrl, integrity);
 
 export async function fetchKey(endpoint: string): Promise<KeyInfo> {
   const res = await fetch(`${endpoint.replace(/\/+$/, "")}/key`, { headers: { Accept: "application/json" } });
@@ -68,21 +84,58 @@ export function plaintextFromForm(data: FormData): string {
   return lines.join("\n");
 }
 
+/** Felder für den Web-Modus: strukturiert, damit /open/ sie als Tabelle zeigen kann. */
+export function messageFromForm(data: FormData): string {
+  const fields: [string, string][] = [];
+  data.forEach((value, name) => {
+    if (isControlField(name) || typeof value !== "string" || value.trim() === "") return;
+    fields.push([name, value]);
+  });
+  return JSON.stringify({ v: 1, page: location.href, time: new Date().toISOString(), fields });
+}
+
+export interface CryptoLoaders {
+  pgp: () => Promise<SendSealPgp>;
+  hpke: () => Promise<SendSealHpke>;
+}
+
+/** Form-ID aus dem Endpunkt …/f/<id> – Teil der HPKE-Bindung (info). */
+function formIdOf(endpoint: string): string {
+  const id = new URL(endpoint, location.href).pathname.split("/").filter(Boolean).pop();
+  if (!id) throw new E2eError("internal_error");
+  return decodeURIComponent(id);
+}
+
 export async function buildEncryptedBody(
   form: HTMLFormElement,
+  endpoint: string,
   info: KeyInfo,
-  pgp: SendSealPgp,
+  crypto: CryptoLoaders,
 ): Promise<FormData> {
-  if (info.e2e !== "pgp" || !info.key || info.key.alg !== "pgp") throw new E2eError("e2e_required");
-
-  // Fingerprint selbst berechnen – der Angabe des Servers wird nicht blind vertraut
-  const actual = await pgp.fingerprint(info.key.publicKey);
-  const pinned = form.dataset.fingerprint;
-  if (pinned && normalizeFp(pinned) !== actual) throw new E2eError("key_mismatch");
-  if (!pinned) console.warn("SendSeal: data-fingerprint fehlt – empfohlen:", actual);
+  const key = info.key;
+  const mode = info.e2e;
+  if (!key || mode === "off" || key.alg !== (mode === "pgp" ? "pgp" : "hpke-x25519-aes256gcm")) {
+    throw new E2eError("e2e_required");
+  }
 
   const data = new FormData(form);
-  const ct = await pgp.encrypt(info.key.publicKey, plaintextFromForm(data));
+  let ct: string;
+  // Fingerprint selbst berechnen – der Angabe des Servers wird nicht blind vertraut
+  const check = (actual: string) => {
+    const pinned = form.dataset.fingerprint;
+    if (pinned && normalizeFp(pinned) !== actual) throw new E2eError("key_mismatch");
+    if (normalizeFp(key.fingerprint) !== actual) throw new E2eError("key_mismatch");
+    if (!pinned) console.warn("SendSeal: data-fingerprint fehlt – empfohlen:", actual);
+  };
+  if (mode === "pgp") {
+    const pgp = await crypto.pgp();
+    check(await pgp.fingerprint(key.publicKey));
+    ct = await pgp.encrypt(key.publicKey, plaintextFromForm(data));
+  } else {
+    const hpke = await crypto.hpke();
+    check(await hpke.fingerprint(key.publicKey));
+    ct = await hpke.seal(key.publicKey, messageFromForm(data), `sendseal/v1/${formIdOf(endpoint)}/${key.kid}`);
+  }
 
   const plain: Record<string, string> = {};
   for (const name of info.plainFields ?? []) {
@@ -94,6 +147,6 @@ export async function buildEncryptedBody(
   data.forEach((value, name) => {
     if (isControlField(name) && typeof value === "string") body.append(name, value);
   });
-  body.set("_envelope", JSON.stringify({ v: 1, alg: "pgp", kid: info.key.kid, ct, ...(Object.keys(plain).length ? { plain } : {}) }));
+  body.set("_envelope", JSON.stringify({ v: 1, alg: key.alg, kid: key.kid, ct, ...(Object.keys(plain).length ? { plain } : {}) }));
   return body;
 }

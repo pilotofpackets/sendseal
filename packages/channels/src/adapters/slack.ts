@@ -30,6 +30,7 @@ export const slackAdapter: ChannelAdapter<SlackConfig> = {
       escape: escapeSlack,
       bold: (s) => `*${s}*`,
       italic: (s) => `_${s}_`,
+      link: (url, text) => `<${url}|${text}>`,
       maxLength: 3900,
       maxValueLength: 1500,
     });

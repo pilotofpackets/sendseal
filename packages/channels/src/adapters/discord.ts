@@ -36,6 +36,7 @@ export const discordAdapter: ChannelAdapter<DiscordConfig> = {
       escape: escapeDiscord,
       bold: (s) => `**${s}**`,
       italic: (s) => `*${s}*`,
+      link: (url, text) => `[${text}](${url})`,
       maxLength: 4000,
       maxValueLength: 1000,
     });

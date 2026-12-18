@@ -13,7 +13,7 @@ import { dispatch } from "../dispatch/dispatch.js";
 import { enqueueDelivery } from "../dispatch/queue.js";
 import { track } from "../analytics.js";
 import { IngestError } from "./errors.js";
-import { parseEnvelope } from "./envelope.js";
+import { openUrlFor, parseEnvelope } from "./envelope.js";
 import { extractControl, isValidEmail, userFields } from "./fields.js";
 import { parseFields } from "./parse.js";
 import { checkOrigin, checkRateLimit, detectBot, requestOrigin, verifyTurnstile } from "./protect.js";
@@ -89,6 +89,7 @@ ingest.post("/f/:formId", async (c) => {
 
     if (!form.routes.some((r) => r.channel.verified)) throw new IngestError("no_channels", 503);
 
+    const receivedAt = new Date().toISOString();
     const submission: Submission = {
       id: randomId(16, "sub_"),
       formId: form.id,
@@ -97,8 +98,9 @@ ingest.post("/f/:formId", async (c) => {
       subject: control.subject,
       replyTo,
       envelope,
+      openUrl: envelope ? openUrlFor(c.env.PUBLIC_BASE_URL ?? new URL(req.url).origin, form, envelope, receivedAt) : null,
       meta: {
-        receivedAt: new Date().toISOString(),
+        receivedAt,
         origin,
         country: (req.cf?.country as string | undefined) ?? null,
       },

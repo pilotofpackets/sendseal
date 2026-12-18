@@ -5,7 +5,7 @@
  */
 import type { Submission } from "@sendseal/shared";
 import { postJson } from "../http.js";
-import { E2E_NOTICE, footer, renderFields, title, truncate } from "../render.js";
+import { E2E_NOTICE, OPEN_LABEL, footer, openUrl, renderFields, title, truncate } from "../render.js";
 import type { ChannelAdapter } from "../types.js";
 import { asObject, requireHttpsUrl } from "../validate.js";
 
@@ -47,11 +47,13 @@ function buildCard(sub: Submission): CardElement {
   }
   body.push({ type: "TextBlock", text: defuse(footer(sub)), isSubtle: true, size: "Small", wrap: true, spacing: "Large" });
 
+  const url = openUrl(sub);
   return {
     $schema: "http://adaptivecards.io/schemas/adaptive-card.json",
     type: "AdaptiveCard",
     version: "1.4",
     body,
+    ...(url ? { actions: [{ type: "Action.OpenUrl", title: `🔓 ${OPEN_LABEL}`, url }] } : {}),
   };
 }
 

@@ -4,7 +4,7 @@
 
 SendSeal ist ein selbst gehostetes Form-Backend auf Cloudflare, ähnlich wie Formspree, FormSubmit oder Web3Forms. Du bindest ein Formular auf einer beliebigen Webseite ein. SendSeal nimmt die Einsendungen entgegen, sortiert Spam aus und leitet sie weiter an **E-Mail, Telegram, Slack, Microsoft Teams, Discord oder einen Webhook**.
 
-> 🚧 **Status:** Meilenstein 1 (MVP) ist fertig. Aus Meilenstein 2 sind Queues, Admin-API und Dashboard umgesetzt. Alles ist lokal getestet, aber **noch nicht auf Cloudflare deployt**. Siehe [Umsetzungsplan](docs/plan.md) und [Einrichtung](docs/setup.md).
+> 🚧 **Status:** Meilenstein 1 (MVP) und Meilenstein 2 sind fertig: Queues, Admin-API, Dashboard, Telegram per Link, SRI und E2E im Web-Modus. Alles ist lokal getestet, aber **noch nicht auf Cloudflare deployt**. Siehe [Umsetzungsplan](docs/plan.md) und [Einrichtung](docs/setup.md).
 
 ## Was SendSeal anders macht
 
@@ -36,7 +36,7 @@ Oder mit JavaScript (AJAX, optional mit E2E-Verschlüsselung):
 Mit Ende-zu-Ende-Verschlüsselung (Formular serverseitig als E2E-Formular eingerichtet): `embed.js` per SRI-Hash und den Fingerprint des öffentlichen Schlüssels fest ins HTML schreiben. So fällt ein ausgetauschtes Skript oder ein ausgetauschter Schlüssel auf. Den fertigen Code liefert das Dashboard.
 
 ```html
-<script src="https://f.sendseal.de/v/0.22.0/embed.js" integrity="sha384-..." crossorigin="anonymous" defer></script>
+<script src="https://f.sendseal.de/v/0.24.0/embed.js" integrity="sha384-..." crossorigin="anonymous" defer></script>
 <form data-sendseal="DEINE_FORM_ID" data-fingerprint="AF31 81CE 398E 642C ...">
   ...
   <div class="cf-turnstile" data-sitekey="..."></div>  <!-- bei E2E Pflicht -->
@@ -80,11 +80,11 @@ pnpm verify
 pnpm --filter @sendseal/backend dev
 ```
 
-Einrichtung auf Cloudflare (D1, KV, Email Routing, Turnstile, Kanäle, PGP): **[docs/setup.md](docs/setup.md)**. Formulare, Kanäle, Schlüssel und Benutzer verwaltest du im **Dashboard** unter `/admin/` (hinter Cloudflare Access) oder mit dem CLI (`pnpm --silent cli help`).
+Einrichtung auf Cloudflare (D1, KV, Email Routing, Turnstile, Kanäle, E2E): **[docs/setup.md](docs/setup.md)**. Formulare, Kanäle, Schlüssel und Benutzer verwaltest du im **Dashboard** unter `/admin/` (hinter Cloudflare Access) oder mit dem CLI (`pnpm --silent cli help`).
 
 ## Dokumentation
 
-- [Einrichtung](docs/setup.md): Schritt für Schritt auf Cloudflare, Kanäle, PGP, Einbindung
+- [Einrichtung](docs/setup.md): Schritt für Schritt auf Cloudflare, Kanäle, E2E (Web-Modus und PGP), Einbindung
 - [Admin-API](docs/api.md): Endpunkte für Formulare, Kanäle, Schlüssel und Benutzer
 - [Konzept](docs/konzept.md): Architektur, Kanäle, Sicherheit, E2E, Betriebsmodell
 - [Umsetzungsplan](docs/plan.md): Versionen und Meilensteine

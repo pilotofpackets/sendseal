@@ -60,6 +60,8 @@ export interface Submission {
   replyTo: string | null;
   /** gesetzt bei E2E: der verschlüsselte Umschlag */
   envelope: Envelope | null;
+  /** E2E-Web-Modus: Link zur Entschlüsselungsseite, Chiffretext im #-Teil */
+  openUrl?: string | null;
   meta: {
     receivedAt: string;
     origin: string | null;

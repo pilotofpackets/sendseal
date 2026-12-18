@@ -39,6 +39,7 @@ export const telegramAdapter: ChannelAdapter<TelegramConfig> = {
       escape: escapeTelegram,
       bold: (s) => `<b>${s}</b>`,
       italic: (s) => `<i>${s}</i>`,
+      link: (url, text) => `<a href="${url}">${text}</a>`,
       maxLength: 4096,
       maxValueLength: 1500,
     });
