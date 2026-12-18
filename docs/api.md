@@ -48,7 +48,7 @@ Grundlage für das Dashboard. Sie liegt unter `/api/*` auf derselben Domain wie 
 | Methode | Pfad | Body |
 |---|---|---|
 | `POST` | `/api/forms/:id/routes` | `channelId`, optional `fallbackChannelId`, `condition` |
-| `PATCH` | `/api/forms/:id/routes/:routeId` | `fallbackChannelId` (oder `null`), `position`, `condition` (oder `null` = immer) |
+| `PATCH` | `/api/forms/:id/routes/:routeId` | `fallbackChannelId` (oder `null`), `position`, `condition` (oder `null` = immer), `template` (oder `null` = Standard) |
 | `DELETE` | `/api/forms/:id/routes/:routeId` | |
 
 **Bedingungen (Routing-Regeln):** Eine Route ohne `condition` bekommt jede Einsendung.
@@ -65,6 +65,8 @@ Grundlage für das Dashboard. Sie liegt unter `/api/*` auf derselben Domain wie 
 - `{ "otherwise": true }`: nur, wenn keine Route mit Regel zugetroffen hat („sonst“)
 - Bei E2E sehen Regeln nur die unverschlüsselt erlaubten Felder.
 - Die Antwort enthält `condition` und eine lesbare Form `conditionText`. Ungültige Regeln: `400 invalid_condition` mit Meldung.
+
+**Vorlagen:** `template: { "subject": "Anfrage von {{name}}", "body": "{{nachricht}}\n\n{{fields}}" }` (Betreff max. 200, Text max. 4000 Zeichen). Platzhalter: `{{feldname}}`, `{{form}}`, `{{subject}}` (Betreff des Absenders), `{{time}}`, `{{origin}}`, `{{country}}`, `{{id}}`, `{{fields}}` (alle Felder). Vorlagen sind reiner Text, jeder Kanal escaped selbst. Bei E2E werden nicht freigegebene Felder zu „🔒“. Webhooks bekommen weiterhin alle Daten strukturiert. Ungültig: `400 invalid_template`.
 
 Kanal und Ersatzkanal müssen dem Besitzer des Formulars gehören.
 

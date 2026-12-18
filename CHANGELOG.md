@@ -2,6 +2,20 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.26.0] – 2026-12-18
+
+### Hinzugefügt
+- **Vorlagen pro Kanal:** eigener Betreff bzw. Überschrift und eigener Text mit Platzhaltern (`{{feldname}}`, `{{form}}`, `{{subject}}`, `{{time}}`, `{{origin}}`, `{{country}}`, `{{id}}`, `{{fields}}`)
+- Gilt für E-Mail (Betreff, Text und HTML), Telegram, Slack, Discord und Teams. Webhooks bekommen weiterhin alle Daten strukturiert.
+- Vorlagen sind reiner Text: Jeder Kanal escaped das Ergebnis selbst, Eingaben können also kein Markup einschleusen. Zeilenumbrüche im Betreff werden entfernt.
+- Bei E2E sind nur unverschlüsselt erlaubte Felder lesbar, andere Platzhalter werden zu „🔒“. Bei PGP-Mails gilt nur der Betreff.
+- Dashboard: Button „Vorlage“ pro Kanal, Editor mit Platzhalter-Knöpfen und Live-Vorschau, Zurücksetzen auf Standard
+- Admin-API: `template` an Routen, Fehler `invalid_template`
+- Die Vorlage wird erst bei der Zustellung angewendet. Änderungen gelten also auch für Wiederholungen aus der Queue.
+
+### Geändert
+- Chat-Nachrichten kürzen auch Vorlagen-Text sicher vor dem Escapen
+
 ## [0.25.0] – 2026-12-18
 
 ### Hinzugefügt
