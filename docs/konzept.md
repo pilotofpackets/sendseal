@@ -585,25 +585,18 @@ Kunde B: Cloudflare-Konto B → Worker + KV + D1 + Email Routing → Mail an Kun
 
 ### Entschieden
 - ✅ **Projektname: SendSeal**
+- ✅ **Domain: `sendseal.de`**, registriert und bei Cloudflare (Nameserver dort). Vorschlag für die eigene Installation:
+  - `f.sendseal.de`: Endpunkt für Formulare und `embed.js` (Worker)
+  - `app.sendseal.de`: Dashboard (hinter Cloudflare Access)
+  - Email Routing auf `sendseal.de`. Die Domain hat noch kein anderes Postfach, also gibt es keinen MX-Konflikt. Absender z. B. `formular@sendseal.de`.
+  - `sendseal.de` selbst später als Projekt-Webseite bzw. Doku
+  - Optional `sendseal.dev` / `.io` als Schutz dazukaufen
 - ✅ **E2E-Verschlüsselung** ist fester Bestandteil (PGP in v0.2, Web-Modus in v0.3).
 - ✅ **Erst nur für mich, später für Kunden**: jeder Kunde mit **eigener Installation im eigenen Cloudflare-Konto**, kein zentraler SaaS, kein extra Server (siehe Abschnitt 10).
 - ✅ **E-Mail nur an den Betreiber selbst**, über Cloudflare Email Routing. Eigener Mailserver per SMTP ist **mit eingeplant (v0.4), aber nicht bevorzugt** (siehe 4.3).
 - ✅ **Cloudflare + No-Storage** aus der vorhandenen Spezifikation bleiben, das Konzept passt insgesamt.
 
 ### Offen
-1. **Domain für SendSeal.** Stand der Registry-Abfrage vom 18.12.2026:
-
-   | Domain | Status |
-   |---|---|
-   | `sendseal.de` | **registriert**, am 18.12.2026 geändert, Nameserver bei Cloudflare (bei der ersten Abfrage am selben Tag noch frei; klären, ob das unsere Registrierung ist) |
-   | `sendseal.dev` | frei |
-   | `sendseal.io` | frei |
-   | `sendseal.org` | frei |
-   | `getsendseal.com` | frei |
-   | `sendseal.com`, `.net`, `.app` | vergeben |
-   | `sendseal.eu` | nicht prüfbar (Registry nicht erreichbar) |
-
-   „Frei" heißt nur „aktuell nicht registriert". Vor der Registrierung noch **Markenrecht prüfen** (DPMA / EUIPO). Eine kurze Websuche hat kein Produkt namens „SendSeal" gefunden, nur ähnliche Namen (Seald, SealPact, PostSeal).
-2. **Hast du schon einen PGP-Schlüssel** bzw. nutzt du Thunderbird/Proton? Davon hängt ab, ob der PGP-Modus für dich direkt passt.
-3. **Optionaler Posteingang** im Dashboard ja/nein? (Mit E2E wäre er unkritischer, weil dort nur Chiffretext läge.)
-4. **Frontend-Framework:** Svelte oder React?
+1. **Hast du schon einen PGP-Schlüssel** bzw. nutzt du Thunderbird/Proton? Davon hängt ab, ob der PGP-Modus für dich direkt passt.
+2. **Optionaler Posteingang** im Dashboard ja/nein? (Mit E2E wäre er unkritischer, weil dort nur Chiffretext läge.)
+3. **Frontend-Framework:** Svelte oder React?
