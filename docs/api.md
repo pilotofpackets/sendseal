@@ -76,6 +76,15 @@ Der Server berechnet den Fingerprint selbst (v4 und v6) und lehnt private Schlü
 
 **Konfigurationen sind write-only.** Sie werden verschlüsselt gespeichert und nie wieder ausgeliefert. Stattdessen gibt es `hint` (z. B. `du…@sendseal.de`, `hooks.slack.com/…`) und `configOk` (`false`, wenn sie sich nicht mehr entschlüsseln lässt, etwa nach einem Wechsel von `SECRETS_KEY`).
 
+## Telegram per Deep-Link
+
+| Methode | Pfad | Body |
+|---|---|---|
+| `POST` | `/api/telegram/links` | optional `label`, `userId` (nur Admins) → `{ token, url, groupUrl, botUsername, expiresAt, webhook }` |
+| `GET` | `/api/telegram/links/:token` | `{ status: "pending" \| "linked" \| "expired", channelId }` |
+
+Der Link ist 15 Minuten gültig und nur einmal benutzbar. Tippt jemand im Bot-Chat auf „Start“, schickt Telegram `/start <token>` an `POST /telegram/webhook` (geschützt mit `X-Telegram-Bot-Api-Secret-Token`, abgeleitet aus `SECRETS_KEY`). Daraufhin wird ein Telegram-Kanal mit dieser Chat-ID angelegt. Fehler: `telegram_not_configured` (503), `telegram_needs_https` (400), `telegram_unavailable` (502).
+
 ## Benutzer (nur Admins)
 
 | Methode | Pfad | Body |

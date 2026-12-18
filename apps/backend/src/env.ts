@@ -37,6 +37,8 @@ export interface Env {
   DEV_ADMIN_EMAIL?: string;
   /** Secret (optional): Turnstile Secret Key, Pflicht sobald ein Formular Turnstile verlangt */
   TURNSTILE_SECRET?: string;
+  /** optional: Benutzername des Bots (ohne @) – spart den getMe-Aufruf für Deep-Links */
+  TELEGRAM_BOT_USERNAME?: string;
   /** Secret (optional): Token des eigenen Telegram-Bots (von @BotFather) */
   TELEGRAM_BOT_TOKEN?: string;
   /** Secret: 32 Byte base64url, verschlüsselt Kanal-Konfigurationen (wrangler secret put SECRETS_KEY) */

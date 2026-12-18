@@ -5,6 +5,7 @@
  *   *      /api/forms[/:id]                Formulare (+ /routes, /keys)
  *   *      /api/channels[/:id]             Kanäle (+ POST /:id/test)
  *   *      /api/users[/:id]                nur Admins
+ *   *      /api/telegram/links[/:token]    Telegram per Deep-Link verknüpfen
  *
  * Anmeldung über Cloudflare Access (siehe auth.ts), Antworten immer JSON, nie gecacht.
  */
@@ -15,6 +16,7 @@ import { requireAccess, sameOriginOnly, type AdminEnv } from "./auth.js";
 import { channelsApi } from "./channels.js";
 import { formsApi } from "./forms.js";
 import { ApiError, apiError } from "./http.js";
+import { telegramApi } from "./telegram.js";
 import { usersApi } from "./users.js";
 
 export const adminApi = new Hono<AdminEnv>();
@@ -49,6 +51,7 @@ adminApi.get("/me", (c) => {
 adminApi.route("/forms", formsApi);
 adminApi.route("/channels", channelsApi);
 adminApi.route("/users", usersApi);
+adminApi.route("/telegram", telegramApi);
 
 adminApi.notFound((c) => apiError(c, 404, "not_found"));
 

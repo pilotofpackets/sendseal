@@ -46,6 +46,8 @@ Die ausgegebenen IDs in `apps/backend/wrangler.toml` eintragen (`database_id` bz
 pnpm --filter @sendseal/backend db:migrate:remote
 ```
 
+Den Befehl nach jedem Update erneut ausführen. Er wendet nur neue Migrationen an (z. B. `0002_telegram_links.sql` ab v0.21).
+
 ## 2. Secrets setzen
 
 Einen Schlüssel für die Verschlüsselung der Kanal-Zugangsdaten erzeugen:
@@ -138,13 +140,22 @@ pnpm --silent cli help
 | Kanal | Was du brauchst | `--config` |
 |---|---|---|
 | E-Mail | bestätigte Destination Address in Email Routing | `{"to":"du@sendseal.de"}` |
-| Telegram | Bot bei **@BotFather** anlegen und Token speichern (`wrangler secret put TELEGRAM_BOT_TOKEN`). Dem Bot schreiben, dann Chat-ID mit `TELEGRAM_BOT_TOKEN=… pnpm --silent cli telegram:chat-id` holen | `{"chatId":"123456789"}` |
+| Telegram | Bot bei **@BotFather** anlegen und Token speichern (`wrangler secret put TELEGRAM_BOT_TOKEN`). **Am einfachsten im Dashboard:** Neuer Kanal → Telegram → *Per Link verbinden* (siehe unten). Ohne Dashboard: dem Bot schreiben, dann Chat-ID mit `TELEGRAM_BOT_TOKEN=… pnpm --silent cli telegram:chat-id` holen | `{"chatId":"123456789"}` |
 | Slack | Slack-App → **Incoming Webhooks** → Webhook für einen Kanal | `{"webhookUrl":"https://hooks.slack.com/services/…"}` |
 | Teams | Kanal → **Workflows** → Vorlage „Post to a channel when a webhook request is received" → URL kopieren | `{"webhookUrl":"https://….logic.azure.com/…"}` |
 | Discord | Kanal-Einstellungen → **Integrationen** → **Webhooks** → URL kopieren | `{"webhookUrl":"https://discord.com/api/webhooks/…"}` |
 | Webhook | eigene https-URL (z. B. n8n), Secret mit mind. 16 Zeichen | `{"url":"https://…","secret":"…"}` |
 
 Ein Kanal kann mehreren Formularen zugeordnet werden. Ein Formular kann an mehrere Kanäle gehen. Mit `route:add … --fallback <KANAL_ID>` springt ein Ersatzkanal ein, wenn die Zustellung fehlschlägt.
+
+### Telegram per Link verbinden
+
+Im Dashboard unter *Neuer Kanal → Telegram → Per Link verbinden* erzeugt SendSeal einen Einmal-Link (15 Minuten gültig), z. B. `https://t.me/DeinBot?start=…`. Öffnen, „Start“ tippen, fertig: Der Bot legt den Kanal mit der richtigen Chat-ID an und bestätigt im Chat. Mit *Zu Gruppe hinzufügen* geht das auch für Gruppen, inklusive Thema bei Gruppen mit Themen.
+
+- Beim ersten Link registriert SendSeal automatisch `https://<deine-domain>/telegram/webhook` beim Bot. Das braucht eine öffentliche https-Adresse (`PUBLIC_BASE_URL` setzen).
+- Danach liefert `pnpm cli telegram:chat-id` keine Chats mehr, denn Telegram erlaubt Webhook *oder* Abruf. Zurück geht es mit `https://api.telegram.org/bot<TOKEN>/deleteWebhook`.
+- Optional `TELEGRAM_BOT_USERNAME` als Variable setzen, dann entfällt die Abfrage des Bot-Namens.
+- Der Bot speichert keine Nachrichten. Er reagiert nur auf `/start <token>`, alles andere wird ignoriert.
 
 ### Webhook-Signatur prüfen (Beispiel Node.js)
 

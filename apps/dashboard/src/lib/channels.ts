@@ -23,7 +23,7 @@ export const CHANNEL_SPECS: Record<ChannelType, ChannelSpec> = {
   },
   telegram: {
     fields: [
-      { key: "chatId", label: "Chat-ID", input: "text", placeholder: "123456789 oder -100…", required: true, hint: "Eigene Chat-ID oder Gruppen-ID. Ermitteln: dem Bot schreiben, dann pnpm cli telegram:chat-id." },
+      { key: "chatId", label: "Chat-ID", input: "text", placeholder: "123456789 oder -100…", required: true, hint: "Eigene Chat-ID oder Gruppen-ID. Einfacher: „Per Link verbinden“." },
       { key: "threadId", label: "Thema-ID (optional)", input: "number", placeholder: "nur bei Gruppen mit Themen", required: false },
     ],
     help: "Braucht einen eigenen Bot (@BotFather) und das Secret TELEGRAM_BOT_TOKEN.",

@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { api, type Channel, type ChannelType } from "../lib/api.js";
+  import { api, type Channel, type ChannelType, type TelegramLink as Link } from "../lib/api.js";
   import { CHANNEL_SPECS, buildConfig, randomSecret } from "../lib/channels.js";
   import { CHANNEL_LABEL } from "../lib/format.js";
   import { isAdmin, me } from "../lib/session.svelte.js";
   import { toast, toastError } from "../lib/toast.svelte.js";
   import Modal from "./Modal.svelte";
   import OwnerSelect from "./OwnerSelect.svelte";
+  import TelegramLink from "./TelegramLink.svelte";
 
   let {
     open = $bindable(false),
@@ -19,10 +20,14 @@
   let values = $state<Record<string, string>>({});
   let replaceConfig = $state(true);
   let owner = $state("");
+  // Telegram: per Deep-Link (empfohlen) oder Chat-ID von Hand
+  let tgMode = $state<"link" | "manual">("link");
+  let link = $state<Link | null>(null);
   let busy = $state(false);
   let error = $state<string | null>(null);
 
   const editing = $derived(channel !== null);
+  const linkMode = $derived(!channel && type === "telegram" && tgMode === "link");
   const spec = $derived(CHANNEL_SPECS[type]);
   const features = $derived(me().features);
 
@@ -35,10 +40,13 @@
     replaceConfig = channel === null;
     owner = ownerId ?? "";
     error = null;
+    link = null;
+    tgMode = "link";
   });
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();
+    if (linkMode) return createLink();
     busy = true;
     error = null;
     try {
@@ -53,6 +61,28 @@
       if (!(err instanceof Error)) toastError(err);
     } finally {
       busy = false;
+    }
+  }
+  async function createLink() {
+    busy = true;
+    error = null;
+    try {
+      link = await api.telegram.createLink(label.trim() || null, isAdmin() && owner ? owner : undefined);
+    } catch (err) {
+      error = err instanceof Error ? err.message : String(err);
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function linked(channelId: string) {
+    try {
+      const c = (await api.channels.list()).find((x) => x.id === channelId);
+      toast(`Telegram verbunden: „${c?.label ?? "Telegram"}“`);
+      open = false;
+      if (c) onsaved(c);
+    } catch (err) {
+      toastError(err);
     }
   }
 </script>
@@ -75,8 +105,15 @@
 
     <label class="field">
       <span class="field-label">Bezeichnung</span>
-      <input type="text" bind:value={label} required maxlength="100" placeholder={`z. B. ${CHANNEL_LABEL[type]} privat`} />
+      <input type="text" bind:value={label} required={!linkMode} maxlength="100" placeholder={linkMode ? "optional – sonst Name des Chats" : `z. B. ${CHANNEL_LABEL[type]} privat`} />
     </label>
+
+    {#if type === "telegram" && !editing}
+      <div class="row" role="radiogroup" aria-label="Verbindungsart">
+        <label class="check"><input type="radio" name="tgmode" value="link" bind:group={tgMode} /> <span>Per Link verbinden <span class="faint">(empfohlen)</span></span></label>
+        <label class="check"><input type="radio" name="tgmode" value="manual" bind:group={tgMode} /> <span>Chat-ID von Hand</span></label>
+      </div>
+    {/if}
 
     {#if type === "email" && !features.email}
       <div class="notice">Email Routing ist auf dem Server nicht eingerichtet (MAILER/MAIL_FROM) – E-Mails können noch nicht zugestellt werden.</div>
@@ -95,7 +132,13 @@
       </label>
     {/if}
 
-    {#if replaceConfig}
+    {#if linkMode}
+      {#if link}
+        <TelegramLink {link} onlinked={linked} />
+      {:else}
+        <p class="faint small">SendSeal erzeugt einen Einmal-Link (15 Minuten gültig). Öffnest du ihn und tippst „Start“, wird der Chat automatisch als Kanal angelegt – die Chat-ID musst du nicht kennen.</p>
+      {/if}
+    {:else if replaceConfig}
       <p class="faint small">{spec.help}</p>
       {#each spec.fields as f (f.key)}
         <label class="field">
@@ -122,7 +165,11 @@
   </form>
   {#snippet footer()}
     <button type="button" class="btn" onclick={() => (open = false)}>Abbrechen</button>
-    <button type="submit" form="channel-form" class="btn primary" disabled={busy || !label.trim()}>{editing ? "Speichern" : "Anlegen"}</button>
+    {#if linkMode}
+      <button type="submit" form="channel-form" class="btn primary" disabled={busy || !features.telegram}>{link ? "Neuen Link erzeugen" : "Link erzeugen"}</button>
+    {:else}
+      <button type="submit" form="channel-form" class="btn primary" disabled={busy || !label.trim()}>{editing ? "Speichern" : "Anlegen"}</button>
+    {/if}
   {/snippet}
 </Modal>
 

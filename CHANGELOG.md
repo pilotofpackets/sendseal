@@ -2,6 +2,21 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.21.0] – 2026-12-18
+
+### Hinzugefügt
+- **Telegram per Deep-Link verbinden:** Im Dashboard *Neuer Kanal → Telegram → Per Link verbinden*. SendSeal erzeugt einen Einmal-Link (`t.me/<bot>?start=…`, 15 Minuten gültig). Wer „Start“ tippt, bekommt den Kanal automatisch mit der richtigen Chat-ID angelegt. Die Chat-ID muss niemand mehr kennen.
+  - Funktioniert auch für Gruppen (*Zu Gruppe hinzufügen*), inklusive Thema bei Gruppen mit Themen
+  - Das Dashboard erkennt die Verknüpfung selbst und verbindet den Kanal direkt mit dem Formular, wenn er dort angelegt wurde
+- `POST /telegram/webhook`: Updates des eigenen Bots, geschützt über `X-Telegram-Bot-Api-Secret-Token` (abgeleitet aus `SECRETS_KEY`, kein weiteres Secret). Er reagiert nur auf `/start <token>`, speichert und loggt keine Inhalte.
+- Webhook wird beim ersten Link automatisch beim Bot registriert
+- `/api/telegram/links` in der Admin-API
+- Migration `0002_telegram_links.sql` (Einmal-Token)
+- Optionale Variable `TELEGRAM_BOT_USERNAME`
+
+### Geändert
+- `pnpm cli telegram:chat-id` erklärt, wenn ein Webhook aktiv ist, statt „Token prüfen“ zu melden
+
 ## [0.20.0] – 2026-12-18
 
 ### Hinzugefügt

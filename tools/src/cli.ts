@@ -202,6 +202,9 @@ Kanal-Konfigurationen:
     if (!token) throw new Error("TELEGRAM_BOT_TOKEN ist nicht gesetzt");
     const res = await fetch(`https://api.telegram.org/bot${token}/getUpdates`);
     const data = (await res.json()) as { ok: boolean; result?: { message?: { chat: { id: number; title?: string; username?: string; type: string } } }[] };
+    if (res.status === 409) {
+      throw new Error("Für den Bot ist ein Webhook aktiv (Telegram per Link im Dashboard) – dann lieber dort verbinden. Abruf wieder erlauben: https://api.telegram.org/bot<TOKEN>/deleteWebhook");
+    }
     if (!data.ok) throw new Error("Telegram hat die Anfrage abgelehnt (Token prüfen)");
     const chats = new Map<number, string>();
     for (const u of data.result ?? []) {
