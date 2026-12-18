@@ -1,0 +1,101 @@
+/**
+ * Krypto-Helfer auf Basis von WebCrypto (keine Abhängigkeiten).
+ *
+ * - AES-256-GCM für Kanal-Secrets in D1 (Schlüssel als Worker-Secret SECRETS_KEY)
+ * - SHA-256 / HMAC-SHA256 (API-Keys, Webhook-Signaturen)
+ * - zufällige, nicht erratbare IDs
+ */
+import { fromBase64Url, toBase64Url, toHex, utf8 } from "./encoding.js";
+
+const CIPHER_VERSION = "v1";
+
+/** Importiert den AES-Schlüssel aus SECRETS_KEY (32 Byte, base64url). */
+export async function importSecretsKey(secret: string): Promise<CryptoKey> {
+  const raw = fromBase64Url(secret.trim());
+  if (raw.length !== 32) {
+    throw new Error("SECRETS_KEY muss 32 Byte (base64url) lang sein");
+  }
+  return crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+}
+
+/**
+ * Verschlüsselt einen Text. `context` wird als Additional Data gebunden
+ * (z. B. "channel:<id>"), damit ein Chiffretext nicht in eine andere Zeile kopiert werden kann.
+ * Format: v1.<iv>.<ciphertext> (base64url)
+ */
+export async function encryptString(key: CryptoKey, plaintext: string, context: string): Promise<string> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData: utf8.encode(context) },
+    key,
+    utf8.encode(plaintext),
+  );
+  return `${CIPHER_VERSION}.${toBase64Url(iv)}.${toBase64Url(new Uint8Array(ct))}`;
+}
+
+export async function decryptString(key: CryptoKey, payload: string, context: string): Promise<string> {
+  const [version, ivPart, ctPart] = payload.split(".");
+  if (version !== CIPHER_VERSION || !ivPart || !ctPart) {
+    throw new Error("Unbekanntes Chiffretext-Format");
+  }
+  const pt = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: fromBase64Url(ivPart), additionalData: utf8.encode(context) },
+    key,
+    fromBase64Url(ctPart),
+  );
+  return utf8.decode(new Uint8Array(pt));
+}
+
+export async function encryptJson(key: CryptoKey, value: unknown, context: string): Promise<string> {
+  return encryptString(key, JSON.stringify(value), context);
+}
+
+export async function decryptJson<T = unknown>(key: CryptoKey, payload: string, context: string): Promise<T> {
+  return JSON.parse(await decryptString(key, payload, context)) as T;
+}
+
+export async function sha256Hex(input: string | Uint8Array<ArrayBuffer>): Promise<string> {
+  const data = typeof input === "string" ? utf8.encode(input) : input;
+  return toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", data)));
+}
+
+export async function hmacSha256Hex(secret: string, message: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    utf8.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, utf8.encode(message));
+  return toHex(new Uint8Array(sig));
+}
+
+/** Vergleich in konstanter Zeit (gegen Timing-Angriffe). */
+export function timingSafeEqual(a: string, b: string): boolean {
+  const ab = utf8.encode(a);
+  const bb = utf8.encode(b);
+  let diff = ab.length ^ bb.length;
+  const len = Math.max(ab.length, bb.length);
+  for (let i = 0; i < len; i++) diff |= (ab[i] ?? 0) ^ (bb[i] ?? 0);
+  return diff === 0;
+}
+
+const ID_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZabcdefghijkmnopqrstuvwxyz"; // ohne I, L, O, U, l
+
+/** Zufällige ID ohne Modulo-Bias, z. B. für Form-IDs (Standard: 16 Zeichen ≈ 93 Bit). */
+export function randomId(length = 16, prefix = ""): string {
+  const out: string[] = [];
+  const max = Math.floor(256 / ID_ALPHABET.length) * ID_ALPHABET.length;
+  while (out.length < length) {
+    for (const b of crypto.getRandomValues(new Uint8Array(length * 2))) {
+      if (b < max && out.length < length) out.push(ID_ALPHABET[b % ID_ALPHABET.length]!);
+    }
+  }
+  return prefix + out.join("");
+}
+
+/** Erzeugt einen neuen SECRETS_KEY (32 Byte, base64url). */
+export function generateSecretsKey(): string {
+  return toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+}
