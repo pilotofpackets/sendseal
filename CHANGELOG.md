@@ -2,6 +2,17 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.3.0] – 2026-12-18
+
+### Hinzugefügt
+- D1-Schema als Migration (`prj-miscs/database/migrations/0001_init.sql`): `roles`, `users`, `forms`, `channels`, `form_routes`, `form_keys`, `api_keys`
+- Krypto-Helfer in `packages/shared` (WebCrypto, ohne Abhängigkeiten): AES-256-GCM mit Kontext-Bindung für Kanal-Secrets, SHA-256, HMAC-SHA256, Vergleich in konstanter Zeit, zufällige IDs
+- Worker-Bindings `DB` (D1) und Secret `SECRETS_KEY`; `.dev.vars.example`
+- Skripte `db:migrate:local` / `db:migrate:remote`
+
+### Geändert
+- `forms.target_email` aus der Spezifikation entfällt: Ziele liegen jetzt in `channels` und `form_routes`
+
 ## [0.2.0] – 2026-12-18
 
 ### Hinzugefügt
