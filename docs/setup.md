@@ -148,6 +148,8 @@ pnpm --silent cli help
 
 Ein Kanal kann mehreren Formularen zugeordnet werden. Ein Formular kann an mehrere Kanäle gehen. Mit `route:add … --fallback <KANAL_ID>` springt ein Ersatzkanal ein, wenn die Zustellung fehlschlägt.
 
+**Routing-Regeln** (Dashboard → Formular → Kanäle → Spalte „Wann“): Pro Kanal *immer*, *nur wenn …* oder *sonst*. Beispiel: `thema` ist „Support“ → Slack, sonst → E-Mail. Regeln prüfen Formularfelder, die Webseite (`$origin`) oder das Land (`$country`). Bei E2E nur unverschlüsselt erlaubte Felder.
+
 ### Telegram per Link verbinden
 
 Im Dashboard unter *Neuer Kanal → Telegram → Per Link verbinden* erzeugt SendSeal einen Einmal-Link (15 Minuten gültig), z. B. `https://t.me/DeinBot?start=…`. Öffnen, „Start“ tippen, fertig: Der Bot legt den Kanal mit der richtigen Chat-ID an und bestätigt im Chat. Mit *Zu Gruppe hinzufügen* geht das auch für Gruppen, inklusive Thema bei Gruppen mit Themen.

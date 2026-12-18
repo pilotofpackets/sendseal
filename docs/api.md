@@ -41,15 +41,30 @@ Grundlage für das Dashboard. Sie liegt unter `/api/*` auf derselben Domain wie 
 | `PATCH` | `/api/forms/:id` | beliebige von `name`, `isActive`, `redirectUrl`, `allowedOrigins[]`, `turnstileRequired`, `e2eMode` (`off`/`pgp`), `e2ePlainFields[]` |
 | `DELETE` | `/api/forms/:id` | |
 
-`warnings` zeigt, was für eine zuverlässige Zustellung fehlt: `no_routes`, `turnstile_secret_missing`, `mailer_missing`, `telegram_token_missing`, `all_origins_allowed`.
+`warnings` zeigt, was für eine zuverlässige Zustellung fehlt: `no_routes`, `turnstile_secret_missing`, `mailer_missing`, `telegram_token_missing`, `all_origins_allowed`, `routes_may_miss` (alle Routen haben eine Bedingung), `condition_field_encrypted` (Bedingung prüft ein bei E2E verschlüsseltes Feld).
 
 ### Routen (Formular → Kanal)
 
 | Methode | Pfad | Body |
 |---|---|---|
-| `POST` | `/api/forms/:id/routes` | `channelId`, optional `fallbackChannelId` |
-| `PATCH` | `/api/forms/:id/routes/:routeId` | `fallbackChannelId` (oder `null`), `position` |
+| `POST` | `/api/forms/:id/routes` | `channelId`, optional `fallbackChannelId`, `condition` |
+| `PATCH` | `/api/forms/:id/routes/:routeId` | `fallbackChannelId` (oder `null`), `position`, `condition` (oder `null` = immer) |
 | `DELETE` | `/api/forms/:id/routes/:routeId` | |
+
+**Bedingungen (Routing-Regeln):** Eine Route ohne `condition` bekommt jede Einsendung.
+
+```json
+{ "match": "all", "rules": [
+    { "field": "thema", "op": "equals", "value": "Support" },
+    { "field": "$country", "op": "not_equals", "value": "DE" } ] }
+```
+
+- `match`: `all` (alle Regeln) oder `any` (mindestens eine), höchstens 10 Regeln
+- `op`: `equals`, `not_equals`, `contains`, `not_contains`, `starts_with`, `ends_with`, `empty`, `not_empty`. Vergleiche ohne Groß-/Kleinschreibung, keine regulären Ausdrücke.
+- `field`: Feldname aus dem Formular, dazu `$origin` (Webseite) und `$country` (Land, ISO-Code)
+- `{ "otherwise": true }`: nur, wenn keine Route mit Regel zugetroffen hat („sonst“)
+- Bei E2E sehen Regeln nur die unverschlüsselt erlaubten Felder.
+- Die Antwort enthält `condition` und eine lesbare Form `conditionText`. Ungültige Regeln: `400 invalid_condition` mit Meldung.
 
 Kanal und Ersatzkanal müssen dem Besitzer des Formulars gehören.
 
