@@ -8,12 +8,14 @@
   import FormDetail from "./views/FormDetail.svelte";
   import Channels from "./views/Channels.svelte";
   import Users from "./views/Users.svelte";
+  import ApiKeys from "./views/ApiKeys.svelte";
 
   loadSession();
 
   const nav = $derived([
     { path: "/forms", label: "Formulare" },
     { path: "/channels", label: "Kanäle" },
+    { path: "/keys", label: "API-Schlüssel" },
     ...(isAdmin() ? [{ path: "/users", label: "Benutzer" }] : []),
   ]);
 
@@ -48,6 +50,8 @@
         {/key}
       {:else if section === "channels"}
         <Channels />
+      {:else if section === "keys"}
+        <ApiKeys />
       {:else if section === "users" && isAdmin()}
         <Users />
       {:else}

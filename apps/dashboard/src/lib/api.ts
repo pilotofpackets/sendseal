@@ -87,6 +87,19 @@ export interface Channel {
   createdAt: string;
 }
 
+export type KeyScope = "read" | "write";
+
+export interface ApiKey {
+  id: string;
+  name: string;
+  prefix: string;
+  scope: KeyScope;
+  expiresAt: string | null;
+  lastUsedAt: string | null;
+  createdAt: string;
+  expired: boolean;
+}
+
 export interface User {
   id: string;
   email: string;
@@ -212,6 +225,13 @@ export const api = {
       post<TelegramLink>("/telegram/links", { label, ...(userId ? { userId } : {}) }),
     linkStatus: (token: string) =>
       get<{ status: "pending" | "linked" | "expired"; channelId: string | null }>(`/telegram/links/${token}`),
+  },
+
+  keys: {
+    list: () => get<{ keys: ApiKey[] }>("/keys").then((r) => r.keys),
+    create: (input: { name: string; scope: KeyScope; expiresInDays: number | null }) =>
+      post<{ key: string; apiKey: ApiKey }>("/keys", input),
+    remove: (id: string) => del(`/keys/${id}`),
   },
 
   users: {
