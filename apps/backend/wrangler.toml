@@ -6,9 +6,10 @@ compatibility_date = "2025-12-01"
 workers_dev = true
 send_metrics = false
 
-# embed.js und weitere statische Dateien (werden vor dem Worker ausgeliefert)
+# Static Assets: embed.js und Dashboard unter /admin/ (werden vor dem Worker ausgeliefert).
+# Zusammengestellt von scripts/build-assets.mjs (pnpm run assets), nicht eingecheckt.
 [assets]
-directory = "../../packages/embed/dist"
+directory = ".assets"
 
 [vars]
 ENVIRONMENT = "production"

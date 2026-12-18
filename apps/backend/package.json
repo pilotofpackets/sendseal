@@ -1,15 +1,16 @@
 {
   "name": "@sendseal/backend",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "pnpm --filter @sendseal/embed build && wrangler dev",
-    "deploy": "pnpm --filter @sendseal/embed build && wrangler deploy",
-    "deploy:dry": "pnpm --filter @sendseal/embed build && wrangler deploy --dry-run --outdir dist",
+    "dev": "pnpm run assets && wrangler dev",
+    "deploy": "pnpm run assets && wrangler deploy",
+    "deploy:dry": "pnpm run assets && wrangler deploy --dry-run --outdir dist",
     "typecheck": "tsc -p tsconfig.json",
     "db:migrate:local": "wrangler d1 migrations apply sendseal --local",
-    "db:migrate:remote": "wrangler d1 migrations apply sendseal --remote"
+    "db:migrate:remote": "wrangler d1 migrations apply sendseal --remote",
+    "assets": "pnpm --filter @sendseal/embed build && pnpm --filter @sendseal/dashboard build && node scripts/build-assets.mjs"
   },
   "dependencies": {
     "@sendseal/channels": "workspace:*",
