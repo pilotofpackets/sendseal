@@ -2,6 +2,17 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.7.0] – 2026-12-18
+
+### Hinzugefügt
+- Paket `@sendseal/channels`: Adapter-Schnittstelle, Registry, HTTP-Helfer, Mini-Validierung (ohne Zod, um Abhängigkeiten zu sparen)
+- Kanal-unabhängige Darstellung: Feldnamen lesbar machen, Titel, Fußzeile, Klartext-Version, E2E-Hinweis
+- Dispatcher: Fan-out an alle bestätigten Kanäle, jeder Kanal höchstens einmal, ein Wiederholungsversuch bei vorübergehenden Fehlern, danach Ersatzkanal
+- Kanal-Konfiguration wird erst beim Zustellen entschlüsselt
+- Zustellung läuft im Hintergrund (`waitUntil`), der Besucher bekommt sofort eine Antwort
+- Protokoll pro Einsendung nur mit Metadaten (Kanal, Erfolg, Fehlercode)
+- Variable `PUBLIC_BASE_URL`
+
 ## [0.6.0] – 2026-12-18
 
 ### Hinzugefügt

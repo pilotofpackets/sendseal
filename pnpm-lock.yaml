@@ -26,6 +26,9 @@ importers:
 
   apps/backend:
     dependencies:
+      '@sendseal/channels':
+        specifier: workspace:*
+        version: link:../../packages/channels
       '@sendseal/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -39,6 +42,12 @@ importers:
       wrangler:
         specifier: ^4.176.0
         version: 4.176.0
+
+  packages/channels:
+    dependencies:
+      '@sendseal/shared':
+        specifier: workspace:*
+        version: link:../shared
 
   packages/shared: {}
 

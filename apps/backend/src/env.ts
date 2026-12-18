@@ -5,6 +5,8 @@
 export interface Env {
   /** "production" | "development" */
   ENVIRONMENT: string;
+  /** öffentliche Basis-URL dieser Installation, z. B. https://f.sendseal.de */
+  PUBLIC_BASE_URL?: string;
   /** D1: Users, Forms, Kanäle, Schlüssel – nie Formular-Inhalte */
   DB: D1Database;
   /** KV: Cache für Form-Konfigurationen (form:v1:<id>) */

@@ -9,6 +9,7 @@ send_metrics = false
 [vars]
 ENVIRONMENT = "production"
 FORM_CACHE_TTL = "3600"
+# PUBLIC_BASE_URL = "https://f.sendseal.de"
 
 # D1-Datenbank. Anlegen mit:  pnpm wrangler d1 create sendseal
 # und die ausgegebene database_id hier eintragen.

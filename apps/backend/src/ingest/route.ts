@@ -9,6 +9,7 @@ import { Hono } from "hono";
 import { randomId, type FormConfig, type Submission } from "@sendseal/shared";
 import type { AppEnv } from "../env.js";
 import { loadFormConfig } from "../config/forms.js";
+import { dispatch } from "../dispatch/dispatch.js";
 import { IngestError } from "./errors.js";
 import { extractControl, userFields } from "./fields.js";
 import { parseFields } from "./parse.js";
@@ -92,7 +93,8 @@ ingest.post("/f/:formId", async (c) => {
       },
     };
 
-    // [v0.7] Zustellung an die Kanäle (ctx.waitUntil)
+    // Zustellung im Hintergrund: der Besucher bekommt sofort eine Antwort
+    c.executionCtx.waitUntil(dispatch(c.env, form, submission));
 
     return successResponse({
       json,
