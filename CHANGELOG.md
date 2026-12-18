@@ -2,6 +2,20 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.23.0] – 2026-12-18
+
+### Hinzugefügt
+- **E2E-Web-Modus, Teil 1:** neues Paket `@sendseal/hpke` mit HPKE nach RFC 9180 (DHKEM X25519, HKDF-SHA256, AES-256-GCM) auf Basis von `@hpke/core`. Der Chiffretext ist an Formular und Schlüssel gebunden (`info = sendseal/v1/<form>/<kid>`).
+- **Schlüssel im Browser erzeugen:** Im Dashboard unter „Schlüssel hinzufügen → Im Browser erzeugen“. Der private Schlüssel wird mit einem Passwort (PBKDF2-SHA256, 600 000 Runden, AES-256-GCM) verschlüsselt und als Datei heruntergeladen. Hochgeladen wird erst, wenn das bestätigt ist, und nur der öffentliche Teil. Optional bleibt das verschlüsselte Backup in diesem Browser gespeichert.
+- **Entschlüsselungsseite `/open/`** (eigene kleine App `apps/open`): öffnet Links „Nachricht öffnen“ lokal mit Schlüsseldatei und Passwort. Sie liegt nicht hinter Cloudflare Access, damit der `#`-Teil beim Login nicht verloren geht. Die CSP verbietet jede Verbindung (`connect-src 'none'`), der Klartext kann die Seite also nicht verlassen.
+- Admin-API: `POST /api/forms/:id/keys` nimmt mit `alg: "hpke-x25519-aes256gcm"` Web-Schlüssel an (32 Byte X25519, base64url). Den Fingerprint (SHA-256) berechnet der Server selbst.
+- `GET /api/me` meldet `features.hpke`. Der Web-Modus lässt sich erst einschalten, wenn der Server ihn annimmt (v0.24.0).
+- Dashboard: E2E-Karte mit Schlüsselart (PGP/Web), Hinweis „auf diesem Gerät“ und getrennten Schaltern für beide Modi
+- `pnpm test`, ist jetzt Teil von `pnpm check` (Tests mit dem RFC-9180-Testvektor, Roundtrip, Manipulation, Backup)
+
+### Geändert
+- „Letzter aktiver Schlüssel“-Schutz gilt für den jeweils eingeschalteten Modus
+
 ## [0.22.0] – 2026-12-18
 
 ### Hinzugefügt

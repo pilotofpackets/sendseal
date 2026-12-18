@@ -51,10 +51,12 @@ Details zu Steuerfeldern wie `_subject` und `_next`: [Konzept, Abschnitt 3](docs
 apps/
   backend/      Cloudflare Worker (Hono): Formular-Endpunkt, Kanäle, Admin-API
   dashboard/    Dashboard (Svelte + Vite) unter /admin/
+  open/         Entschlüsselungsseite für den E2E-Web-Modus unter /open/ (ohne Login, ohne Netz)
 packages/
   shared/       gemeinsame Typen, Version, Krypto-Helfer
   channels/     ein Adapter pro Kanal (E-Mail, Telegram, Slack, ...)
   embed/        embed.js für Webseiten (inkl. E2E-Verschlüsselung)
+  hpke/         E2E-Web-Modus: HPKE (RFC 9180), Schlüssel-Backup, Link-Format
 prj-miscs/      Datenbank-Schema, lokaler Test-Mailserver (Mailpit)
 tools/          CLI zum Einrichten (Formulare, Kanäle, PGP-Schlüssel), release-tags.sh
 docs/           Konzept und Umsetzungsplan

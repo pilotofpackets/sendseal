@@ -1,10 +1,20 @@
 {
-  "latest": "0.22.0",
+  "latest": "0.23.0",
   "versions": {
     "0.22.0": {
       "embed.js": {
         "path": "/v/0.22.0/embed.js",
         "integrity": "sha384-6DzLU0AJJq61BhIO0swoJiayrVVwwFOBuYfpZOZ2gxuyG4y95p8YXUdQUM7WugwV"
+      },
+      "pgp": {
+        "path": "/v/pgp-1dfc8632bcb3.js",
+        "integrity": "sha384-nfgNBZmiUjLge7znCNi2FTefb0K0KL7uPzBQePvdXWIBCXnumfjlYJv08rfJZ5hP"
+      }
+    },
+    "0.23.0": {
+      "embed.js": {
+        "path": "/v/0.23.0/embed.js",
+        "integrity": "sha384-uq96WaBrRl6gg18koiAWxeI9RKvUVVnCvZL8fgwmR7yFdO9W4fBzeViuR/v8FXmV"
       },
       "pgp": {
         "path": "/v/pgp-1dfc8632bcb3.js",
