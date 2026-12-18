@@ -5,3 +5,4 @@ export * from "./validate.js";
 export * from "./registry.js";
 export * from "./adapters/index.js";
 export * from "./mime.js";
+export * from "./compose.js";
