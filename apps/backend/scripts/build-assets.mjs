@@ -7,7 +7,7 @@
  * Static Assets werden vor dem Worker ausgeliefert. Das Dashboard enthält keine Daten;
  * alles Schützenswerte kommt über /api, das der Worker selbst prüft.
  */
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -24,8 +24,9 @@ for (const [name, dir] of [["embed", embed], ["dashboard", dashboard]]) {
   }
 }
 
-rmSync(out, { recursive: true, force: true });
+// Nur den Inhalt leeren, nicht das Verzeichnis selbst – sonst verliert `wrangler dev` den Datei-Watcher
 mkdirSync(out, { recursive: true });
+for (const entry of readdirSync(out)) rmSync(join(out, entry), { recursive: true, force: true });
 cpSync(embed, out, { recursive: true });
 cpSync(dashboard, join(out, "admin"), { recursive: true });
 
