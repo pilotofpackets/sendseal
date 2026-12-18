@@ -49,6 +49,16 @@ importers:
         specifier: workspace:*
         version: link:../shared
 
+  packages/embed:
+    dependencies:
+      '@sendseal/shared':
+        specifier: workspace:*
+        version: link:../shared
+    devDependencies:
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+
   packages/shared: {}
 
 packages:
