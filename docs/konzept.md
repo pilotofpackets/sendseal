@@ -218,7 +218,7 @@ Wie das funktioniert:
 
 **Folgen:**
 - **Kein Autoresponder** an Besucher, denn dafür müsste man an beliebige Adressen senden. Wenn Cloudflare das später nativ anbietet (das „Email Service"-Angebot dafür war zuletzt noch in der Beta), kann man es nachrüsten, weiterhin ohne eigenen Server.
-- Der E-Mail-Adapter bekommt trotzdem eine kleine **Transport-Schnittstelle**. Standard ist `cloudflare`. Weitere Transports sind nur ein **optionaler Notausgang** und nicht geplant:
+- Der E-Mail-Adapter bekommt eine kleine **Transport-Schnittstelle**. **Standard und bevorzugt ist `cloudflare`.** Ein **eigener Mailserver ist mit eingeplant**, aber **nicht bevorzugt**: Er wird nur genutzt, wenn eine Installation das ausdrücklich so konfiguriert.
 
 ```ts
 interface MailTransport {
@@ -228,9 +228,17 @@ interface MailTransport {
 
 | Transport | Status | Technik |
 |---|---|---|
-| `cloudflare` | **Standard, einziger geplanter** | `send_email`-Binding |
-| `smtp` | optional, nur falls jemand unbedingt einen eigenen Mailserver nutzen will | Port **587/465** mit Login über `cloudflare:sockets`. Ausgehender **Port 25 ist aus Workers gesperrt**. |
-| `http` | optional | HTTP-API eines Mailservers oder Providers |
+| `cloudflare` | **Standard, bevorzugt** | `send_email`-Binding |
+| `smtp` | **eingeplant (v0.4), nicht bevorzugt**: für einen eigenen Mailserver | Port **587 (STARTTLS) oder 465** mit Login über `cloudflare:sockets`. Ausgehender **Port 25 ist aus Workers gesperrt**. |
+| `http` | später optional | HTTP-API eines Mailservers (z. B. Postal, Stalwart) oder Providers |
+
+**Wann ein eigener Mailserver sinnvoll sein kann:** wenn Email Routing beim Kunden nicht möglich ist, wenn Mails auch an andere Adressen gehen sollen (z. B. ein Autoresponder) oder wenn der Kunde ohnehin einen eigenen Mailserver betreibt.
+
+**Was man dabei beachten muss:**
+- Der Mailserver ist ein **zusätzlicher Server** (VPS) und damit eine Abhängigkeit, die wir eigentlich vermeiden wollen. Deshalb ist er nicht bevorzugt.
+- **Zustellbarkeit:** Nötig sind eine saubere IP, Reverse-DNS (PTR), SPF, DKIM und DMARC. Viele VPS-Anbieter sperren Port 25.
+- Zugangsdaten (SMTP-Login) werden wie alle Kanal-Secrets verschlüsselt gespeichert.
+- **Fallback:** Ist `smtp` konfiguriert, kann `cloudflare` als Ersatz dienen (und umgekehrt).
 
 ---
 
@@ -550,6 +558,7 @@ Kunde B: Cloudflare-Konto B → Worker + KV + D1 + Email Routing → Mail an Kun
 - [ ] Routing-Regeln und Vorlagen pro Kanal
 - [ ] Datei-Uploads über R2 (signierte Links, Auto-Löschung nach X Tagen), bei E2E im Browser verschlüsselt
 - [ ] Kontakt-Widget (schwebender Button)
+- [ ] SMTP-Transport für einen eigenen Mailserver (optional, nicht Standard)
 - [ ] REST-API mit API-Keys
 
 ### `v1.x` – Auslieferung an Kunden (Phase 2)
@@ -575,7 +584,7 @@ Kunde B: Cloudflare-Konto B → Worker + KV + D1 + Email Routing → Mail an Kun
 ### Entschieden
 - ✅ **E2E-Verschlüsselung** ist fester Bestandteil (PGP in v0.2, Web-Modus in v0.3).
 - ✅ **Erst nur für mich, später für Kunden**: jeder Kunde mit **eigener Installation im eigenen Cloudflare-Konto**, kein zentraler SaaS, kein extra Server (siehe Abschnitt 10).
-- ✅ **E-Mail nur an den Betreiber selbst**, über Cloudflare Email Routing. Eigener Mailserver nur als optionaler Notausgang (siehe 4.3).
+- ✅ **E-Mail nur an den Betreiber selbst**, über Cloudflare Email Routing. Eigener Mailserver per SMTP ist **mit eingeplant (v0.4), aber nicht bevorzugt** (siehe 4.3).
 - ✅ **Cloudflare + No-Storage** aus der vorhandenen Spezifikation bleiben, das Konzept passt insgesamt.
 
 ### Offen
