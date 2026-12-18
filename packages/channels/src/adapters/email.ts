@@ -50,7 +50,8 @@ export const emailAdapter: ChannelAdapter<EmailConfig> = {
 };
 
 function renderHtml(sub: Submission): string {
-  const rows = renderFields(sub)
+  const body = sub.presentation?.body;
+  const rows = (body !== undefined ? [] : renderFields(sub))
     .map(
       (f) =>
         `<tr><th style="text-align:left;vertical-align:top;padding:6px 12px 6px 0;white-space:nowrap">${escapeHtml(f.label)}</th>` +
@@ -65,7 +66,7 @@ function renderHtml(sub: Submission): string {
     : "";
   return `<!DOCTYPE html><html lang="de"><body style="font-family:system-ui,sans-serif;line-height:1.5;color:#222">
 <h2 style="margin:0 0 12px">${escapeHtml(title(sub))}</h2>${notice}${button}
-<table style="border-collapse:collapse">${rows}</table>
+${body !== undefined ? `<div style="white-space:pre-wrap">${escapeHtml(body)}</div>` : `<table style="border-collapse:collapse">${rows}</table>`}
 <p style="margin-top:24px;color:#777;font-size:12px">${escapeHtml(footer(sub))}</p>
 </body></html>`;
 }
