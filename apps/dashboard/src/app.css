@@ -314,6 +314,10 @@ label.check input {
   background: var(--seal-soft);
   color: var(--seal);
 }
+.notice.ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
 
 /* ---------- Tabellen ---------- */
 table.list {
