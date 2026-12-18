@@ -2,6 +2,16 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.15.0] – 2026-12-18
+
+### Hinzugefügt
+- **CLI** (`pnpm --silent cli …`): Benutzer, Formulare, Kanäle (Konfiguration wird geprüft und verschlüsselt), Routen inkl. Ersatzkanal, PGP-Schlüssel (`keygen`, `key:add` mit Schutz vor versehentlich hochgeladenen privaten Schlüsseln), Telegram-Chat-ID ermitteln, Übersicht, HTML-Snippet; lokal oder `--remote`; leert den Form-Cache nach Änderungen
+- **Setup-Anleitung** `docs/setup.md`: D1/KV, Secrets, Email Routing (inkl. MX-Hinweis), Turnstile, Deploy und eigene Domain, alle Kanäle, Webhook-Signatur prüfen, PGP mit Thunderbird oder CLI, Einbindung, lokale Entwicklung
+- **Statistik** über Workers Analytics Engine (`ANALYTICS`, optional): eingegangen, Spam, abgelehnt, zugestellt, fehlgeschlagen – ohne Inhalte, ohne D1-Schreibzugriffe
+
+### Meilenstein 1 abgeschlossen
+- Alle MVP-Funktionen umgesetzt und lokal getestet; erstes Deployment auf Cloudflare steht noch aus
+
 ## [0.14.0] – 2026-12-18
 
 ### Hinzugefügt

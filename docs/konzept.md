@@ -596,7 +596,7 @@ Die Aufteilung in einzelne Versionen steht im [Umsetzungsplan](plan.md).
 - ✅ **Erst nur für mich, später für Kunden**: jeder Kunde mit **eigener Installation im eigenen Cloudflare-Konto**, kein zentraler SaaS, kein extra Server (siehe Abschnitt 10).
 - ✅ **E-Mail nur an den Betreiber selbst**, über Cloudflare Email Routing. Eigener Mailserver per SMTP ist **mit eingeplant (Meilenstein 3), aber nicht bevorzugt** (siehe 4.3).
 - ✅ **Cloudflare + No-Storage** aus der vorhandenen Spezifikation bleiben, das Konzept passt insgesamt.
-- ✅ **PGP:** Es gibt noch keinen Schlüssel. Er wird mit Thunderbird oder dem SendSeal-CLI erzeugt (Anleitung kommt mit `v0.15.0`).
+- ✅ **PGP:** Es gibt noch keinen Schlüssel. Er wird mit Thunderbird oder dem SendSeal-CLI erzeugt (Anleitung: [setup.md, Abschnitt 7](setup.md#7-ende-zu-ende-verschlüsselung-pgp)).
 - ✅ **Kein Posteingang** im Dashboard. Es bleibt konsequent bei „keine Speicherung".
 - ✅ **Dashboard mit Svelte** (+ Vite): kleinere Bundles, weniger Code und Abhängigkeiten als React.
 
