@@ -1,0 +1,21 @@
+{
+  "name": "@sendseal/dashboard",
+  "version": "0.18.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
+  },
+  "dependencies": {
+    "@sendseal/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@tsconfig/svelte": "^5.0.9",
+    "svelte": "^5.61.1",
+    "svelte-check": "^4.8.1",
+    "vite": "^8.4.4"
+  }
+}

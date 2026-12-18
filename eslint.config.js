@@ -5,7 +5,7 @@ import globals from "globals";
 
 export default tseslint.config(
   {
-    ignores: ["**/node_modules/**", "**/dist/**", "**/.wrangler/**"],
+    ignores: ["**/node_modules/**", "**/dist/**", "**/.wrangler/**", "**/.assets/**"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

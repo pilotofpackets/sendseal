@@ -1,0 +1,38 @@
+import type { ChannelType, FormWarning } from "./api.js";
+
+export const CHANNEL_LABEL: Record<ChannelType, string> = {
+  email: "E-Mail",
+  telegram: "Telegram",
+  slack: "Slack",
+  teams: "Microsoft Teams",
+  discord: "Discord",
+  webhook: "Webhook",
+};
+
+export const WARNING_TEXT: Record<FormWarning, string> = {
+  no_routes: "Noch kein Kanal verbunden – Einsendungen werden angenommen, aber nirgends zugestellt.",
+  turnstile_secret_missing: "Turnstile ist verlangt, aber TURNSTILE_SECRET ist nicht gesetzt – Einsendungen schlagen fehl.",
+  mailer_missing: "E-Mail-Kanal verbunden, aber Email Routing (MAILER/MAIL_FROM) ist nicht eingerichtet.",
+  telegram_token_missing: "Telegram-Kanal verbunden, aber TELEGRAM_BOT_TOKEN ist nicht gesetzt.",
+  all_origins_allowed: "Keine Origins eingetragen – jede Webseite darf an dieses Formular senden.",
+};
+
+const dateFmt = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short" });
+
+export function formatDate(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : dateFmt.format(d);
+}
+
+/** Fingerprint in Vierergruppen: AF31 81CE … */
+export function groupFingerprint(fp: string): string {
+  return fp.replace(/(.{4})/g, "$1 ").trim();
+}
+
+/** Zeilen oder Kommas → Liste */
+export function splitList(text: string): string[] {
+  return text
+    .split(/[\n,]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}

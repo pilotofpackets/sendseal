@@ -1,0 +1,36 @@
+/** HTML-Schnipsel zum Einbinden eines Formulars (wie `pnpm cli snippet`). */
+import type { FormDetail } from "./api.js";
+import { groupFingerprint } from "./format.js";
+
+export function embedSnippet(form: FormDetail, base: string): string {
+  const b = base.replace(/\/+$/, "");
+  const key = form.keys.find((k) => k.active);
+  const turnstile = form.turnstileRequired || form.e2eMode !== "off";
+  const attrs = [`data-sendseal="${form.id}"`];
+  if (form.e2eMode !== "off" && key) attrs.push(`data-fingerprint="${groupFingerprint(key.fingerprint)}"`);
+  return [
+    ...(turnstile ? [`<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>`] : []),
+    `<script src="${b}/embed.js" defer></script>`,
+    ``,
+    `<form ${attrs.join(" ")}>`,
+    `  <input type="text" name="name" placeholder="Name" required>`,
+    `  <input type="email" name="email" placeholder="E-Mail" required>`,
+    `  <textarea name="message" placeholder="Nachricht" required></textarea>`,
+    ...(turnstile ? [`  <div class="cf-turnstile" data-sitekey="DEIN_TURNSTILE_SITE_KEY"></div>`] : []),
+    `  <button type="submit">Senden</button>`,
+    `</form>`,
+  ].join("\n");
+}
+
+export function plainSnippet(form: FormDetail, base: string): string {
+  const b = base.replace(/\/+$/, "");
+  return [
+    `<form action="${b}/f/${form.id}" method="POST">`,
+    `  <input type="text" name="name" required>`,
+    `  <input type="email" name="email" required>`,
+    `  <textarea name="message" required></textarea>`,
+    `  <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">`,
+    `  <button type="submit">Senden</button>`,
+    `</form>`,
+  ].join("\n");
+}
