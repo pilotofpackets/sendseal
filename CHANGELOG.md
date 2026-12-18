@@ -2,6 +2,20 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.16.0] – 2026-12-18
+
+### Hinzugefügt
+- **Zustellung über Cloudflare Queues** (`DELIVERY_QUEUE`, optional): ein Job pro Kanal, damit Wiederholungen nur den fehlgeschlagenen Kanal betreffen
+- Backoff 10 s → 30 s → 2 min → 10 min → 30 min, danach Ersatzkanal, danach Dead-Letter-Queue (vorübergehende Fehler) bzw. Aufgabe (Konfigurationsfehler)
+- Einsendung liegt nur AES-GCM-verschlüsselt in der Queue und wird nach Zustellung verworfen
+- Dead-Letter-Queue wird nur protokolliert und gezählt, Inhalte werden nicht gespeichert
+- Wurde eine Route inzwischen entfernt, wird der Job übersprungen
+- Ohne Queue (oder wenn das Einreihen fehlschlägt) wird wie bisher direkt per `waitUntil` zugestellt
+
+### Geändert
+- Worker exportiert jetzt `fetch` und `queue`
+- Umsetzungsplan: Meilenstein 2 in Versionen aufgeteilt
+
 ## [0.15.0] – 2026-12-18
 
 ### Hinzugefügt

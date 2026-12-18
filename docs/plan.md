@@ -37,11 +37,17 @@ Umgesetzt und lokal getestet (`wrangler dev`, Headless-Chromium). **Offen:** ers
 
 ## Meilenstein 2 – Zuverlässig & bedienbar
 
-- Queues mit Retries und Dead-Letter-Queue
-- Admin-Dashboard (**Svelte** + Vite) hinter Cloudflare Access, mit Versionsnummer im Footer
-- Telegram per Deep-Link verknüpfen
-- `embed.js` mit SRI-Hashes und versionierten Builds
-- **E2E Stufe 2:** Web-Modus (HPKE) mit Entschlüsselungsseite
+| Version | Inhalt | Status |
+|---|---|---|
+| `v0.16.0` | Zustellung über **Queues**: ein Job pro Kanal, Backoff, Ersatzkanal, Dead-Letter-Queue | ✅ |
+| `v0.17.0` | **Admin-API** `/api/*` hinter Cloudflare Access, Rollen Admin/User | ⏳ |
+| `v0.18.0` | **Dashboard** (Svelte + Vite): Grundgerüst, Formulare, Version im Footer | ⏳ |
+| `v0.19.0` | Dashboard: Kanäle, Routen, Test-Senden | ⏳ |
+| `v0.20.0` | Dashboard: PGP-Schlüssel und E2E-Einstellungen | ⏳ |
+| `v0.21.0` | **Telegram** per Deep-Link verknüpfen | ⏳ |
+| `v0.22.0` | `embed.js` versioniert mit **SRI**-Hashes | ⏳ |
+| `v0.23.0` | **E2E Stufe 2:** HPKE-Verschlüsselung (Browser + Server) | ⏳ |
+| `v0.24.0` | Entschlüsselungsseite im Dashboard, Links in Chat-Kanälen | ⏳ |
 
 ## Meilenstein 3 – Komfort
 
