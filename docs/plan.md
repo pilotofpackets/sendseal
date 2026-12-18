@@ -24,7 +24,7 @@
 | `v0.5.0` | Ingest-Endpunkt `POST /f/:formId`: Formdaten/JSON einlesen, Limits, Steuerfelder, Redirect- bzw. JSON-Antwort, CORS | ✅ |
 | `v0.6.0` | Schutz: Origin-Allowlist, Honeypot, Rate Limit, Turnstile | ✅ |
 | `v0.7.0` | Kanal-Framework: Adapter-Schnittstelle, Darstellung und Escaping, Dispatcher (Fan-out, Fallback, `waitUntil`) | ✅ |
-| `v0.8.0` | Kanal **E-Mail** (Cloudflare Email Routing `send_email`) | ⏳ |
+| `v0.8.0` | Kanal **E-Mail** (Cloudflare Email Routing `send_email`) | ✅ |
 | `v0.9.0` | Kanal **Telegram** | ⏳ |
 | `v0.10.0` | Kanäle **Slack** und **Discord** | ⏳ |
 | `v0.11.0` | Kanal **Microsoft Teams** (Workflows-Webhook, Adaptive Card) | ⏳ |

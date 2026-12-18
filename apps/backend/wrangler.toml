@@ -10,6 +10,7 @@ send_metrics = false
 ENVIRONMENT = "production"
 FORM_CACHE_TTL = "3600"
 # PUBLIC_BASE_URL = "https://f.sendseal.de"
+MAIL_FROM = "formular@sendseal.de"
 
 # D1-Datenbank. Anlegen mit:  pnpm wrangler d1 create sendseal
 # und die ausgegebene database_id hier eintragen.
@@ -23,6 +24,11 @@ migrations_dir = "../../prj-miscs/database/migrations"
 [[kv_namespaces]]
 binding = "FORMS_CACHE"
 id = "00000000000000000000000000000000"
+
+# E-Mail über Cloudflare Email Routing. Voraussetzung: Email Routing ist auf der Domain
+# von MAIL_FROM aktiv und die Ziel-Adresse ist dort als „Destination Address" bestätigt.
+[[send_email]]
+name = "MAILER"
 
 # Rate Limits (Workers Rate Limiting). namespace_id ist eine frei wählbare Zahl pro Konto.
 # period: 10 oder 60 Sekunden.

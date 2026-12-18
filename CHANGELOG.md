@@ -2,6 +2,14 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.8.0] – 2026-12-18
+
+### Hinzugefügt
+- **Kanal E-Mail** über Cloudflare Email Routing (`send_email`-Binding `MAILER`, Absender `MAIL_FROM`)
+- Eigener MIME-Builder ohne Abhängigkeiten: UTF-8, RFC-2047-Header, base64-Bodies, Text- und HTML-Version
+- Reply-To auf die Adresse des Absenders; alle Header gegen Injection bereinigt; HTML vollständig escaped
+- Fehler „Empfänger nicht bestätigt" wird als Konfigurationsfehler erkannt (kein sinnloser Retry)
+
 ## [0.7.0] – 2026-12-18
 
 ### Hinzugefügt
