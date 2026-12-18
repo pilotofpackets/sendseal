@@ -73,7 +73,7 @@ Eine Anleitung für die Einrichtung auf Cloudflare (D1, KV, Email Routing, Turns
 
 - [Konzept](docs/konzept.md): Architektur, Kanäle, Sicherheit, E2E, Betriebsmodell
 - [Umsetzungsplan](docs/plan.md): Versionen und Meilensteine
-- [Technische Spezifikation](projektbeschreibung_jb.md): Rahmenbedingungen (Cloudflare, No-Storage, RBAC, Versionierung)
+- [Anforderungen / technische Spezifikation](docs/anforderungen.md): Rahmenbedingungen (Cloudflare, No-Storage, RBAC, Versionierung)
 - [Changelog](CHANGELOG.md)
 
 ## Versionierung
