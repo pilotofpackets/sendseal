@@ -2,6 +2,21 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.28.0] – 2026-12-18
+
+### Hinzugefügt
+- **REST-API unter `/v1`** für Skripte und Automationen (n8n, CI, eigene Tools): Formulare inkl. Routen und Schlüssel, Kanäle inkl. Testnachricht, `GET /v1/me`. Gleiche Felder und Rechte wie die Admin-API, aber ohne Cloudflare Access.
+- **API-Schlüssel** (`ssk_…`, 192 Bit): Recht *Lesen* (nur `GET`) oder *Schreiben*, Ablauf nach 7 Tagen bis unbegrenzt, „zuletzt benutzt“. Gespeichert wird nur der SHA-256-Hash, der Schlüssel wird genau einmal angezeigt.
+- Dashboard: neue Seite **API-Schlüssel** (erstellen, kopieren, widerrufen); Admin-API `/api/keys`
+- Rate-Limit-Binding `RL_API`: 120 Anfragen pro Minute und Schlüssel
+
+### Sicherheit
+- Ein Schlüssel handelt mit den Rechten seines Benutzers (Benutzer sehen nur eigene Objekte), kann keine Benutzer, Telegram-Links oder weitere Schlüssel verwalten und wird beim Löschen des Benutzers mit entfernt.
+- Keine CORS-Header unter `/v1`: die REST-API ist für Server gedacht, nicht für Browser.
+
+### Update-Hinweis
+- Migration `0003_api_keys.sql` anwenden (`pnpm --filter @sendseal/backend db:migrate:remote`).
+
 ## [0.27.0] – 2026-12-18
 
 ### Hinzugefügt
