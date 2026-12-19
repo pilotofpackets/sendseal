@@ -1,5 +1,6 @@
 /** Gemeinsame Typen für Backend, Kanäle und Tools. */
 import type { FileSettings, SubmissionFile } from "./files.js";
+import type { UiSettings } from "./ui.js";
 
 export const CHANNEL_TYPES = ["email", "telegram", "slack", "teams", "discord", "webhook"] as const;
 export type ChannelType = (typeof CHANNEL_TYPES)[number];
@@ -46,6 +47,8 @@ export interface FormConfig {
   e2ePlainFields: string[];
   /** Datei-Uploads; null = aus */
   files: FileSettings | null;
+  /** Gestaltung fertiger Formulare und gehostete Seite */
+  ui: UiSettings;
   routes: RouteConfig[];
   keys: FormKey[];
 }
