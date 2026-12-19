@@ -90,7 +90,21 @@ pnpm verify
 pnpm --filter @sendseal/backend dev
 ```
 
-Einrichtung auf Cloudflare (D1, KV, Email Routing, Turnstile, Kanäle, E2E): **[docs/setup.md](docs/setup.md)**. Formulare, Kanäle, Schlüssel und Benutzer verwaltest du im **Dashboard** unter `/admin/` (hinter Cloudflare Access) oder mit dem CLI (`pnpm --silent cli help`). Für Skripte gibt es die REST-API unter `/v1` mit API-Schlüsseln.
+## Installieren
+
+Im eigenen Cloudflare-Konto, ein Befehl (fragt Absender, Admin und Domain ab, legt D1, KV, Queues und den Schlüssel an, deployt und spielt die Migrationen ein):
+
+```bash
+pnpm install && pnpm --filter @sendseal/backend exec wrangler login && pnpm cli setup
+```
+
+Updates: `git pull && pnpm install && pnpm --filter @sendseal/backend run deploy` (Migrationen laufen automatisch mit).
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/pilotofpackets/contact-mail-services/tree/main/apps/backend)
+
+Der Button ist experimentell und setzt ein öffentliches Repository voraus ([Einrichtung, Abschnitt 5](docs/setup.md#deploy-to-cloudflare-button-experimentell)).
+
+Alles Weitere (Email Routing, Turnstile, Kanäle, E2E): **[docs/setup.md](docs/setup.md)**. Formulare, Kanäle, Schlüssel und Benutzer verwaltest du im **Dashboard** unter `/admin/` (hinter Cloudflare Access) oder mit dem CLI (`pnpm --silent cli help`). Für Skripte gibt es die REST-API unter `/v1` mit API-Schlüsseln.
 
 ## Dokumentation
 
