@@ -6,7 +6,7 @@
  *   → Felder → Einsendung bauen → Antwort
  */
 import { Hono } from "hono";
-import { randomId, type Envelope, type FormConfig, type Submission } from "@sendseal/shared";
+import { matchFilter, randomId, type Envelope, type FormConfig, type Submission } from "@sendseal/shared";
 import type { AppEnv } from "../env.js";
 import { loadFormConfig } from "../config/forms.js";
 import { dispatch } from "../dispatch/dispatch.js";
@@ -106,10 +106,6 @@ ingest.post("/f/:formId", async (c) => {
     const receivedAt = new Date().toISOString();
     const submissionId = randomId(16, "sub_");
     const base = (c.env.PUBLIC_BASE_URL ?? new URL(req.url).origin).replace(/\/+$/, "");
-    // Erst speichern, wenn alle Prüfungen bestanden sind
-    const files = toStore.length && fileSettings && c.env.FILES
-      ? await storeFiles(c.env, c.env.FILES, base, form.id, submissionId, fileSettings.retentionDays, toStore)
-      : [];
     const submission: Submission = {
       id: submissionId,
       formId: form.id,
@@ -118,14 +114,37 @@ ingest.post("/f/:formId", async (c) => {
       subject: control.subject,
       replyTo,
       envelope,
-      openUrl: envelope ? openUrlFor(base, form, envelope, receivedAt, files) : null,
-      ...(files.length ? { files } : {}),
       meta: {
         receivedAt,
         origin,
+        page: control.page,
         country: (req.cf?.country as string | undefined) ?? null,
       },
     };
+
+    // Filter vor allem anderen: Verworfenes wird weder gespeichert noch zugestellt
+    const filtered = matchFilter(form.filters, submission);
+    if (filtered?.action === "drop") {
+      track(c.env, "filtered", form.id, `drop:${filtered.index + 1}`);
+      return successResponse({
+        json,
+        submissionId,
+        redirect: resolveRedirect(form, control.next, origin),
+        backLink,
+        headers: corsHeaders(form, origin),
+      });
+    }
+    if (filtered?.action === "spam") {
+      submission.meta.spam = true;
+      track(c.env, "filtered", form.id, `spam:${filtered.index + 1}`);
+    }
+
+    // Erst speichern, wenn alle Prüfungen bestanden sind
+    const files = toStore.length && fileSettings && c.env.FILES
+      ? await storeFiles(c.env, c.env.FILES, base, form.id, submissionId, fileSettings.retentionDays, toStore)
+      : [];
+    if (files.length) submission.files = files;
+    submission.openUrl = envelope ? openUrlFor(base, form, envelope, receivedAt, files) : null;
 
     track(c.env, "received", form.id, envelope ? "e2e" : "plain");
     // Zustellung: bevorzugt über die Queue (mit Retries), sonst direkt im Hintergrund

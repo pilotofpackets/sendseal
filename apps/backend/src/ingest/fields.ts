@@ -15,6 +15,7 @@ const RESERVED = new Set([
   "_template",
   "_envelope",
   "_ts",
+  "_page",
   "cf-turnstile-response",
   "g-recaptcha-response",
   "h-captcha-response",
@@ -35,6 +36,8 @@ export interface Control {
   envelope: string | null;
   timestamp: string | null;
   turnstileToken: string | null;
+  /** Pfad der Seite (nur Pfad, ohne Query und #), für Regeln mit $page */
+  page: string | null;
 }
 
 export function extractControl(fields: RawFields): Control {
@@ -47,7 +50,24 @@ export function extractControl(fields: RawFields): Control {
     envelope: first(fields, "_envelope"),
     timestamp: first(fields, "_ts"),
     turnstileToken: first(fields, "cf-turnstile-response"),
+    page: cleanPage(first(fields, "_page")),
   };
+}
+
+/** _page: Pfad wie /jobs/entwickler; volle URLs werden auf den Pfad gekürzt, Query und # verworfen (Datensparsamkeit). */
+export function cleanPage(value: string | null): string | null {
+  if (!value) return null;
+  let path = value.trim();
+  if (/^https?:\/\//i.test(path)) {
+    try {
+      path = new URL(path).pathname;
+    } catch {
+      return null;
+    }
+  }
+  path = path.split(/[?#]/)[0] ?? "";
+  if (!path.startsWith("/")) return null;
+  return cleanHeader(path, 300);
 }
 
 export function userFields(fields: RawFields): Record<string, FieldValue> {
