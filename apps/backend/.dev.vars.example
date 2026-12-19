@@ -1,11 +1,14 @@
-# Für lokale Entwicklung nach .dev.vars kopieren (wird nicht eingecheckt).
-# Neuen Schlüssel erzeugen:
-#   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+# Secrets des Workers. Für lokale Entwicklung nach .dev.vars kopieren (wird nicht eingecheckt).
+# Pflicht: SECRETS_KEY verschlüsselt alle Kanal-Ziele. Neuen Schlüssel erzeugen:
+#   pnpm cli secrets-key
 SECRETS_KEY=
-ENVIRONMENT=development
-# Turnstile-Testschlüssel von Cloudflare: 1x0000000000000000000000000000000AA (besteht immer),
-# 2x0000000000000000000000000000000AA (scheitert immer)
+# Optional: nur für Turnstile bzw. den Telegram-Kanal
 TURNSTILE_SECRET=
 TELEGRAM_BOT_TOKEN=
-# Admin-API lokal ohne Cloudflare Access: E-Mail eines vorhandenen Benutzers (pnpm cli user:add --email … --admin)
-DEV_ADMIN_EMAIL=
+
+# Nur lokal – nach dem Kopieren in .dev.vars einkommentieren (wirken ausschließlich über localhost):
+# ENVIRONMENT=development
+# Admin-API ohne Cloudflare Access: E-Mail eines vorhandenen Benutzers (pnpm cli user:add --email … --admin)
+# DEV_ADMIN_EMAIL=
+# Turnstile-Testschlüssel von Cloudflare: 1x0000000000000000000000000000000AA (besteht immer),
+# 2x0000000000000000000000000000000AA (scheitert immer)
