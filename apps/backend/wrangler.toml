@@ -5,6 +5,8 @@ main = "src/index.ts"
 compatibility_date = "2025-12-01"
 workers_dev = true
 send_metrics = false
+# Eigene Domain (muss vor allen [Abschnitten] stehen; pnpm cli setup --domain trägt sie ein):
+# routes = [{ pattern = "f.sendseal.de", custom_domain = true }]
 
 # Static Assets: embed.js und Dashboard unter /admin/ (werden vor dem Worker ausgeliefert).
 # Zusammengestellt von scripts/build-assets.mjs (pnpm run assets), nicht eingecheckt.
@@ -105,6 +107,3 @@ simple = { limit = 120, period = 60 }
 
 [observability]
 enabled = true
-
-# Eigene Domain (erst eintragen, wenn sendseal.de bereit ist):
-# routes = [{ pattern = "f.sendseal.de", custom_domain = true }]

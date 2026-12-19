@@ -1,0 +1,83 @@
+// Tests für die wrangler.toml-Helfer (node --import ../packages/shared/test/ts-resolve.mjs test/run.mjs)
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { enableR2, getVar, isHostname, setCustomDomain, setVar, tomlString } from "../src/toml.ts";
+
+let passed = 0;
+function test(name, fn) {
+  fn();
+  passed++;
+  console.log(`ok - ${name}`);
+}
+
+const real = readFileSync(new URL("../../apps/backend/wrangler.toml", import.meta.url), "utf8");
+const mini = `name = "x"\n# routes = [{ pattern = "a.b.de", custom_domain = true }]\n\n[vars]\nA = "1"\n# B = "alt"\n\n[observability]\nenabled = true\n`;
+
+test("getVar liest nur aktive Werte aus [vars]", () => {
+  assert.equal(getVar(mini, "A"), "1");
+  assert.equal(getVar(mini, "B"), undefined);
+  assert.equal(getVar(real, "ENVIRONMENT"), "production");
+});
+
+test("setVar ersetzt vorhandene und auskommentierte Zeilen", () => {
+  let t = setVar(mini, "A", "2");
+  assert.match(t, /^A = "2"$/m);
+  t = setVar(t, "B", "neu");
+  assert.match(t, /^B = "neu"$/m);
+  assert.doesNotMatch(t, /# B =/);
+  assert.equal(getVar(t, "B"), "neu");
+});
+
+test("setVar hängt neue Schlüssel ans Ende von [vars] (nicht in den nächsten Abschnitt)", () => {
+  const t = setVar(mini, "C", "x");
+  const lines = t.split("\n");
+  assert.ok(lines.indexOf('C = "x"') < lines.indexOf("[observability]"));
+  assert.ok(lines.indexOf('C = "x"') > lines.indexOf("[vars]"));
+});
+
+test("setVar quotet Sonderzeichen und lehnt Steuerzeichen ab", () => {
+  const t = setVar(mini, "A", 'a"b\\c');
+  assert.equal(getVar(t, "A"), 'a"b\\c');
+  assert.throws(() => tomlString("a\nb"));
+  assert.throws(() => setVar(mini, "kleingeschrieben", "x"));
+});
+
+test("setVar auf der echten wrangler.toml", () => {
+  let t = setVar(real, "MAIL_FROM", "formular@example.de");
+  t = setVar(t, "BOOTSTRAP_ADMIN_EMAIL", "admin@example.de");
+  t = setVar(t, "ACCESS_TEAM_DOMAIN", "team.cloudflareaccess.com");
+  assert.equal(getVar(t, "MAIL_FROM"), "formular@example.de");
+  assert.equal(getVar(t, "BOOTSTRAP_ADMIN_EMAIL"), "admin@example.de");
+  assert.equal(getVar(t, "ACCESS_TEAM_DOMAIN"), "team.cloudflareaccess.com");
+  assert.equal(t.split("\n").length, real.split("\n").length, "nur ersetzt, nichts eingefügt");
+});
+
+test("setCustomDomain schreibt routes auf oberste Ebene", () => {
+  for (const src of [mini, real, mini.replace(/^# routes.*\n/m, "")]) {
+    const t = setCustomDomain(src, "F.Example.de");
+    const lines = t.split("\n");
+    const at = lines.findIndex((l) => l.startsWith("routes = "));
+    const firstSection = lines.findIndex((l) => l.startsWith("["));
+    assert.ok(at >= 0 && at < firstSection, "vor dem ersten Abschnitt");
+    assert.equal(lines[at], 'routes = [{ pattern = "f.example.de", custom_domain = true }]');
+    assert.equal(setCustomDomain(t, "g.example.de").split("\n").filter((l) => l.startsWith("routes")).length, 1);
+  }
+  assert.throws(() => setCustomDomain(mini, "https://f.example.de"));
+  assert.throws(() => setCustomDomain(mini, "localhost"));
+});
+
+test("isHostname", () => {
+  assert.ok(isHostname("f.sendseal.de"));
+  assert.ok(isHostname("team.cloudflareaccess.com"));
+  assert.ok(!isHostname("f.sendseal.de/admin"));
+  assert.ok(!isHostname("-x.de"));
+});
+
+test("enableR2 schaltet nur den R2-Block ein", () => {
+  const t = enableR2(real);
+  assert.match(t, /^\[\[r2_buckets\]\]\nbinding = "FILES"\nbucket_name = "sendseal-files"$/m);
+  assert.match(t, /^# REST-API/m, "folgender Kommentar bleibt Kommentar");
+  assert.equal(enableR2(t), t, "idempotent");
+});
+
+console.log(`\n${passed} Tests bestanden`);

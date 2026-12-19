@@ -11,16 +11,35 @@ export interface Target {
   remote: boolean;
 }
 
-function wrangler(args: string[]): string {
-  const res = spawnSync("pnpm", ["--silent", "--filter", "@sendseal/backend", "exec", "wrangler", ...args], {
-    cwd: ROOT,
+export const BACKEND_DIR = resolve(ROOT, "apps/backend");
+
+export interface ExecOptions {
+  /** Ausgabe direkt anzeigen statt zurückgeben */
+  inherit?: boolean;
+  /** zusätzliche Umgebungsvariablen */
+  env?: Record<string, string>;
+}
+
+/** Führt Wrangler im Backend-Ordner aus (SENDSEAL_WRANGLER: anderes Programm, nur für Tests). */
+export function wranglerExec(args: string[], opts: ExecOptions = {}): { ok: boolean; stdout: string; out: string } {
+  const fake = process.env.SENDSEAL_WRANGLER;
+  const [cmd, argv, cwd] = fake
+    ? [fake, args, BACKEND_DIR]
+    : ["pnpm", ["--silent", "--filter", "@sendseal/backend", "exec", "wrangler", ...args], ROOT];
+  const res = spawnSync(cmd, argv, {
+    cwd,
     encoding: "utf8",
-    env: { ...process.env, WRANGLER_SEND_METRICS: "false" },
+    env: { ...process.env, WRANGLER_SEND_METRICS: "false", ...opts.env },
+    stdio: opts.inherit ? "inherit" : ["ignore", "pipe", "pipe"],
     maxBuffer: 32 * 1024 * 1024,
   });
-  if (res.status !== 0) {
-    throw new Error(`wrangler ${args.slice(0, 3).join(" ")} fehlgeschlagen:\n${res.stderr || res.stdout}`);
-  }
+  if (res.error) throw res.error;
+  return { ok: res.status === 0, stdout: res.stdout ?? "", out: `${res.stdout ?? ""}${res.stderr ?? ""}` };
+}
+
+function wrangler(args: string[]): string {
+  const res = wranglerExec(args);
+  if (!res.ok) throw new Error(`wrangler ${args.slice(0, 3).join(" ")} fehlgeschlagen:\n${res.out}`);
   return res.stdout;
 }
 
