@@ -107,6 +107,8 @@ function bind(form: HTMLFormElement): void {
   // Honeypot und Zeitstempel (Bots füllen sofort alles aus)
   ensureHidden(form, "_gotcha", "", "position:absolute;left:-9999px;width:1px;height:1px;opacity:0");
   const ts = ensureHidden(form, "_ts", String(Date.now()));
+  // Pfad der Seite für Regeln („von /jobs/* nach …“) – nur der Pfad, ohne Query und #; ein eigenes _page-Feld gewinnt
+  ensureHidden(form, "_page", location.pathname);
 
   const status = statusElement(form);
 

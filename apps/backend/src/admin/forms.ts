@@ -5,20 +5,30 @@
 import { Hono } from "hono";
 import {
   ConditionError,
+  FILTER_ACTION_TEXT,
   FileSettingsError,
   TemplateError,
   UiSettingsError,
   describeCondition,
+  hiddenFields,
+  matchFilter,
   parseCondition,
+  parseFilters,
   parseFileSettings,
   parseTemplate,
   parseUiSettings,
   randomId,
   readCondition,
   readFileSettings,
+  readFilters,
   readTemplate,
   readUiSettings,
+  selectRoutes,
   type E2eMode,
+  type FieldValue,
+  type FormFilter,
+  type RouteCondition,
+  type Submission,
 } from "@sendseal/shared";
 import { invalidateFormConfig } from "../config/forms.js";
 import type { AdminEnv } from "./auth.js";
@@ -40,6 +50,7 @@ interface FormRow {
   e2e_plain_fields: string;
   file_settings: string | null;
   ui_settings: string | null;
+  filters: string | null;
   created_at: string;
   updated_at: string;
   owner_email?: string;
@@ -52,6 +63,7 @@ interface RouteRow {
   channel_id: string;
   channel_type: string;
   channel_label: string;
+  channel_verified: number;
   fallback_channel_id: string | null;
   fallback_type: string | null;
   fallback_label: string | null;
@@ -69,8 +81,11 @@ interface KeyRow {
   created_at: string;
 }
 
+/** Spalten, die E2E-Prüfungen von Bedingungen brauchen */
+const E2E_COLUMNS = "id, user_id, e2e_mode, e2e_plain_fields";
+
 const FORM_COLUMNS = `f.id, f.user_id, f.name, f.is_active, f.redirect_url, f.allowed_origins, f.turnstile_required,
-  f.e2e_mode, f.e2e_plain_fields, f.file_settings, f.ui_settings, f.created_at, f.updated_at, u.email AS owner_email,
+  f.e2e_mode, f.e2e_plain_fields, f.file_settings, f.ui_settings, f.filters, f.created_at, f.updated_at, u.email AS owner_email,
   (SELECT COUNT(*) FROM form_routes r WHERE r.form_id = f.id) AS route_count`;
 
 export const formsApi = new Hono<AdminEnv>();
@@ -112,7 +127,7 @@ formsApi.get("/:id", async (c) => {
 
 formsApi.patch("/:id", async (c) => {
   const id = c.req.param("id");
-  await owned(c, "forms", id, "id, user_id");
+  const current = await owned<FormRow>(c, "forms", id, E2E_COLUMNS);
   const body = await readJson(c);
   const sets: string[] = [];
   const args: unknown[] = [];
@@ -152,6 +167,12 @@ formsApi.patch("/:id", async (c) => {
     }
     set("e2e_mode", mode);
   }
+  if (v.has(body, "filters")) {
+    // gegen den E2E-Stand nach dieser Änderung prüfen
+    const mode = (v.has(body, "e2eMode") ? body.e2eMode : current.e2e_mode) as E2eMode;
+    const plain = v.has(body, "e2ePlainFields") ? v.fieldNames(body, "e2ePlainFields") : parseList(current.e2e_plain_fields);
+    set("filters", filtersJson(body.filters, mode, plain));
+  }
   if (sets.length === 0) throw new ApiError(400, "invalid_input", "Nichts zu ändern.");
 
   args.push(id);
@@ -174,7 +195,7 @@ formsApi.delete("/:id", async (c) => {
 
 formsApi.post("/:id/routes", async (c) => {
   const formId = c.req.param("id");
-  const form = await owned<FormRow>(c, "forms", formId, "id, user_id");
+  const form = await owned<FormRow>(c, "forms", formId, E2E_COLUMNS);
   const body = await readJson(c);
   const channelId = v.id(body, "channelId");
   const fallbackId = v.optionalId(body, "fallbackChannelId");
@@ -185,7 +206,7 @@ formsApi.post("/:id/routes", async (c) => {
     .first();
   if (dup) throw new ApiError(409, "route_exists", "Dieser Kanal ist schon verbunden.");
 
-  const condition = v.has(body, "condition") ? conditionJson(body.condition) : null;
+  const condition = v.has(body, "condition") ? conditionJson(body.condition, form) : null;
   const template = v.has(body, "template") ? templateJson(body.template) : null;
   const id = randomId(16, "r_");
   await c.env.DB.prepare(
@@ -200,7 +221,7 @@ formsApi.post("/:id/routes", async (c) => {
 
 formsApi.patch("/:id/routes/:routeId", async (c) => {
   const formId = c.req.param("id");
-  const form = await owned<FormRow>(c, "forms", formId, "id, user_id");
+  const form = await owned<FormRow>(c, "forms", formId, E2E_COLUMNS);
   const route = await routeOf(c, formId, c.req.param("routeId"));
   const body = await readJson(c);
   if (v.has(body, "fallbackChannelId")) {
@@ -209,7 +230,7 @@ formsApi.patch("/:id/routes/:routeId", async (c) => {
     await c.env.DB.prepare("UPDATE form_routes SET fallback_channel_id = ?1 WHERE id = ?2").bind(fallbackId, route.id).run();
   }
   if (v.has(body, "condition")) {
-    await c.env.DB.prepare("UPDATE form_routes SET condition = ?1 WHERE id = ?2").bind(conditionJson(body.condition), route.id).run();
+    await c.env.DB.prepare("UPDATE form_routes SET condition = ?1 WHERE id = ?2").bind(conditionJson(body.condition, form), route.id).run();
   }
   if (v.has(body, "template")) {
     await c.env.DB.prepare("UPDATE form_routes SET template = ?1 WHERE id = ?2").bind(templateJson(body.template), route.id).run();
@@ -230,6 +251,65 @@ formsApi.delete("/:id/routes/:routeId", async (c) => {
   await c.env.DB.prepare("DELETE FROM form_routes WHERE id = ?1").bind(route.id).run();
   await invalidateFormConfig(c.env, formId);
   return c.json({ ok: true, form: await formDetail(c, formId) });
+});
+
+// ---------- Regel-Tester ----------
+
+/**
+ * Probelauf ohne Zustellung: Welche Filter und Kanäle würden bei diesen Werten greifen?
+ * Bei E2E sieht der Tester – wie der Server später – nur die unverschlüsselt erlaubten Felder.
+ */
+formsApi.post("/:id/rules/test", async (c) => {
+  const id = c.req.param("id");
+  await owned(c, "forms", id, "id, user_id");
+  const body = await readJson(c);
+  const detail = await formDetail(c, id);
+  const fields = testFields(body.fields);
+  const opt = (k: string, max: number) => (typeof body[k] === "string" && body[k] ? (body[k] as string).trim().slice(0, max) : null);
+  const e2e = detail.e2eMode !== "off";
+  const visible = new Set(detail.e2ePlainFields);
+  const ignored = e2e ? Object.keys(fields).filter((f) => !visible.has(f)) : [];
+  const sub: Submission = {
+    id: "sub_test",
+    formId: id,
+    formName: detail.name,
+    fields: e2e ? {} : fields,
+    subject: null,
+    replyTo: null,
+    envelope: e2e
+      ? {
+          v: 1,
+          alg: detail.e2eMode === "pgp" ? "pgp" : "hpke-x25519-aes256gcm",
+          kid: "test",
+          ct: "",
+          plain: Object.fromEntries(
+            Object.entries(fields)
+              .filter(([k]) => visible.has(k))
+              .map(([k, val]) => [k, Array.isArray(val) ? val.join(", ") : val]),
+          ),
+        }
+      : null,
+    meta: { receivedAt: new Date().toISOString(), origin: opt("origin", 200), page: opt("page", 300), country: opt("country", 2)?.toUpperCase() ?? null },
+  };
+  const filters = detail.filters;
+  const hit = matchFilter(filters, sub);
+  if (hit?.action === "spam") sub.meta.spam = true;
+  const routes = detail.routes.map((r) => ({ ...r, condition: r.condition ? JSON.stringify(r.condition) : null }));
+  const selected = hit?.action === "drop" ? new Set<string>() : new Set(selectRoutes(routes, sub).map((r) => r.id));
+  return c.json({
+    ok: true,
+    filter: hit ? { index: hit.index, action: hit.action, label: filters[hit.index]!.label, actionText: FILTER_ACTION_TEXT[hit.action] } : null,
+    spam: sub.meta.spam === true,
+    routes: detail.routes.map((r) => ({
+      id: r.id,
+      channel: r.channel,
+      conditionText: r.conditionText,
+      matched: selected.has(r.id),
+      // unbestätigte Kanäle werden nie beliefert
+      delivered: selected.has(r.id) && r.channel.verified,
+    })),
+    ignoredFields: ignored,
+  });
 });
 
 // ---------- Öffentliche Schlüssel (E2E) ----------
@@ -303,6 +383,7 @@ async function formDetail(c: AdminContext, id: string) {
     db
       .prepare(
         `SELECT r.id, r.position, r.channel_id, c.type AS channel_type, c.label AS channel_label,
+                (c.verified_at IS NOT NULL) AS channel_verified,
                 r.fallback_channel_id, fb.type AS fallback_type, fb.label AS fallback_label, r.condition, r.template
            FROM form_routes r
            JOIN channels c ON c.id = r.channel_id
@@ -320,15 +401,18 @@ async function formDetail(c: AdminContext, id: string) {
   const keys = (keyRes?.results ?? []) as KeyRow[];
 
   const dto = formDto(form);
+  const plain = dto.e2eMode !== "off" ? dto.e2ePlainFields : null;
   return {
     ...dto,
     routes: routes.map((r) => ({
       id: r.id,
       position: r.position,
-      channel: { id: r.channel_id, type: r.channel_type, label: r.channel_label },
+      channel: { id: r.channel_id, type: r.channel_type, label: r.channel_label, verified: r.channel_verified === 1 },
       fallback: r.fallback_channel_id ? { id: r.fallback_channel_id, type: r.fallback_type, label: r.fallback_label } : null,
       condition: readCondition(r.condition),
       conditionText: describeCondition(readCondition(r.condition)),
+      /** bei E2E verschlüsselte Felder in der Bedingung – die Regel greift dort nicht */
+      conditionHidden: plain ? hiddenFields(readCondition(r.condition), plain) : [],
       template: readTemplate(r.template),
     })),
     keys: keys.map((k) => ({
@@ -358,6 +442,7 @@ function formDto(f: FormRow) {
     e2ePlainFields: parseList(f.e2e_plain_fields),
     files: readFileSettings(f.file_settings),
     ui: readUiSettings(f.ui_settings),
+    filters: filterDtos(readFilters(f.filters), f.e2e_mode !== "off" ? parseList(f.e2e_plain_fields) : null),
     routeCount: f.route_count ?? 0,
     createdAt: f.created_at,
     updatedAt: f.updated_at,
@@ -379,22 +464,72 @@ function formWarnings(c: AdminContext, f: ReturnType<typeof formDto>, routes: Ro
   const conds = routes.map((r) => readCondition(r.condition));
   if (conds.length > 0 && conds.every((cd) => cd !== null && !("otherwise" in cd))) w.push("routes_may_miss");
   if (f.e2eMode !== "off") {
-    const visible = new Set(f.e2ePlainFields);
-    const hidden = conds.some((cd) => cd && "rules" in cd && cd.rules.some((r) => !r.field.startsWith("$") && !visible.has(r.field)));
+    const hidden =
+      conds.some((cd) => hiddenFields(cd, f.e2ePlainFields).length > 0) || f.filters.some((x) => x.hiddenFields.length > 0);
     if (hidden) w.push("condition_field_encrypted");
   }
   return w;
 }
 
+function filterDtos(filters: FormFilter[], plain: string[] | null) {
+  return filters.map((x) => ({
+    ...x,
+    conditionText: describeCondition(x.condition),
+    actionText: FILTER_ACTION_TEXT[x.action],
+    hiddenFields: plain ? hiddenFields(x.condition, plain) : [],
+  }));
+}
+
+/** Bei E2E darf eine Bedingung nur unverschlüsselt erlaubte Felder und Meta-Felder prüfen. */
+function checkVisible(cond: RouteCondition | null, mode: E2eMode, plain: string[], prefix = ""): void {
+  if (mode === "off") return;
+  const hidden = hiddenFields(cond, plain);
+  if (hidden.length === 0) return;
+  throw new ApiError(
+    400,
+    "condition_field_encrypted",
+    `${prefix}${hidden.map((h) => `„${h}“`).join(", ")} ${hidden.length === 1 ? "ist" : "sind"} bei E2E verschlüsselt und für Regeln unsichtbar. ` +
+      "Das Feld unter „Ende-zu-Ende“ als Klartext freigeben oder eine andere Bedingung wählen.",
+  );
+}
+
 /** Routing-Regel prüfen und als JSON speichern (null = immer). */
-function conditionJson(input: unknown): string | null {
+function conditionJson(input: unknown, form: Pick<FormRow, "e2e_mode" | "e2e_plain_fields">): string | null {
+  let cond: RouteCondition | null;
   try {
-    const cond = parseCondition(input);
-    return cond ? JSON.stringify(cond) : null;
+    cond = parseCondition(input);
   } catch (err) {
     if (err instanceof ConditionError) throw new ApiError(400, "invalid_condition", err.message);
     throw err;
   }
+  checkVisible(cond, form.e2e_mode, parseList(form.e2e_plain_fields));
+  return cond ? JSON.stringify(cond) : null;
+}
+
+/** Filter prüfen und als JSON speichern (leer = null). */
+function filtersJson(input: unknown, mode: E2eMode, plain: string[]): string | null {
+  let filters: FormFilter[];
+  try {
+    filters = parseFilters(input);
+  } catch (err) {
+    if (err instanceof ConditionError) throw new ApiError(400, "invalid_filters", err.message);
+    throw err;
+  }
+  filters.forEach((x, i) => checkVisible(x.condition, mode, plain, `Filter ${i + 1}: `));
+  return filters.length ? JSON.stringify(filters) : null;
+}
+
+/** Testwerte: { feld: "wert" | ["a", "b"] }, begrenzt */
+function testFields(input: unknown): Record<string, FieldValue> {
+  if (input === undefined || input === null) return {};
+  if (typeof input !== "object" || Array.isArray(input)) throw new ApiError(400, "invalid_input", "fields muss ein Objekt sein.");
+  const out: Record<string, FieldValue> = {};
+  for (const [k, val] of Object.entries(input as Record<string, unknown>).slice(0, 50)) {
+    if (!/^[A-Za-z0-9_.\-[\]]{1,64}$/.test(k)) continue;
+    const list = (Array.isArray(val) ? val : [val]).filter((x): x is string => typeof x === "string" && x.trim() !== "").map((x) => x.slice(0, 5000));
+    if (list.length) out[k] = list.length === 1 ? list[0]! : list;
+  }
+  return out;
 }
 
 /** Datei-Einstellungen prüfen und als JSON speichern (null = keine Uploads). */

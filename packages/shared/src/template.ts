@@ -4,7 +4,7 @@
  *   { "subject": "Anfrage von {{name}}", "body": "{{nachricht}}\n\nRückruf: {{telefon}}" }
  *
  * Platzhalter: {{feldname}} sowie {{form}}, {{subject}} (Betreff des Absenders), {{time}}, {{origin}},
- * {{country}}, {{id}} und {{fields}} (alle Felder als „Feld: Wert“-Zeilen).
+ * {{page}}, {{country}}, {{id}} und {{fields}} (alle Felder als „Feld: Wert“-Zeilen).
  * Vorlagen sind reiner Text: Escaping übernimmt jeder Kanal selbst, Platzhalter können also nichts einschleusen.
  * Bei E2E sind nur unverschlüsselt erlaubte Felder lesbar; andere Platzhalter werden zu „🔒“.
  */
@@ -16,7 +16,7 @@ export interface RouteTemplate {
 }
 
 export const TEMPLATE_LIMITS = { subject: 200, body: 4000 } as const;
-export const TEMPLATE_VARS = ["form", "subject", "time", "origin", "country", "id", "fields"] as const;
+export const TEMPLATE_VARS = ["form", "subject", "time", "origin", "page", "country", "id", "fields"] as const;
 const PLACEHOLDER = /\{\{\s*([A-Za-z0-9_.\-[\]$]{1,64})\s*\}\}/g;
 
 export class TemplateError extends Error {}
@@ -67,6 +67,8 @@ function resolve(name: string, sub: Submission, fields: Map<string, string>): st
       return sub.meta.receivedAt;
     case "origin":
       return sub.meta.origin ?? "";
+    case "page":
+      return sub.meta.page ?? "";
     case "country":
       return sub.meta.country ?? "";
     case "id":

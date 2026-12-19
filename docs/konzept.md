@@ -563,7 +563,7 @@ Die Aufteilung in einzelne Versionen steht im [Umsetzungsplan](plan.md).
 - [ ] Statistiken über Analytics Engine
 
 ### Meilenstein 3 – Komfort
-- [ ] Routing-Regeln und Vorlagen pro Kanal
+- [x] Routing-Regeln und Vorlagen pro Kanal, Regelwerk mit Filtern (verwerfen/Spam), Schlagwörtern und Seiten (v0.25/v0.31)
 - [ ] Datei-Uploads über R2 (signierte Links, Auto-Löschung nach X Tagen), bei E2E im Browser verschlüsselt
 - [x] Kontakt-Widget (schwebender Button) und weitere Einbindungs-Varianten (eingebettet, Pop-up, Formularseite, iframe)
 - [ ] SMTP-Transport für einen eigenen Mailserver (optional, nicht Standard)

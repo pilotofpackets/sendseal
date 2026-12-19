@@ -110,6 +110,9 @@
                   rulesOpen = true;
                 }}
                 title="Bedingung bearbeiten">{r.condition ? r.conditionText : "immer"} ✎</button>
+              {#if r.conditionHidden.length > 0}
+                <span class="badge warn" title={`${r.conditionHidden.join(", ")} ist bei E2E verschlüsselt`}>greift nicht</span>
+              {/if}
             </td>
             <td>
               <select

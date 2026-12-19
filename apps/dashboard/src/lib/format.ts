@@ -16,7 +16,7 @@ export const WARNING_TEXT: Record<FormWarning, string> = {
   telegram_token_missing: "Telegram-Kanal verbunden, aber TELEGRAM_BOT_TOKEN ist nicht gesetzt.",
   all_origins_allowed: "Keine Origins eingetragen – jede Webseite darf an dieses Formular senden.",
   routes_may_miss: "Alle Kanäle haben eine Bedingung – passt keine, wird die Einsendung nirgends zugestellt. Tipp: einen Kanal mit „sonst“ anlegen.",
-  condition_field_encrypted: "Eine Bedingung prüft ein verschlüsseltes Feld. Bei E2E sind nur die unverschlüsselt erlaubten Felder sichtbar, alles andere gilt als leer.",
+  condition_field_encrypted: "Eine Bedingung oder ein Filter prüft ein bei E2E verschlüsseltes Feld und greift deshalb nie (markiert mit „greift nicht“). Nur unverschlüsselt freigegebene Felder, Seite, Webseite und Land sind auswertbar.",
   files_bucket_missing: "Datei-Uploads sind eingeschaltet, aber der R2-Bucket (Binding FILES) fehlt – Dateien werden ignoriert.",
   ui_file_without_uploads: "Die Gestaltung zeigt ein Datei-Feld, aber Datei-Uploads sind aus – das Feld wird nicht angezeigt.",
   turnstile_site_key_missing: "Turnstile ist verlangt, aber TURNSTILE_SITE_KEY ist nicht gesetzt – die Formularseite kann keinen Bot-Schutz anzeigen. Eingebettete Formulare brauchen dann data-turnstile.",

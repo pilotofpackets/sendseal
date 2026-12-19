@@ -45,10 +45,10 @@ Zwei Zugänge zu denselben Funktionen, beide auf derselben Domain wie der Formul
 | `GET` | `/api/forms` | Admins: alle (Filter `?user=<id>`), sonst die eigenen |
 | `POST` | `/api/forms` | `name`, optional `allowedOrigins[]`, `redirectUrl`, `turnstileRequired`, `userId` (nur Admins) |
 | `GET` | `/api/forms/:id` | Formular mit `routes`, `keys`, `warnings` |
-| `PATCH` | `/api/forms/:id` | beliebige von `name`, `isActive`, `redirectUrl`, `allowedOrigins[]`, `turnstileRequired`, `e2eMode` (`off`/`pgp`/`hpke`), `e2ePlainFields[]`, `files` (Datei-Uploads, siehe unten; `null` = aus), `ui` (Gestaltung, siehe unten) |
+| `PATCH` | `/api/forms/:id` | beliebige von `name`, `isActive`, `redirectUrl`, `allowedOrigins[]`, `turnstileRequired`, `e2eMode` (`off`/`pgp`/`hpke`), `e2ePlainFields[]`, `files` (Datei-Uploads, siehe unten; `null` = aus), `ui` (Gestaltung, siehe unten), `filters[]` (siehe unten) |
 | `DELETE` | `/api/forms/:id` | |
 
-`warnings` zeigt, was für eine zuverlässige Zustellung fehlt: `no_routes`, `turnstile_secret_missing`, `mailer_missing`, `telegram_token_missing`, `all_origins_allowed`, `routes_may_miss` (alle Routen haben eine Bedingung), `condition_field_encrypted` (Bedingung prüft ein bei E2E verschlüsseltes Feld), `files_bucket_missing` (Uploads an, aber kein R2-Bucket), `ui_file_without_uploads` (Gestaltung zeigt ein Datei-Feld, Uploads sind aus), `turnstile_site_key_missing` (Formularseite an, Turnstile verlangt, aber `TURNSTILE_SITE_KEY` fehlt).
+`warnings` zeigt, was für eine zuverlässige Zustellung fehlt: `no_routes`, `turnstile_secret_missing`, `mailer_missing`, `telegram_token_missing`, `all_origins_allowed`, `routes_may_miss` (alle Routen haben eine Bedingung), `condition_field_encrypted` (Bedingung oder Filter prüft ein bei E2E verschlüsseltes Feld und greift nicht), `files_bucket_missing` (Uploads an, aber kein R2-Bucket), `ui_file_without_uploads` (Gestaltung zeigt ein Datei-Feld, Uploads sind aus), `turnstile_site_key_missing` (Formularseite an, Turnstile verlangt, aber `TURNSTILE_SITE_KEY` fehlt).
 
 ### Datei-Uploads
 
@@ -98,15 +98,46 @@ Fehlende Werte werden mit dem Standard aufgefüllt. `fields` aus `name`, `email`
 ```
 
 - `match`: `all` (alle Regeln) oder `any` (mindestens eine), höchstens 10 Regeln
-- `op`: `equals`, `not_equals`, `contains`, `not_contains`, `starts_with`, `ends_with`, `empty`, `not_empty`. Vergleiche ohne Groß-/Kleinschreibung, keine regulären Ausdrücke.
-- `field`: Feldname aus dem Formular, dazu `$origin` (Webseite) und `$country` (Land, ISO-Code)
+- `op`:
+  - `equals`, `not_equals`, `one_of` (Liste, ganzer Wert)
+  - `contains`, `not_contains` (Teiltext)
+  - `contains_word`, `not_contains_word` (ganze Wörter oder Wortfolgen, Liste möglich: `"rechnung, mahnung"` trifft „Rechnung!“, aber nicht „Rechnungsadresse“)
+  - `starts_with`, `ends_with`, `matches` (Muster mit `*` und `?`, ganzer Wert, z. B. `/jobs/*`)
+  - `empty`, `not_empty`
+  
+  Vergleiche ohne Groß-/Kleinschreibung, keine regulären Ausdrücke. Listen durch Komma oder Zeilenumbruch getrennt (bis 30 Einträge), Werte bis 500 Zeichen.
+- `field`: Feldname aus dem Formular, dazu `$any` (irgendein Feld), `$page` (Pfad der Seite, siehe unten), `$origin` (Webseite), `$country` (Land, ISO-Code) und `$spam` (nicht leer, wenn ein Filter die Einsendung als Spam markiert hat)
 - `{ "otherwise": true }`: nur, wenn keine Route mit Regel zugetroffen hat („sonst“)
-- Bei E2E sehen Regeln nur die unverschlüsselt erlaubten Felder.
-- Die Antwort enthält `condition` und eine lesbare Form `conditionText`. Ungültige Regeln: `400 invalid_condition` mit Meldung.
+- Die Antwort enthält `condition`, eine lesbare Form `conditionText` und `conditionHidden` (siehe E2E). Ungültige Regeln: `400 invalid_condition` mit Meldung.
 
-**Vorlagen:** `template: { "subject": "Anfrage von {{name}}", "body": "{{nachricht}}\n\n{{fields}}" }` (Betreff max. 200, Text max. 4000 Zeichen). Platzhalter: `{{feldname}}`, `{{form}}`, `{{subject}}` (Betreff des Absenders), `{{time}}`, `{{origin}}`, `{{country}}`, `{{id}}`, `{{fields}}` (alle Felder). Vorlagen sind reiner Text, jeder Kanal escaped selbst. Bei E2E werden nicht freigegebene Felder zu „🔒“. Webhooks bekommen weiterhin alle Daten strukturiert. Ungültig: `400 invalid_template`.
+**Seite (`$page`):** `embed.js` (ab v0.31) sendet den Pfad der Seite als Steuerfeld `_page`, nur den Pfad, ohne Query und `#`. Formulare ohne JavaScript können ihn selbst mitgeben: `<input type="hidden" name="_page" value="/jobs">`. Volle URLs kürzt der Server auf den Pfad.
+
+**E2E:** Der Server sieht nur die unverschlüsselt freigegebenen Felder (`e2ePlainFields`) und die Meta-Felder. Bedingungen und Filter auf andere Felder lehnt die API ab (`400 condition_field_encrypted`). Werden Freigaben später zurückgenommen, bleiben bestehende Regeln gespeichert, greifen aber nicht mehr: `conditionHidden` bzw. `hiddenFields` nennt die betroffenen Felder, dazu der Hinweis `condition_field_encrypted`.
+
+**Vorlagen:** `template: { "subject": "Anfrage von {{name}}", "body": "{{nachricht}}\n\n{{fields}}" }` (Betreff max. 200, Text max. 4000 Zeichen). Platzhalter: `{{feldname}}`, `{{form}}`, `{{subject}}` (Betreff des Absenders), `{{time}}`, `{{origin}}`, `{{page}}` (Pfad der Seite), `{{country}}`, `{{id}}`, `{{fields}}` (alle Felder). Vorlagen sind reiner Text, jeder Kanal escaped selbst. Bei E2E werden nicht freigegebene Felder zu „🔒“. Webhooks bekommen weiterhin alle Daten strukturiert. Ungültig: `400 invalid_template`.
 
 Kanal und Ersatzkanal müssen dem Besitzer des Formulars gehören.
+
+### Filter
+
+Filter laufen vor den Routen und entscheiden über die ganze Einsendung. Die erste passende Regel gewinnt. Gesetzt über `PATCH /api/forms/:id` mit der vollständigen Liste (`[]` = keine), höchstens 10:
+
+```json
+{ "filters": [
+    { "label": "Werbung", "action": "drop",
+      "condition": { "match": "any", "rules": [{ "field": "$any", "op": "contains_word", "value": "casino, viagra" }] } },
+    { "action": "spam",
+      "condition": { "rules": [{ "field": "email", "op": "ends_with", "value": ".ru" }] } } ] }
+```
+
+- `drop`: still verwerfen. Der Absender bekommt die normale Erfolgsantwort, gespeichert und zugestellt wird nichts (auch keine Dateien). Gezählt als `filtered`.
+- `spam`: zustellen, aber markiert: Titel bzw. Betreff mit „[Spam?]“, im Webhook `meta.spam: true`. Routen können mit `$spam` darauf reagieren, z. B. Spam nur per E-Mail statt in Telegram.
+- Bedingungen wie bei Routen, aber ohne „sonst“. Ungültig: `400 invalid_filters`.
+- Die Antwort enthält pro Filter zusätzlich `conditionText`, `actionText` und `hiddenFields`.
+
+### Regeln ausprobieren
+
+`POST /api/forms/:id/rules/test` mit `{ "fields": { "betreff": "Rechnung" }, "page": "/jobs/x", "origin": "https://example.com", "country": "DE" }` (alles optional). Nichts wird zugestellt. Antwort: `filter` (greifender Filter oder `null`), `spam`, `routes[]` mit `matched` und `delivered` (unbestätigte Kanäle werden nie beliefert) und `ignoredFields` (bei E2E verschlüsselte Felder, die der Server nicht sehen würde).
 
 ### Öffentliche Schlüssel (E2E)
 
