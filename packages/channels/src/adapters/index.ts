@@ -5,8 +5,9 @@ import { slackAdapter } from "./slack.js";
 import { discordAdapter } from "./discord.js";
 import { teamsAdapter } from "./teams.js";
 import { webhookAdapter } from "./webhook.js";
+import { smtpAdapter } from "./smtp.js";
 
-export { emailAdapter, telegramAdapter, slackAdapter, discordAdapter, teamsAdapter, webhookAdapter };
+export { emailAdapter, telegramAdapter, slackAdapter, discordAdapter, teamsAdapter, webhookAdapter, smtpAdapter };
 
 /** Registriert alle eingebauten Kanal-Adapter. */
 export function registerBuiltinAdapters(): void {
@@ -16,4 +17,5 @@ export function registerBuiltinAdapters(): void {
   registerAdapter(discordAdapter);
   registerAdapter(teamsAdapter);
   registerAdapter(webhookAdapter);
+  registerAdapter(smtpAdapter);
 }
