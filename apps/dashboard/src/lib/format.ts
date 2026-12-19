@@ -17,6 +17,7 @@ export const WARNING_TEXT: Record<FormWarning, string> = {
   all_origins_allowed: "Keine Origins eingetragen – jede Webseite darf an dieses Formular senden.",
   routes_may_miss: "Alle Kanäle haben eine Bedingung – passt keine, wird die Einsendung nirgends zugestellt. Tipp: einen Kanal mit „sonst“ anlegen.",
   condition_field_encrypted: "Eine Bedingung prüft ein verschlüsseltes Feld. Bei E2E sind nur die unverschlüsselt erlaubten Felder sichtbar, alles andere gilt als leer.",
+  files_bucket_missing: "Datei-Uploads sind eingeschaltet, aber der R2-Bucket (Binding FILES) fehlt – Dateien werden ignoriert.",
 };
 
 const dateFmt = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short" });
