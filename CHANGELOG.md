@@ -2,6 +2,31 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.31.0] – 2026-12-19
+
+### Hinzugefügt
+- **Regelwerk** (Dashboard-Karte *Regelwerk*): **Filter** pro Formular laufen vor den Kanälen und können eine Einsendung **verwerfen** (der Absender sieht „Danke“, nichts wird gespeichert oder zugestellt) oder **als Spam markieren** („[Spam?]“ im Titel, `meta.spam` im Webhook). Der erste passende Filter entscheidet, Reihenfolge per ↑/↓. API: `filters` an `PATCH /api/forms/:id`, Migration `0006_form_filters.sql`.
+- Neue Vergleiche: **enthält das Wort** (ganze Wörter und Wortfolgen, Liste möglich), **ist eines von**, **passt auf** (Muster mit `*` und `?`, z. B. `/jobs/*`), dazu jeweils die Verneinung.
+- Neue Felder für Regeln: **`$any`** (irgendein Feld), **`$page`** (Pfad der Seite mit dem Formular), **`$spam`** (von einem Filter markiert). Platzhalter `{{page}}` in Vorlagen, die Seite steht auch in der Fußzeile der Nachrichten.
+- `embed.js` sendet den Pfad der Seite als Steuerfeld `_page` (nur der Pfad, ohne Query und `#`). Formulare ohne JavaScript können ihn als verstecktes Feld setzen.
+- **Probelauf**: Beispielwerte eingeben und sehen, welcher Filter und welche Kanäle greifen, ohne Zustellung (`POST /api/forms/:id/rules/test`). Übersicht aller Regeln in Auswertungsreihenfolge.
+- Statistik-Ereignis `filtered` (mit Filter-Nummer und Aktion)
+
+### Geändert
+- **E2E und Regeln:** Der Editor bietet bei E2E-Formularen nur noch sichtbare Felder an (Klartext-Freigaben und Meta-Felder). Die API lehnt Bedingungen und Filter auf verschlüsselte Felder mit `400 condition_field_encrypted` ab. Bestehende Regeln, deren Feld nicht mehr freigegeben ist, sind mit **„greift nicht“** markiert (`conditionHidden`, `hiddenFields`).
+- Regel-Editor für Kanäle und Filter vereinheitlicht; Werte bis 500 Zeichen, Listen bis 30 Einträge.
+
+### Sicherheit
+- Muster und Wortsuche ohne reguläre Ausdrücke aus Nutzereingaben, Mustervergleich in linearer Zeit (kein ReDoS im Worker).
+- Verworfene Einsendungen speichern auch keine Dateien in R2.
+
+### Intern
+- Formular-Cache-Schlüssel `form:v3:` (neues Feld `filters`)
+- Tests der Shared-Pakete laufen mit einem kleinen Resolve-Hook direkt auf den TS-Quellen
+
+### Update-Hinweis
+- Migration `0006_form_filters.sql` anwenden. Für `$page` den neuen Einbinde-Code (embed.js v0.31.0) kopieren.
+
 ## [0.30.0] – 2026-12-19
 
 ### Hinzugefügt
