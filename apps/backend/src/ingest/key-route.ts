@@ -17,7 +17,9 @@ keyRoute.get("/f/:formId/key", async (c) => {
     "X-Content-Type-Options": "nosniff",
   };
   if (!form || !form.isActive) return c.json({ ok: false, error: "not_found" }, 404, headers);
-  if (form.e2eMode === "off") return c.json({ ok: true, e2e: "off" }, 200, headers);
+  // Datei-Einstellungen, damit embed.js schon vor dem Upload prüfen (und bei E2E verschlüsseln) kann
+  const files = form.files && c.env.FILES ? { maxFiles: form.files.maxFiles, maxFileMb: form.files.maxFileMb, types: form.files.types } : null;
+  if (form.e2eMode === "off") return c.json({ ok: true, e2e: "off", files }, 200, headers);
   const key = form.keys.find((k) => k.alg === (form.e2eMode === "pgp" ? "pgp" : "hpke-x25519-aes256gcm"));
   if (!key) return c.json({ ok: false, error: "no_key" }, 503, headers);
   return c.json(
@@ -26,6 +28,7 @@ keyRoute.get("/f/:formId/key", async (c) => {
       e2e: form.e2eMode,
       key: { kid: key.id, alg: key.alg, publicKey: key.publicKey, fingerprint: key.fingerprint },
       plainFields: form.e2ePlainFields,
+      files,
     },
     200,
     headers,

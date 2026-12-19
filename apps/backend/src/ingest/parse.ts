@@ -8,6 +8,19 @@ import { LIMITS } from "./limits.js";
 
 export type RawFields = Map<string, string[]>;
 
+/** Hochgeladene Datei: Name des Formularfelds und die Datei selbst. */
+export interface RawFile {
+  field: string;
+  file: File;
+}
+
+export interface ParseOptions {
+  /** höchstens so viele Bytes Body (mit Dateien) */
+  maxBody: number;
+  /** Dateien annehmen statt ignorieren (Formular hat Datei-Uploads) */
+  acceptFiles: boolean;
+}
+
 export async function readBodyLimited(req: Request, max: number): Promise<Uint8Array<ArrayBuffer>> {
   const declared = Number(req.headers.get("content-length") ?? "0");
   if (declared > max) throw new IngestError("payload_too_large", 413);
@@ -35,11 +48,17 @@ export async function readBodyLimited(req: Request, max: number): Promise<Uint8A
   return out;
 }
 
-export async function parseFields(req: Request): Promise<{ fields: RawFields; isJson: boolean }> {
+export async function parseFields(
+  req: Request,
+  opts: ParseOptions = { maxBody: LIMITS.maxBodyBytes, acceptFiles: false },
+): Promise<{ fields: RawFields; files: RawFile[]; isJson: boolean }> {
   const rawType = req.headers.get("content-type") ?? "";
   const type = rawType.toLowerCase();
-  const body = await readBodyLimited(req, LIMITS.maxBodyBytes);
+  const isMultipart = type.startsWith("multipart/form-data");
+  // Nur multipart kann Dateien tragen – alles andere bleibt bei der kleinen Grenze
+  const body = await readBodyLimited(req, isMultipart && opts.acceptFiles ? opts.maxBody : LIMITS.maxBodyBytes);
   const fields: RawFields = new Map();
+  const files: RawFile[] = [];
 
   if (type.startsWith("application/json")) {
     let data: unknown;
@@ -55,16 +74,16 @@ export async function parseFields(req: Request): Promise<{ fields: RawFields; is
         .map((x) => (typeof x === "object" ? JSON.stringify(x) : String(x)));
       add(fields, k, values);
     }
-    return { fields, isJson: true };
+    return { fields, files, isJson: true };
   }
 
   if (type.startsWith("application/x-www-form-urlencoded")) {
     const params = new URLSearchParams(new TextDecoder().decode(body));
     for (const [k, v] of params) add(fields, k, [v]);
-    return { fields, isJson: false };
+    return { fields, files, isJson: false };
   }
 
-  if (type.startsWith("multipart/form-data")) {
+  if (isMultipart) {
     let form: FormData;
     try {
       // Original-Header verwenden: die Boundary ist case-sensitiv
@@ -73,10 +92,20 @@ export async function parseFields(req: Request): Promise<{ fields: RawFields; is
       throw new IngestError("invalid_body", 400);
     }
     for (const [k, v] of form) {
-      // Datei-Uploads kommen erst mit R2 (Meilenstein 3)
-      add(fields, k, [typeof v === "string" ? v : `[Datei „${v.name}" ignoriert]`]);
+      if (typeof v === "string") {
+        add(fields, k, [v]);
+        continue;
+      }
+      // Leeres Datei-Feld (nichts ausgewählt) schicken Browser trotzdem mit
+      if (v.size === 0 && v.name === "") continue;
+      if (opts.acceptFiles) {
+        if (files.length >= LIMITS.maxFileParts) throw new IngestError("too_many_files", 422);
+        files.push({ field: k.trim().replace(/\[\]$/, ""), file: v });
+      } else {
+        add(fields, k, [`[Datei „${v.name}“ ignoriert – dieses Formular nimmt keine Dateien an]`]);
+      }
     }
-    return { fields, isJson: false };
+    return { fields, files, isJson: false };
   }
 
   throw new IngestError("unsupported_media_type", 415);
