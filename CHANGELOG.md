@@ -2,6 +2,27 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.30.0] – 2026-12-19
+
+### Hinzugefügt
+- **Sieben Wege zum Einbinden**, im Dashboard unter *Formular → Einbinden*: eigenes Formular, **eingebettet** (`<div data-sendseal-form>`), **Pop-up** an einem beliebigen Button oder Link (`data-sendseal-open`, natives `<dialog>`), schwebender Button, **eigene Formularseite** `/f/<id>` mit **QR-Code** (SVG, im Browser erzeugt), **iframe** mit automatischer Höhe (`?embed=1`) und ohne JavaScript.
+- **Gestaltung pro Formular** (Dashboard-Karte, API-Feld `ui`, Migration `0005_form_ui.sql`): Überschrift, Einleitung, Felder (Name, E-Mail, Telefon, Betreff, Nachricht, Datei-Anhang), Button-Text, Akzentfarbe, Text nach dem Absenden und optionaler Link zur Datenschutzerklärung mit Pflicht-Häkchen. Gilt für alle fertigen Formulare sofort, ohne den Code neu zu kopieren; einzelne Werte lassen sich per `data-*` überschreiben.
+- `TURNSTILE_SITE_KEY` (öffentliche Variable): fertige Formulare und die Formularseite laden Turnstile damit selbst, der Site-Key muss in keinem Schnipsel mehr stehen. `GET /f/:id/key` liefert Gestaltung und Site-Key, `/api/me` zeigt `features.turnstileSiteKey`.
+- Neue Hinweise `ui_file_without_uploads` und `turnstile_site_key_missing`
+
+### Geändert
+- `embed.js` erkennt fertige Formulare selbst und lädt den Formular-Baukasten (vorher nur Kontakt-Widget) nur bei Bedarf und mit festem SRI-Hash nach. Mehrere Varianten auf einer Seite sind möglich.
+
+### Behoben
+- Nach einem Update konnten zwischengespeicherte Formular-Konfigurationen ohne neue Felder aus KV gelesen werden. Der Cache-Schlüssel trägt jetzt eine Schemaversion (`form:v2:`), alte Einträge laufen über ihre TTL aus.
+
+### Sicherheit
+- Die Formularseite zeigt ausschließlich die gespeicherte Gestaltung, nie Inhalte aus der URL. Strenge CSP, iframe-Einbettung nur auf den erlaubten Origins (`frame-ancestors`), sonst gar nicht. Die Seite meldet dem einbettenden Fenster nur ihre Höhe.
+- Datenschutz-Links nur mit `https://`, Farben nur als `#rrggbb`; alle Texte werden als Text gesetzt, nie als HTML.
+
+### Update-Hinweis
+- Migration `0005_form_ui.sql` anwenden. Optional `TURNSTILE_SITE_KEY` in `[vars]` setzen (docs/setup.md, Abschnitt 4).
+
 ## [0.29.0] – 2026-12-19
 
 ### Hinzugefügt
