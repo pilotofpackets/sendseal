@@ -27,12 +27,16 @@ export function renderFields(sub: Submission): RenderedField[] {
   }));
 }
 
+export const SPAM_PREFIX = "[Spam?] ";
+
 export function title(sub: Submission): string {
-  if (sub.presentation?.title) return sub.presentation.title;
-  if (sub.subject) return sub.subject;
-  return sub.envelope
+  // Von einem Filter markiert: immer sichtbar, auch mit eigener Vorlage oder Betreff
+  const prefix = sub.meta.spam ? SPAM_PREFIX : "";
+  if (sub.presentation?.title) return prefix + sub.presentation.title;
+  if (sub.subject) return prefix + sub.subject;
+  return prefix + (sub.envelope
     ? `🔒 Neue verschlüsselte Nachricht über „${sub.formName}"`
-    : `Neue Nachricht über „${sub.formName}"`;
+    : `Neue Nachricht über „${sub.formName}"`);
 }
 
 export const E2E_NOTICE =
@@ -89,7 +93,7 @@ export function attachmentLines(sub: Submission): string[] {
 
 export function footer(sub: Submission): string {
   const parts = [`Formular: ${sub.formName}`, `Zeit: ${sub.meta.receivedAt}`];
-  if (sub.meta.origin) parts.push(`Seite: ${sub.meta.origin}`);
+  if (sub.meta.origin || sub.meta.page) parts.push(`Seite: ${(sub.meta.origin ?? "") + (sub.meta.page ?? "")}`);
   parts.push(`ID: ${sub.id}`);
   return parts.join(" · ");
 }
