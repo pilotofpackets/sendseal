@@ -126,6 +126,20 @@ Ein Update ist damit:
 git pull && pnpm install && pnpm --filter @sendseal/backend run deploy
 ```
 
+Wurde doch einmal nur `wrangler deploy` ausgeführt, zeigt das Dashboard Admins oben einen Hinweis „Datenbank-Update fehlt" mit dem Befehl zum Nachholen. Offene Migrationen zeigt auch:
+
+```bash
+pnpm --silent cli status --remote
+```
+
+Vor größeren Updates lohnt sich eine Sicherung der Datenbank (zusätzlich kann D1 per Time Travel auf einen früheren Stand zurück, im Free-Plan 7 Tage):
+
+```bash
+pnpm --filter @sendseal/backend exec wrangler d1 export DB --remote --output sendseal-backup.sql
+```
+
+Die Sicherung enthält nur Konfiguration (Formulare, verschlüsselte Kanal-Ziele, öffentliche Schlüssel), keine Nachrichten.
+
 Eigene Domain: `pnpm cli setup --domain f.sendseal.de` (oder in `wrangler.toml` die Zeile `routes = [{ pattern = "f.sendseal.de", custom_domain = true }]` ganz oben einkommentieren und `PUBLIC_BASE_URL` setzen), dann erneut deployen. Test:
 
 ```bash

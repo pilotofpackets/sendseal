@@ -8,3 +8,5 @@ dist/
 .DS_Store
 coverage/
 .assets/
+# Datenbank-Sicherungen (docs/setup.md, Abschnitt 5)
+sendseal-backup*.sql
