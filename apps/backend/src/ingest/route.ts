@@ -16,6 +16,7 @@ import { IngestError } from "./errors.js";
 import { openUrlFor, parseEnvelope } from "./envelope.js";
 import { storeFiles } from "../files/store.js";
 import { checkFiles, maxBodyFor } from "./files.js";
+import { hostedPage } from "../hosted-page.js";
 import { extractControl, isValidEmail, userFields } from "./fields.js";
 import { parseFields } from "./parse.js";
 import { checkOrigin, checkRateLimit, detectBot, requestOrigin, verifyTurnstile } from "./protect.js";
@@ -38,9 +39,14 @@ ingest.options("/f/:formId", async (c) => {
   return new Response(null, { status: 204, headers: corsHeaders(form, origin) });
 });
 
-ingest.get("/f/:formId", () =>
-  htmlPage(405, "Nur für Formulare", "Diese Adresse nimmt Formulare per POST entgegen.", null, { Allow: "POST" }),
-);
+// Gehostete Formularseite (wenn eingeschaltet), sonst Hinweis
+ingest.get("/f/:formId", async (c) => {
+  const form = await loadFormConfig(c.env, c.req.param("formId")).catch(() => null);
+  if (form?.isActive && form.ui.hostedPage) {
+    return hostedPage(form, { embed: c.req.query("embed") === "1", turnstileSiteKey: c.env.TURNSTILE_SITE_KEY ?? null });
+  }
+  return htmlPage(405, "Nur für Formulare", "Diese Adresse nimmt Formulare per POST entgegen.", null, { Allow: "POST" });
+});
 
 ingest.post("/f/:formId", async (c) => {
   const req = c.req.raw;
@@ -54,7 +60,7 @@ ingest.post("/f/:formId", async (c) => {
     if (!form) throw new IngestError("not_found", 404);
     if (!form.isActive) throw new IngestError("form_disabled", 403);
 
-    checkOrigin(form, req);
+    checkOrigin(form, req, c.env.PUBLIC_BASE_URL);
     await checkRateLimit(c.env, form, req);
 
     // Dateien nur, wenn das Formular sie erlaubt und ein R2-Bucket da ist

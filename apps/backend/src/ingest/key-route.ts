@@ -19,7 +19,10 @@ keyRoute.get("/f/:formId/key", async (c) => {
   if (!form || !form.isActive) return c.json({ ok: false, error: "not_found" }, 404, headers);
   // Datei-Einstellungen, damit embed.js schon vor dem Upload prüfen (und bei E2E verschlüsseln) kann
   const files = form.files && c.env.FILES ? { maxFiles: form.files.maxFiles, maxFileMb: form.files.maxFileMb, types: form.files.types } : null;
-  if (form.e2eMode === "off") return c.json({ ok: true, e2e: "off", files }, 200, headers);
+  // Gestaltung fertiger Formulare (öffentlich) und Turnstile-Site-Key, wenn das Formular Turnstile verlangt
+  const { hostedPage: _hosted, ...ui } = form.ui;
+  const turnstile = (form.turnstileRequired || form.e2eMode !== "off") && c.env.TURNSTILE_SITE_KEY ? c.env.TURNSTILE_SITE_KEY : null;
+  if (form.e2eMode === "off") return c.json({ ok: true, e2e: "off", files, ui, turnstile }, 200, headers);
   const key = form.keys.find((k) => k.alg === (form.e2eMode === "pgp" ? "pgp" : "hpke-x25519-aes256gcm"));
   if (!key) return c.json({ ok: false, error: "no_key" }, 503, headers);
   return c.json(
@@ -29,6 +32,8 @@ keyRoute.get("/f/:formId/key", async (c) => {
       key: { kid: key.id, alg: key.alg, publicKey: key.publicKey, fingerprint: key.fingerprint },
       plainFields: form.e2ePlainFields,
       files,
+      ui,
+      turnstile,
     },
     200,
     headers,

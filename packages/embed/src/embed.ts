@@ -16,8 +16,11 @@
  * im Browser mit dem öffentlichen Schlüssel (PGP oder Web-Modus/HPKE). Die Krypto-Bibliothek wird nur dann
  * nachgeladen – mit festgeschriebenem SRI-Hash.
  *
- * Kontakt-Widget (schwebender Button mit fertigem Formular): data-widget="FORM_ID" am Skript-Tag,
- * Optionen siehe widget.ts. Das Widget-Skript wird nur dann nachgeladen, mit SRI-Hash.
+ * Fertige Formulare (Gestaltung aus dem Dashboard, Optionen siehe widget.ts) – das Skript dafür wird nur dann
+ * nachgeladen, mit SRI-Hash:
+ *   <div data-sendseal-form="FORM_ID"></div>                 eingebettetes Formular
+ *   <button data-sendseal-open="FORM_ID">Kontakt</button>    Pop-up an einem eigenen Button oder Link
+ *   data-widget="FORM_ID" am Skript-Tag                       schwebender Button
  *
  * Datei-Uploads: <input type="file" name="anhang" multiple> im Formular genügt, wenn das Formular serverseitig
  * Uploads erlaubt. Anzahl, Größe und Typ werden vorab geprüft; bei E2E werden die Dateien im Browser verschlüsselt.
@@ -37,6 +40,7 @@ import {
   type CryptoLoaders,
   type KeyInfo,
 } from "./e2e.js";
+import type { UiOptions } from "./globals.js";
 
 const script = document.currentScript as HTMLScriptElement | null;
 const scriptOrigin = script?.src ? new URL(script.src).origin : location.origin;
@@ -174,33 +178,75 @@ function init(): void {
   document.querySelectorAll<HTMLFormElement>(selector).forEach(bind);
 }
 
-function initWidget(): void {
+const FORM_ID = /^[0-9A-Za-z_-]{8,64}$/;
+
+/** Optionen fertiger Formulare aus data-*-Attributen; prefix "" (Element) oder "widget" (Skript-Tag) */
+function uiOptions(d: DOMStringMap, formId: string, prefix = ""): UiOptions {
+  const get = (name: string): string | undefined => {
+    const key = prefix ? prefix + name.charAt(0).toUpperCase() + name.slice(1) : name;
+    const v = d[key];
+    return v === undefined || v === "" ? undefined : v;
+  };
+  const fields = get("fields");
+  const opts: UiOptions = { formId, endpoint: endpointBase };
+  const set = <K extends keyof UiOptions>(k: K, v: UiOptions[K] | undefined) => {
+    if (v !== undefined) opts[k] = v;
+  };
+  set("title", get("title"));
+  set("intro", get("intro"));
+  set("submit", get("submit"));
+  set("color", get("color"));
+  set("success", get("successMessage"));
+  set("privacyUrl", get("privacyUrl"));
+  set("fingerprint", get("fingerprint"));
+  set("turnstile", get("turnstile"));
+  set("fields", fields?.split(/[\s,]+/).filter(Boolean));
+  return opts;
+}
+
+/** Fertige Formulare: eingebettet, Pop-up, schwebender Button – Bundle nur laden, wenn gebraucht */
+function initUi(): void {
   const d = script?.dataset;
-  const formId = d?.widget;
-  if (!d || !formId) return;
-  if (!/^[0-9A-Za-z_-]{8,64}$/.test(formId)) {
-    console.warn("SendSeal: ungültige Form-ID in data-widget");
-    return;
-  }
+  const widgetId = d?.widget && FORM_ID.test(d.widget) ? d.widget : null;
+  if (d?.widget && !widgetId) console.warn("SendSeal: ungültige Form-ID in data-widget");
+  const inlines = Array.from(document.querySelectorAll<HTMLElement>("[data-sendseal-form]")).filter((e) => FORM_ID.test(e.dataset.sendsealForm ?? ""));
+  const triggers = Array.from(document.querySelectorAll<HTMLElement>("[data-sendseal-open]")).filter((e) => FORM_ID.test(e.dataset.sendsealOpen ?? ""));
+  if (!widgetId && inlines.length === 0 && triggers.length === 0) return;
   loadBundle("__SendSealWidget", new URL(__WIDGET_PATH__, bundleBase).toString(), __WIDGET_INTEGRITY__)
-    .then((w) =>
-      w.mount({
-        formId,
-        title: d.widgetTitle || "Schreib uns",
-        button: d.widgetButton || "Kontakt",
-        color: d.widgetColor || null,
-        position: d.widgetPosition === "left" ? "left" : "right",
-        fingerprint: d.widgetFingerprint || null,
-        turnstile: d.widgetTurnstile || null,
-      }),
-    )
-    .catch(() => console.warn("SendSeal: Widget konnte nicht geladen werden"));
+    .then((ui) => {
+      for (const e of inlines) void ui.inline(e, { ...uiOptions(e.dataset, e.dataset.sendsealForm!), hosted: e.dataset.hosted === "1" });
+      for (const e of triggers) ui.popup(e, uiOptions(e.dataset, e.dataset.sendsealOpen!));
+      if (widgetId && d) {
+        void ui.mount({
+          ...uiOptions(d, widgetId, "widget"),
+          button: d.widgetButton || "Kontakt",
+          position: d.widgetPosition === "left" ? "left" : "right",
+        });
+      }
+    })
+    .catch(() => console.warn("SendSeal: Formular konnte nicht geladen werden"));
+}
+
+/** Gehostete Seite im iframe: Höhe an die einbettende Seite melden (nur die Zahl, keine Inhalte) */
+function reportHeight(): void {
+  if (document.documentElement.dataset.sendsealHosted !== "embed" || window.parent === window) return;
+  let last = 0;
+  const send = () => {
+    const h = Math.ceil(document.documentElement.scrollHeight);
+    if (h !== last) {
+      last = h;
+      window.parent.postMessage({ sendseal: "resize", height: h }, "*");
+    }
+  };
+  new ResizeObserver(send).observe(document.body);
+  send();
 }
 
 window.SendSeal = { version: VERSION, bind };
 const start = () => {
   init();
-  initWidget();
+  initUi();
+  reportHeight();
 };
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
 else start();

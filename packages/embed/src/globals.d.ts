@@ -14,14 +14,30 @@ export interface SendSealHpke {
   seal(publicKey: string, text: string, info: string): Promise<string>;
 }
 
-export interface WidgetConfig {
-  formId: string;
+/** Gestaltung eines fertigen Formulars (aufgelöst aus Dashboard-Vorgaben und Seiten-Optionen) */
+export interface UiConfig {
   title: string;
-  button: string;
-  color: string | null;
-  position: "right" | "left";
-  fingerprint: string | null;
-  turnstile: string | null;
+  intro: string;
+  fields: ("name" | "email" | "phone" | "subject" | "message" | "file")[];
+  submit: string;
+  color: string;
+  success: string;
+  privacyUrl: string;
+}
+
+/** Optionen von der Webseite (data-*), überschreiben die Dashboard-Gestaltung */
+export interface UiOptions extends Partial<Omit<UiConfig, "fields">> {
+  formId: string;
+  /** Basis-URL der SendSeal-Installation */
+  endpoint: string;
+  fields?: string[];
+  fingerprint?: string;
+  turnstile?: string;
+  /** nur schwebender Button */
+  button?: string;
+  position?: "right" | "left";
+  /** gehostete Formularseite /f/<id> */
+  hosted?: boolean;
 }
 
 declare global {
@@ -37,7 +53,11 @@ declare global {
     SendSeal?: { version: string; bind: (form: HTMLFormElement) => void };
     __SendSealPGP?: SendSealPgp;
     __SendSealHPKE?: SendSealHpke;
-    __SendSealWidget?: { mount(cfg: WidgetConfig): void };
+    __SendSealWidget?: {
+      mount(opts: UiOptions): Promise<void>;
+      inline(container: HTMLElement, opts: UiOptions): Promise<void>;
+      popup(trigger: HTMLElement, opts: UiOptions): void;
+    };
     turnstile?: {
       reset(container?: Element | string): void;
       render?(container: Element | string, options: { sitekey: string }): string;

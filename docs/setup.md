@@ -46,7 +46,7 @@ Die ausgegebenen IDs in `apps/backend/wrangler.toml` eintragen (`database_id` bz
 pnpm --filter @sendseal/backend db:migrate:remote
 ```
 
-Den Befehl nach jedem Update erneut ausführen. Er wendet nur neue Migrationen an (z. B. `0002_telegram_links.sql` ab v0.21, `0003_api_keys.sql` ab v0.28, `0004_file_uploads.sql` ab v0.29).
+Den Befehl nach jedem Update erneut ausführen. Er wendet nur neue Migrationen an (z. B. `0002_telegram_links.sql` ab v0.21, `0003_api_keys.sql` ab v0.28, `0004_file_uploads.sql` ab v0.29, `0005_form_ui.sql` ab v0.30).
 
 ## 2. Secrets setzen
 
@@ -85,7 +85,14 @@ export SENDSEAL_SECRETS_KEY='<derselbe Wert>'
 pnpm --filter @sendseal/backend exec wrangler secret put TURNSTILE_SECRET
 ```
 
-3. Den **Site Key** auf der Webseite im Formular verwenden (siehe Abschnitt 8).
+3. Den **Site Key** auf der Webseite im Formular verwenden (siehe Abschnitt 8). Für fertige Formulare und die Formularseite zusätzlich als öffentliche Variable hinterlegen, dann muss er in keinem Code-Schnipsel stehen:
+
+```toml
+# apps/backend/wrangler.toml → [vars]
+TURNSTILE_SITE_KEY = "0x4AAAA…"
+```
+
+   Die Domain der Formularseite (z. B. `f.sendseal.de`) muss dann ebenfalls im Turnstile-Widget eingetragen sein.
 
 ## 5. Deployen und eigene Domain
 
@@ -236,11 +243,27 @@ pnpm --silent cli form:set --form <FORM_ID> --plain email --remote
 
 ## 8. Auf der Webseite einbinden
 
-**Mit embed.js** (AJAX, Spam-Schutz und E2E automatisch):
+Es gibt sieben Wege, je nach Einsatz. Den fertigen Code mit dem richtigen SRI-Hash, Fingerprint und Site-Key zeigt das Dashboard unter *Formular → Einbinden*.
+
+| Variante | Wofür | Code |
+|---|---|---|
+| Eigenes Formular | volle Kontrolle über HTML und CSS | `<form data-sendseal="FORM_ID">` |
+| Eingebettet | fertiges Formular an einer Stelle der Seite | `<div data-sendseal-form="FORM_ID"></div>` |
+| Pop-up | beliebiger Button oder Link öffnet einen Dialog | `<button data-sendseal-open="FORM_ID">Kontakt</button>` |
+| Schwebender Button | Kontakt-Widget unten rechts auf jeder Seite | `<script … data-widget="FORM_ID">` |
+| Formularseite | Link, QR-Code, Mail-Signatur, Social-Media-Profil | `https://f.sendseal.de/f/FORM_ID` |
+| iframe | Baukästen und Tools, die keine Skripte erlauben | `<iframe src="…/f/FORM_ID?embed=1">` |
+| Ohne JavaScript | klassischer POST mit Weiterleitung | `<form action="…/f/FORM_ID" method="POST">` |
+
+Alle Varianten außer „Ohne JavaScript“ können E2E. „Eingebettet“, „Pop-up“, „Schwebender Button“, „Formularseite“ und „iframe“ nutzen die **Gestaltung** aus dem Dashboard (Überschrift, Einleitung, Felder, Button-Text, Akzentfarbe, Text nach dem Absenden, Datenschutz-Häkchen). Änderungen dort gelten sofort überall, ohne dass jemand den Code auf der Webseite neu kopieren muss.
+
+### Eigenes Formular (embed.js)
+
+AJAX, Spam-Schutz und E2E automatisch:
 
 ```html
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-<script src="https://f.sendseal.de/v/0.27.0/embed.js"
+<script src="https://f.sendseal.de/v/0.30.0/embed.js"
         integrity="sha384-…" crossorigin="anonymous" defer></script>
 
 <form data-sendseal="FORM_ID" data-fingerprint="5825 A9F4 2B86 …">
@@ -252,24 +275,67 @@ pnpm --silent cli form:set --form <FORM_ID> --plain email --remote
 </form>
 ```
 
-- **Den fertigen Code mit dem richtigen Hash** liefern das Dashboard (Formular → Einbinden) und `pnpm --silent cli snippet --form <FORM_ID>`.
-- `integrity` (Subresource Integrity): Der Browser führt `embed.js` nur aus, wenn es exakt der veröffentlichten Version entspricht. `embed.js` lädt die Krypto-Bibliothek (PGP bzw. HPKE für den Web-Modus) seinerseits nur mit festem Hash. Wer die Dateien auf dem Server austauscht, kann die Verschlüsselung also nicht aushebeln. Versionierte Dateien unter `/v/` ändern sich nie. Neue Funktionen gibt es, wenn man den neuen Code kopiert.
+- Den Code liefern auch `pnpm --silent cli snippet --form <FORM_ID>`.
+- `integrity` (Subresource Integrity): Der Browser führt `embed.js` nur aus, wenn es exakt der veröffentlichten Version entspricht. `embed.js` lädt Krypto-Bibliothek und Formular-Baukasten seinerseits nur mit festem Hash. Wer die Dateien auf dem Server austauscht, kann die Verschlüsselung also nicht aushebeln. Versionierte Dateien unter `/v/` ändern sich nie. Neue Funktionen gibt es, wenn man den neuen Code kopiert.
 - Ohne Pinning geht weiterhin `<script src="https://f.sendseal.de/embed.js" defer></script>` (immer die neueste Version). Für E2E-Formulare ist die gepinnte Variante dringend empfohlen.
 - `data-fingerprint` nur bei E2E-Formularen. Den Wert zeigt das Dashboard, bei PGP auch `key:add`. Er schützt davor, dass jemand den Schlüssel austauscht. `embed.js` rechnet den Fingerprint vor dem Verschlüsseln selbst nach.
 - `data-success-message`, `data-redirect` und `data-keep-values` passen das Verhalten an.
 
-**Kontakt-Widget** (schwebender Button mit fertigem Formular, eine Zeile vor `</body>`):
+### Fertige Formulare: eingebettet, Pop-up, schwebender Button
+
+Ein `<script>`-Tag (wie oben, ohne Turnstile-Skript) und ein Element:
 
 ```html
-<script src="https://f.sendseal.de/v/0.27.0/embed.js" integrity="sha384-…" crossorigin="anonymous" defer
-        data-widget="FORM_ID" data-widget-title="Schreib uns" data-widget-button="Kontakt"></script>
+<!-- an dieser Stelle der Seite -->
+<div data-sendseal-form="FORM_ID"></div>
+
+<!-- als Dialog; jedes Element geht, auch ein Link im Menü -->
+<a href="#kontakt" data-sendseal-open="FORM_ID">Kontakt</a>
+
+<!-- schwebender Button: Attribute direkt am Skript-Tag -->
+<script src="https://f.sendseal.de/v/0.30.0/embed.js" integrity="sha384-…" crossorigin="anonymous" defer
+        data-widget="FORM_ID" data-widget-button="Kontakt"></script>
 ```
 
-Optionen: `data-widget-color="#9f2a2a"`, `data-widget-position="left"`, bei E2E `data-widget-fingerprint="…"`, mit Turnstile `data-widget-turnstile="SITE_KEY"` (das Widget lädt Turnstile selbst). Das Widget-Skript (5 KB) wird nur dann nachgeladen, mit festem SRI-Hash. Den fertigen Code zeigt das Dashboard unter *Einbinden → Kontakt-Widget*.
+- Mehrere Varianten auf einer Seite sind kein Problem (z. B. eingebettet auf der Kontaktseite und Pop-up im Menü).
+- Einzelne Werte der Gestaltung lassen sich am Element überschreiben: `data-title`, `data-intro`, `data-submit`, `data-color`, `data-success-message`, `data-privacy-url`, `data-fields="name,email,phone,subject,message,file"`. Am Skript-Tag dieselben mit Präfix `data-widget-…`, dazu `data-widget-position="left"`.
+- E2E: `data-fingerprint` (bzw. `data-widget-fingerprint`) wie oben.
+- Turnstile lädt das Formular selbst. Den Site-Key nimmt es aus `TURNSTILE_SITE_KEY` (Abschnitt 4) oder aus `data-turnstile`.
+- Feldnamen in der Nachricht: `name`, `email`, `telefon`, `betreff`, `nachricht`, `anhang`, mit Datenschutz-Link zusätzlich `datenschutz`.
+- Das Formular bringt sein CSS als `<style>` mit (Klassen mit Präfix `ssw-`). Seiten mit strenger Content-Security-Policy brauchen `style-src 'unsafe-inline'`, alternativ das eigene Formular nutzen. `script-src` und `connect-src` müssen die SendSeal-Domain erlauben, bei Turnstile auch `https://challenges.cloudflare.com` (`script-src`, `frame-src`).
+- Der Pop-up-Dialog ist ein natives `<dialog>`: Escape oder ein Klick daneben schließt, der Fokus springt danach zum Auslöser zurück.
 
-**Ohne JavaScript:** siehe `pnpm --silent cli snippet --form <FORM_ID>`. Formulare mit E2E funktionieren nur mit JavaScript.
+### Formularseite und iframe
 
-**Mit Dateien** (wenn das Formular Uploads erlaubt, siehe Abschnitt 12): einfach ein Datei-Feld ins Formular, der Name ist frei wählbar. `embed.js` prüft Anzahl, Größe und Typ schon vor dem Upload und verschlüsselt bei E2E jede Datei im Browser. Ohne JavaScript braucht das `<form>` zusätzlich `enctype="multipart/form-data"`.
+Unter *Gestaltung → Eigene Formularseite* einschalten. Dann gibt es
+
+- `https://f.sendseal.de/f/FORM_ID` als eigenständige Seite, zum Verlinken oder als QR-Code (das Dashboard erzeugt ihn als SVG, im Browser, ohne externen Dienst),
+- `https://f.sendseal.de/f/FORM_ID?embed=1` für iframes (transparenter Hintergrund, ohne Rahmen).
+
+```html
+<iframe id="sendseal-FORM_ID" src="https://f.sendseal.de/f/FORM_ID?embed=1" title="Kontakt"
+        style="width:100%;height:520px;border:0" loading="lazy"></iframe>
+<script>
+  addEventListener("message", (e) => {
+    const f = document.getElementById("sendseal-FORM_ID");
+    if (e.origin !== "https://f.sendseal.de" || e.source !== f?.contentWindow || e.data?.sendseal !== "resize") return;
+    f.style.height = e.data.height + "px";
+  });
+</script>
+```
+
+- Das kleine Skript passt die Höhe an. Die Seite meldet dafür nur ihre Höhe, keine Inhalte. Ohne Skript bleibt die feste Höhe.
+- Einbetten erlaubt die Seite nur auf den eingetragenen Origins (`frame-ancestors`). Ohne Origins geht es überall. Die Seite selbst darf immer an ihr Formular senden.
+- Inhalte der Seite kommen ausschließlich aus der gespeicherten Gestaltung, nie aus der URL.
+- Ist das Formular pausiert oder die Seite aus, antwortet die Adresse wie bisher mit dem Hinweis „Nur für Formulare“.
+
+### Ohne JavaScript
+
+Siehe `pnpm --silent cli snippet --form <FORM_ID>`. Formulare mit E2E funktionieren nur mit JavaScript.
+
+### Mit Dateien
+
+Wenn das Formular Uploads erlaubt (siehe Abschnitt 12): im eigenen Formular einfach ein Datei-Feld ergänzen, in fertigen Formularen das Feld „Datei-Anhang“ unter *Gestaltung* einschalten. Im eigenen Formular ist der Name frei wählbar, der Name ist frei wählbar. `embed.js` prüft Anzahl, Größe und Typ schon vor dem Upload und verschlüsselt bei E2E jede Datei im Browser. Ohne JavaScript braucht das `<form>` zusätzlich `enctype="multipart/form-data"`.
 
 ```html
 <input type="file" name="anhang" multiple accept=".pdf,.jpg,.png">

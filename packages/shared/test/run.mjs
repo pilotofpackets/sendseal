@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describeCondition, parseCondition, readCondition, selectRoutes } from "../src/routing.ts";
 import { applyTemplate, parseTemplate, readTemplate, templatePlaceholders } from "../src/template.ts";
 import { fileExtension, formatBytes, isAllowedFile, parseFileSettings, readFileSettings } from "../src/files.ts";
+import { DEFAULT_UI, parseUiSettings, readUiSettings } from "../src/ui.ts";
 
 let failed = 0;
 const t = (name, fn) => {
@@ -150,6 +151,26 @@ t("Datei-Endung und Typprüfung", () => {
   assert.ok(!isAllowedFile("pdf", s));
   assert.equal(formatBytes(500), "500 B");
   assert.equal(formatBytes(1536 * 1024), "1,5 MB");
+});
+
+t("Gestaltung: Standardwerte, Feldreihenfolge, Prüfungen", () => {
+  assert.deepEqual(parseUiSettings({}), DEFAULT_UI);
+  const u = parseUiSettings({ fields: ["message", "name", "file"], color: "#ABCDEF", title: "  Hallo\nWelt ", intro: "a\r\n\r\nb" });
+  assert.deepEqual(u.fields, ["name", "message", "file"]);
+  assert.equal(u.color, "#abcdef");
+  assert.equal(u.title, "Hallo Welt");
+  assert.equal(u.intro, "a\n\nb");
+  assert.equal(parseUiSettings({ title: "   " }).title, DEFAULT_UI.title);
+  assert.throws(() => parseUiSettings({ fields: ["name", "phone"] }), /E-Mail oder Nachricht/);
+  assert.throws(() => parseUiSettings({ fields: ["email", "geburtstag"] }), /Erlaubte Felder/);
+  assert.throws(() => parseUiSettings({ color: "red" }), /color/);
+  assert.throws(() => parseUiSettings({ privacyUrl: "http://example.com" }), /https/);
+  assert.throws(() => parseUiSettings({ privacyUrl: 'https://x.de/"><script>' }), /https/);
+  assert.throws(() => parseUiSettings({ submit: "x".repeat(41) }), /zu lang/);
+  assert.throws(() => parseUiSettings({ hostedPage: "ja" }), /hostedPage/);
+  assert.throws(() => parseUiSettings([]), /Objekt/);
+  assert.deepEqual(readUiSettings(null), DEFAULT_UI);
+  assert.deepEqual(readUiSettings("{kaputt"), DEFAULT_UI);
 });
 
 if (failed) process.exit(1);

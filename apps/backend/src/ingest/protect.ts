@@ -21,8 +21,11 @@ export function requestOrigin(req: Request): string | null {
   return toOrigin(req.headers.get("origin")) ?? toOrigin(req.headers.get("referer"));
 }
 
-export function checkOrigin(form: FormConfig, req: Request): void {
-  if (!isOriginAllowed(form, requestOrigin(req))) {
+export function checkOrigin(form: FormConfig, req: Request, publicBase?: string): void {
+  const origin = requestOrigin(req);
+  // Gehostete Formularseite (/f/<id>) läuft auf der eigenen Domain – immer erlaubt, wenn eingeschaltet
+  if (form.ui.hostedPage && origin && (origin === new URL(req.url).origin || origin === toOrigin(publicBase ?? null))) return;
+  if (!isOriginAllowed(form, origin)) {
     throw new IngestError("origin_not_allowed", 403);
   }
 }
