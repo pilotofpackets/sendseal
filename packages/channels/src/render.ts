@@ -2,7 +2,7 @@
  * Darstellung einer Einsendung, unabhängig vom Kanal.
  * Alle Nutzereingaben gelten als unsicher und werden erst im jeweiligen Kanal escaped.
  */
-import type { Submission } from "@sendseal/shared";
+import { formatBytes, formatDay, type Submission } from "@sendseal/shared";
 
 export interface RenderedField {
   name: string;
@@ -47,6 +47,46 @@ export function openUrl(sub: Submission): string | null {
   return sub.envelope && sub.envelope.alg !== "pgp" && sub.openUrl ? sub.openUrl : null;
 }
 
+export interface AttachmentInfo {
+  /** Überschrift, z. B. „Anhänge (2)“ */
+  heading: string;
+  /** einzelne Dateien; url = null, wenn sie nur über „Nachricht öffnen“ sinnvoll ist (Web-Modus) */
+  items: { label: string; url: string | null }[];
+  note: string;
+}
+
+/** Anhänge für die Darstellung – null, wenn es keine gibt. */
+export function attachments(sub: Submission): AttachmentInfo | null {
+  const files = sub.files ?? [];
+  if (files.length === 0) return null;
+  const until = formatDay(files[0]!.expiresOn);
+  const heading = files.length === 1 ? "Anhang" : `Anhänge (${files.length})`;
+  if (openUrl(sub)) {
+    // Web-Modus: Schlüssel und Dateinamen stecken im verschlüsselten Text – Download nur über /open/
+    const total = files.reduce((n, f) => n + f.size, 0);
+    return {
+      heading,
+      items: [{ label: `${files.length} verschlüsselte Datei${files.length === 1 ? "" : "en"}, ${formatBytes(total)}`, url: null }],
+      note: `Herunterladen über „${OPEN_LABEL}“ – abrufbar bis ${until}.`,
+    };
+  }
+  const pgp = sub.envelope?.alg === "pgp";
+  return {
+    heading,
+    items: files.map((f) => ({ label: `${f.name} (${formatBytes(f.size)})`, url: f.url })),
+    note: pgp
+      ? `Verschlüsselt – mit deinem PGP-Programm öffnen. Abrufbar bis ${until}, danach automatisch gelöscht.`
+      : `Abrufbar bis ${until}, danach automatisch gelöscht.`,
+  };
+}
+
+/** Anhänge als Textzeilen (Mail-Text, Webhook-freie Kanäle) */
+export function attachmentLines(sub: Submission): string[] {
+  const a = attachments(sub);
+  if (!a) return [];
+  return [`${a.heading}:`, ...a.items.map((i) => (i.url ? `- ${i.label}: ${i.url}` : `- ${i.label}`)), a.note];
+}
+
 export function footer(sub: Submission): string {
   const parts = [`Formular: ${sub.formName}`, `Zeit: ${sub.meta.receivedAt}`];
   if (sub.meta.origin) parts.push(`Seite: ${sub.meta.origin}`);
@@ -66,6 +106,8 @@ export function plainText(sub: Submission): string {
       lines.push(f.value.includes("\n") ? `${f.label}:\n${f.value}\n` : `${f.label}: ${f.value}`);
     }
   }
+  const files = attachmentLines(sub);
+  if (files.length) lines.push("", ...files);
   lines.push("", "—", footer(sub));
   return lines.join("\n");
 }

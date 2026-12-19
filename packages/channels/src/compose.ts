@@ -3,7 +3,7 @@
  * Werte werden vor dem Escapen gekürzt, damit keine Escape-Sequenzen zerschnitten werden.
  */
 import type { Submission } from "@sendseal/shared";
-import { E2E_NOTICE, OPEN_LABEL, OPEN_TOO_LONG, footer, openUrl, renderFields, title, truncate } from "./render.js";
+import { E2E_NOTICE, OPEN_LABEL, OPEN_TOO_LONG, attachments, footer, openUrl, renderFields, title, truncate } from "./render.js";
 
 export interface ChatFormat {
   escape: (s: string) => string;
@@ -30,7 +30,20 @@ export function composeChatMessage(sub: Submission, fmt: ChatFormat): string {
     open = link.length <= room ? link : fmt.italic(fmt.escape(OPEN_TOO_LONG));
   }
 
-  const budget = fmt.maxLength - head.length - foot.length - cutNotice.length - notice.length - open.length - 16;
+  // Anhänge: Links haben Vorrang vor langen Feldwerten; passt die Liste nicht, nur eine Zusammenfassung
+  let files = "";
+  const att = attachments(sub);
+  if (att) {
+    const full = [
+      fmt.bold(fmt.escape(`📎 ${att.heading}`)),
+      ...att.items.map((i) => (i.url ? `• ${fmt.link(i.url, fmt.escape(i.label))}` : `• ${fmt.escape(i.label)}`)),
+      fmt.italic(fmt.escape(att.note)),
+    ].join("\n");
+    const room = fmt.maxLength - head.length - foot.length - notice.length - open.length - cutNotice.length - 64;
+    files = full.length <= room ? full : fmt.italic(fmt.escape(`📎 ${att.heading} – Links in der E-Mail bzw. im Webhook.`));
+  }
+
+  const budget = fmt.maxLength - head.length - foot.length - cutNotice.length - notice.length - open.length - files.length - 16;
   const lines: string[] = [];
   let used = 0;
   let cut = false;
@@ -57,5 +70,5 @@ export function composeChatMessage(sub: Submission, fmt: ChatFormat): string {
     used += line.length + 1;
   }
 
-  return [head, notice, open, lines.join("\n"), cut ? cutNotice : "", foot].filter(Boolean).join("\n\n");
+  return [head, notice, open, lines.join("\n"), cut ? cutNotice : "", files, foot].filter(Boolean).join("\n\n");
 }

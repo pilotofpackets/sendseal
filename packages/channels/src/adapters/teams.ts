@@ -5,7 +5,7 @@
  */
 import type { Submission } from "@sendseal/shared";
 import { postJson } from "../http.js";
-import { E2E_NOTICE, OPEN_LABEL, footer, openUrl, renderFields, title, truncate } from "../render.js";
+import { E2E_NOTICE, OPEN_LABEL, attachments, footer, openUrl, renderFields, title, truncate } from "../render.js";
 import type { ChannelAdapter } from "../types.js";
 import { asObject, requireHttpsUrl } from "../validate.js";
 
@@ -46,6 +46,15 @@ function buildCard(sub: Submission): CardElement {
       { type: "TextBlock", text: defuse(f.label), weight: "Bolder", wrap: true, spacing: "Medium" },
       { type: "TextBlock", text: defuse(truncate(f.value, MAX_VALUE)), wrap: true },
     );
+  }
+  const att = attachments(sub);
+  if (att) {
+    body.push({ type: "TextBlock", text: `📎 ${att.heading}`, weight: "Bolder", wrap: true, spacing: "Medium" });
+    for (const i of att.items) {
+      // URLs sind URL-sicher; nur der Name wird entschärft
+      body.push({ type: "TextBlock", text: i.url ? `[${defuse(i.label).replace(/[[\]]/g, "")}](${i.url})` : defuse(i.label), wrap: true });
+    }
+    body.push({ type: "TextBlock", text: att.note, wrap: true, isSubtle: true, size: "Small" });
   }
   body.push({ type: "TextBlock", text: defuse(footer(sub)), isSubtle: true, size: "Small", wrap: true, spacing: "Large" });
 
