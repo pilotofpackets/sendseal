@@ -10,11 +10,13 @@
  * Nicht gefundene Formulare werden nur im Arbeitsspeicher gemerkt,
  * damit zufällige IDs keine KV-Schreibzugriffe verbrauchen (Free-Tier: 1.000/Tag).
  */
-import { readFileSettings, type ChannelRef, type ChannelType, type E2eMode, type FormConfig, type FormKey, type KeyAlg, type RouteConfig } from "@sendseal/shared";
+import { readFileSettings, readUiSettings, type ChannelRef, type ChannelType, type E2eMode, type FormConfig, type FormKey, type KeyAlg, type RouteConfig } from "@sendseal/shared";
 import type { Env } from "../env.js";
 
 const FORM_ID_PATTERN = /^[0-9A-Za-z_-]{8,64}$/;
-const KV_PREFIX = "form:v1:";
+// Version hochzählen, sobald sich FormConfig ändert: alte Cache-Einträge (ohne neue Felder) werden dann
+// nach einem Update nicht mehr gelesen und laufen über ihre TTL aus. v2: files (v0.29), ui (v0.30).
+const KV_PREFIX = "form:v2:";
 const MEMORY_TTL_MS = 30_000;
 const MEMORY_MAX_ENTRIES = 500;
 const DEFAULT_KV_TTL_S = 3600;
@@ -77,6 +79,7 @@ interface FormRow {
   e2e_mode: E2eMode;
   e2e_plain_fields: string;
   file_settings: string | null;
+  ui_settings: string | null;
 }
 
 interface RouteRow {
@@ -108,7 +111,7 @@ async function loadFromD1(db: D1Database, id: string): Promise<FormConfig | null
     db
       .prepare(
         `SELECT id, user_id, name, is_active, redirect_url, allowed_origins,
-                turnstile_required, e2e_mode, e2e_plain_fields, file_settings
+                turnstile_required, e2e_mode, e2e_plain_fields, file_settings, ui_settings
            FROM forms WHERE id = ?1`,
       )
       .bind(id),
@@ -168,6 +171,7 @@ async function loadFromD1(db: D1Database, id: string): Promise<FormConfig | null
     e2eMode: form.e2e_mode,
     e2ePlainFields: parseStringArray(form.e2e_plain_fields),
     files: readFileSettings(form.file_settings),
+    ui: readUiSettings(form.ui_settings),
     routes,
     keys,
   };
