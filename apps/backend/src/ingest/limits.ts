@@ -8,4 +8,8 @@ export const LIMITS = {
   maxSubjectLength: 200,
   /** E2E-Umschlag darf größer sein (Chiffretext + Armor) */
   maxEnvelopeBytes: 60 * 1024,
+  /** Schutz vor sehr vielen leeren Datei-Teilen, unabhängig von den Formular-Einstellungen */
+  maxFileParts: 10,
+  /** Verwaltungsaufschlag pro Datei (Multipart-Header, bei E2E Chiffretext-Overhead) */
+  fileOverheadBytes: 64 * 1024,
 } as const;

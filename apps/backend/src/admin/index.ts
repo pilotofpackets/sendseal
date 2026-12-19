@@ -48,6 +48,8 @@ adminApi.get("/me", (c) => {
       turnstile: Boolean(env.TURNSTILE_SECRET),
       /** E2E-Web-Modus (HPKE) einschaltbar (ab v0.24.0) */
       hpke: true,
+      /** Datei-Uploads möglich (R2-Binding FILES vorhanden, ab v0.29.0) */
+      files: Boolean(env.FILES),
     },
   });
 });

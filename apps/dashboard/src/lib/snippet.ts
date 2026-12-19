@@ -21,19 +21,28 @@ export function embedSnippet(form: FormDetail, base: string, pin: EmbedPin | nul
     `  <input type="text" name="name" placeholder="Name" required>`,
     `  <input type="email" name="email" placeholder="E-Mail" required>`,
     `  <textarea name="message" placeholder="Nachricht" required></textarea>`,
+    ...fileInput(form),
     ...(turnstile ? [`  <div class="cf-turnstile" data-sitekey="DEIN_TURNSTILE_SITE_KEY"></div>`] : []),
     `  <button type="submit">Senden</button>`,
     `</form>`,
   ].join("\n");
 }
 
+/** Datei-Feld, wenn das Formular Uploads erlaubt */
+function fileInput(form: FormDetail): string[] {
+  if (!form.files) return [];
+  const accept = form.files.types.map((t) => `.${t}`).join(",");
+  return [`  <input type="file" name="anhang"${form.files.maxFiles > 1 ? " multiple" : ""} accept="${accept}">`];
+}
+
 export function plainSnippet(form: FormDetail, base: string): string {
   const b = base.replace(/\/+$/, "");
   return [
-    `<form action="${b}/f/${form.id}" method="POST">`,
+    `<form action="${b}/f/${form.id}" method="POST"${form.files ? ` enctype="multipart/form-data"` : ""}>`,
     `  <input type="text" name="name" required>`,
     `  <input type="email" name="email" required>`,
     `  <textarea name="message" required></textarea>`,
+    ...fileInput(form),
     `  <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">`,
     `  <button type="submit">Senden</button>`,
     `</form>`,

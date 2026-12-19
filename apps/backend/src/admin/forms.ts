@@ -5,12 +5,15 @@
 import { Hono } from "hono";
 import {
   ConditionError,
+  FileSettingsError,
   TemplateError,
   describeCondition,
   parseCondition,
+  parseFileSettings,
   parseTemplate,
   randomId,
   readCondition,
+  readFileSettings,
   readTemplate,
   type E2eMode,
 } from "@sendseal/shared";
@@ -32,6 +35,7 @@ interface FormRow {
   turnstile_required: number;
   e2e_mode: E2eMode;
   e2e_plain_fields: string;
+  file_settings: string | null;
   created_at: string;
   updated_at: string;
   owner_email?: string;
@@ -62,7 +66,7 @@ interface KeyRow {
 }
 
 const FORM_COLUMNS = `f.id, f.user_id, f.name, f.is_active, f.redirect_url, f.allowed_origins, f.turnstile_required,
-  f.e2e_mode, f.e2e_plain_fields, f.created_at, f.updated_at, u.email AS owner_email,
+  f.e2e_mode, f.e2e_plain_fields, f.file_settings, f.created_at, f.updated_at, u.email AS owner_email,
   (SELECT COUNT(*) FROM form_routes r WHERE r.form_id = f.id) AS route_count`;
 
 export const formsApi = new Hono<AdminEnv>();
@@ -119,6 +123,12 @@ formsApi.patch("/:id", async (c) => {
   if (v.has(body, "allowedOrigins")) set("allowed_origins", JSON.stringify(v.origins(body, "allowedOrigins")));
   if (v.has(body, "turnstileRequired")) set("turnstile_required", v.bool(body, "turnstileRequired") ? 1 : 0);
   if (v.has(body, "e2ePlainFields")) set("e2e_plain_fields", JSON.stringify(v.fieldNames(body, "e2ePlainFields")));
+  if (v.has(body, "files")) {
+    if (body.files !== null && !c.env.FILES) {
+      throw new ApiError(409, "files_not_configured", "Datei-Uploads brauchen einen R2-Bucket (Binding FILES, siehe docs/setup.md).");
+    }
+    set("file_settings", fileSettingsJson(body.files));
+  }
   if (v.has(body, "e2eMode")) {
     const mode = v.oneOf(body, "e2eMode", ["off", "pgp", "hpke"] as const);
     if (mode !== "off" && !(await hasActiveKey(c, id, algForMode(mode)))) {
@@ -334,6 +344,7 @@ function formDto(f: FormRow) {
     turnstileRequired: f.turnstile_required === 1,
     e2eMode: f.e2e_mode,
     e2ePlainFields: parseList(f.e2e_plain_fields),
+    files: readFileSettings(f.file_settings),
     routeCount: f.route_count ?? 0,
     createdAt: f.created_at,
     updatedAt: f.updated_at,
@@ -349,6 +360,7 @@ function formWarnings(c: AdminContext, f: ReturnType<typeof formDto>, routes: Ro
   if (types.has("email") && (!c.env.MAILER || !c.env.MAIL_FROM)) w.push("mailer_missing");
   if (types.has("telegram") && !c.env.TELEGRAM_BOT_TOKEN) w.push("telegram_token_missing");
   if (f.allowedOrigins.length === 0) w.push("all_origins_allowed");
+  if (f.files && !c.env.FILES) w.push("files_bucket_missing");
   const conds = routes.map((r) => readCondition(r.condition));
   if (conds.length > 0 && conds.every((cd) => cd !== null && !("otherwise" in cd))) w.push("routes_may_miss");
   if (f.e2eMode !== "off") {
@@ -366,6 +378,17 @@ function conditionJson(input: unknown): string | null {
     return cond ? JSON.stringify(cond) : null;
   } catch (err) {
     if (err instanceof ConditionError) throw new ApiError(400, "invalid_condition", err.message);
+    throw err;
+  }
+}
+
+/** Datei-Einstellungen prüfen und als JSON speichern (null = keine Uploads). */
+function fileSettingsJson(input: unknown): string | null {
+  if (input === null) return null;
+  try {
+    return JSON.stringify(parseFileSettings(input));
+  } catch (err) {
+    if (err instanceof FileSettingsError) throw new ApiError(400, "invalid_files", err.message);
     throw err;
   }
 }

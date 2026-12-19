@@ -110,6 +110,25 @@ await t("Backup: vertauschter öffentlicher Schlüssel fällt auf", async () => 
   await assert.rejects(H.createBackup(pair, "kurz", null), /password_too_short/);
 });
 
+await t("Anhänge: sealFile/openFile, Manipulation und falscher Schlüssel fallen auf", async () => {
+  const F = await import("../src/file.ts");
+  const plain = new TextEncoder().encode("Anhang äöü ".repeat(1000));
+  const s = await F.sealFile(plain);
+  assert.equal(s.data.length, plain.length + 16);
+  assert.deepEqual(await F.openFile(s.data, s.key, s.iv), plain);
+  const bad = s.data.slice(); bad[5] ^= 1;
+  await assert.rejects(F.openFile(bad, s.key, s.iv), /file_tampered/);
+  const other = await F.sealFile(plain);
+  await assert.rejects(F.openFile(s.data, other.key, s.iv), /file_tampered/);
+});
+
+await t("Nachricht mit Anhängen: encode/decode, kaputte Einträge verworfen", async () => {
+  const m = H.decodeMessage(JSON.stringify({ v: 1, fields: [], files: [{ field: "cv", name: "a.pdf", type: "", size: 3, key: "k", iv: "i" }, { name: 5 }] }));
+  assert.equal(m.files.length, 1);
+  assert.equal(m.files[0].name, "a.pdf");
+  assert.equal(H.decodeMessage(JSON.stringify({ v: 1, fields: [] })).files, undefined);
+});
+
 if (failed) {
   console.log(`\n${failed} Test(s) fehlgeschlagen`);
   process.exit(1);

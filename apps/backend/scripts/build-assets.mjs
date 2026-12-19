@@ -60,7 +60,8 @@ const csp = [
   "frame-ancestors 'none'",
 ].join("; ");
 
-// /open/ entschlüsselt lokal und braucht kein Netz: connect-src 'none' garantiert,
+// /open/ (Assets wie JS/CSS) – die HTML-Seite selbst liefert der Worker mit connect-src <origin>/files/ aus (src/open-page.ts).
+// Fallback für die statische Auslieferung: connect-src 'none' garantiert,
 // dass der Klartext die Seite nicht verlassen kann – auch nicht durch eingeschleusten Code.
 const openCsp = [
   "default-src 'none'",

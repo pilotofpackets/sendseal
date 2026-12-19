@@ -10,7 +10,7 @@
  * Nicht gefundene Formulare werden nur im Arbeitsspeicher gemerkt,
  * damit zufällige IDs keine KV-Schreibzugriffe verbrauchen (Free-Tier: 1.000/Tag).
  */
-import type { ChannelRef, ChannelType, E2eMode, FormConfig, FormKey, KeyAlg, RouteConfig } from "@sendseal/shared";
+import { readFileSettings, type ChannelRef, type ChannelType, type E2eMode, type FormConfig, type FormKey, type KeyAlg, type RouteConfig } from "@sendseal/shared";
 import type { Env } from "../env.js";
 
 const FORM_ID_PATTERN = /^[0-9A-Za-z_-]{8,64}$/;
@@ -76,6 +76,7 @@ interface FormRow {
   turnstile_required: number;
   e2e_mode: E2eMode;
   e2e_plain_fields: string;
+  file_settings: string | null;
 }
 
 interface RouteRow {
@@ -107,7 +108,7 @@ async function loadFromD1(db: D1Database, id: string): Promise<FormConfig | null
     db
       .prepare(
         `SELECT id, user_id, name, is_active, redirect_url, allowed_origins,
-                turnstile_required, e2e_mode, e2e_plain_fields
+                turnstile_required, e2e_mode, e2e_plain_fields, file_settings
            FROM forms WHERE id = ?1`,
       )
       .bind(id),
@@ -166,6 +167,7 @@ async function loadFromD1(db: D1Database, id: string): Promise<FormConfig | null
     turnstileRequired: form.turnstile_required === 1,
     e2eMode: form.e2e_mode,
     e2ePlainFields: parseStringArray(form.e2e_plain_fields),
+    files: readFileSettings(form.file_settings),
     routes,
     keys,
   };

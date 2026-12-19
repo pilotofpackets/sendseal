@@ -266,6 +266,11 @@ label.check input {
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 1rem;
 }
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem;
+}
 
 /* ---------- Badges & Hinweise ---------- */
 .badge {

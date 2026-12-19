@@ -19,10 +19,24 @@
  * Kontakt-Widget (schwebender Button mit fertigem Formular): data-widget="FORM_ID" am Skript-Tag,
  * Optionen siehe widget.ts. Das Widget-Skript wird nur dann nachgeladen, mit SRI-Hash.
  *
+ * Datei-Uploads: <input type="file" name="anhang" multiple> im Formular genügt, wenn das Formular serverseitig
+ * Uploads erlaubt. Anzahl, Größe und Typ werden vorab geprüft; bei E2E werden die Dateien im Browser verschlüsselt.
+ *
  * Ereignisse am <form>: "sendseal:success" (detail: { id }) und "sendseal:error" (detail: { error })
  */
 import { ERROR_TEXT, SUCCESS_TEXT, VERSION } from "@sendseal/shared";
-import { E2eError, buildEncryptedBody, fetchKey, loadBundle, loadHpke, loadPgp, type CryptoLoaders, type KeyInfo } from "./e2e.js";
+import {
+  E2eError,
+  buildEncryptedBody,
+  checkFiles,
+  fetchKey,
+  loadBundle,
+  loadHpke,
+  loadPgp,
+  pickedFiles,
+  type CryptoLoaders,
+  type KeyInfo,
+} from "./e2e.js";
 
 const script = document.currentScript as HTMLScriptElement | null;
 const scriptOrigin = script?.src ? new URL(script.src).origin : location.origin;
@@ -115,6 +129,10 @@ function bind(form: HTMLFormElement): void {
     try {
       const info = await getKeyInfo().catch(() => ({ e2e: "off" }) as KeyInfo);
       let body = new FormData(form);
+      // Dateien vorab prüfen (nur wenn die Angaben vom Server da sind; sonst entscheidet der Server)
+      const files = pickedFiles(body);
+      if (files.length && "files" in info) checkFiles(files, info.files);
+      if (files.length) status.textContent = "Wird hochgeladen …";
       if (info.e2e !== "off") {
         status.textContent = "Wird verschlüsselt …";
         body = await buildEncryptedBody(form, endpoint, info, crypto);

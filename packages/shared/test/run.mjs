@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { describeCondition, parseCondition, readCondition, selectRoutes } from "../src/routing.ts";
 import { applyTemplate, parseTemplate, readTemplate, templatePlaceholders } from "../src/template.ts";
+import { fileExtension, formatBytes, isAllowedFile, parseFileSettings, readFileSettings } from "../src/files.ts";
 
 let failed = 0;
 const t = (name, fn) => {
@@ -122,6 +123,33 @@ t("ohne Vorlage unverändert; Validierung", () => {
   assert.throws(() => parseTemplate({ body: 5 }), /Text/);
   assert.equal(readTemplate("kaputt"), null);
   assert.deepEqual(templatePlaceholders({ subject: "{{a}}", body: "{{b}} {{ a }}" }), ["a", "b"]);
+});
+
+t("Datei-Einstellungen: Standardwerte, Normalisierung, Grenzen", () => {
+  const d = parseFileSettings({});
+  assert.equal(d.maxFiles, 3);
+  assert.equal(d.retentionDays, 7);
+  assert.deepEqual(parseFileSettings({ types: [".PDF", "pdf", " png "] }).types, ["pdf", "png"]);
+  assert.throws(() => parseFileSettings({ maxFiles: 6 }), /maxFiles/);
+  assert.throws(() => parseFileSettings({ maxFileMb: 11 }), /maxFileMb/);
+  assert.throws(() => parseFileSettings({ retentionDays: 0 }), /retentionDays/);
+  assert.throws(() => parseFileSettings({ types: [] }), /nicht-leere/);
+  assert.throws(() => parseFileSettings({ types: ["svg"] }), /Sicherheitsgründen/);
+  assert.throws(() => parseFileSettings({ types: ["p.df"] }), /Ungültige/);
+  assert.throws(() => parseFileSettings(null), /Objekt/);
+  assert.equal(readFileSettings(null), null);
+  assert.equal(readFileSettings("kaputt"), null);
+});
+
+t("Datei-Endung und Typprüfung", () => {
+  const s = parseFileSettings({ types: ["pdf", "jpg"] });
+  assert.equal(fileExtension("Rechnung.März.PDF"), "pdf");
+  assert.equal(fileExtension("ohne-endung"), "");
+  assert.ok(isAllowedFile("a.JPG", s));
+  assert.ok(!isAllowedFile("a.pdf.exe", s));
+  assert.ok(!isAllowedFile("pdf", s));
+  assert.equal(formatBytes(500), "500 B");
+  assert.equal(formatBytes(1536 * 1024), "1,5 MB");
 });
 
 if (failed) process.exit(1);

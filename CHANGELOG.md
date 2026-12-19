@@ -2,6 +2,24 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.29.0] – 2026-12-19
+
+### Hinzugefügt
+- **Datei-Uploads** (optional, R2-Binding `FILES`): pro Formular einschaltbar mit Anzahl (bis 5), Größe (bis 10 MB), erlaubten Dateiendungen und Aufbewahrung (1–30 Tage). Dashboard-Karte *Datei-Uploads*, API-Feld `files`, `features.files` in `/api/me`.
+- Dateien liegen **verschlüsselt** in R2 (AES-256-GCM mit `SECRETS_KEY`, auch der Dateiname). Die Kanäle bekommen **signierte Links**, die am Ablauftag enden (danach `410`). Ein **täglicher Cron** löscht abgelaufene Dateien; dazu eine Lifecycle-Regel als zweite Sicherung (docs/setup.md, Abschnitt 12).
+- **E2E-Anhänge:** Im Web-Modus verschlüsselt `embed.js` jede Datei mit eigenem Schlüssel, Schlüssel und Originalname stehen im HPKE-Chiffretext. `/open/` lädt und entschlüsselt die Anhänge lokal. Im PGP-Modus wird jede Datei binär an den öffentlichen Schlüssel verschlüsselt (`anhang-1.pgp`).
+- `embed.js` prüft Anzahl, Größe und Typ schon vor dem Upload. Neue Fehlertexte: `too_many_files`, `file_too_large`, `file_type_not_allowed`, `files_not_allowed`.
+- Alle Kanäle zeigen Anhänge: E-Mail (Liste mit Links), Telegram/Slack/Discord (Links, bei Platzmangel eine Zusammenfassung), Teams, Webhook (`submission.files`)
+- Snippets im Dashboard enthalten das Datei-Feld (ohne JavaScript mit `enctype="multipart/form-data"`)
+
+### Sicherheit
+- Downloads immer als `application/octet-stream` mit `Content-Disposition: attachment`, `nosniff` und `sandbox`-CSP. HTML, SVG und Ausführbares werden nie angenommen.
+- `/open/` wird jetzt über den Worker ausgeliefert: CSP `connect-src <origin>/files/` statt `'none'`. Die Seite kann verschlüsselte Anhänge laden, aber weder fremde Server noch Admin-API oder Formular-Endpunkte erreichen.
+- Leere Datei-Felder (nichts ausgewählt) werden ignoriert und erscheinen nicht mehr als „[Datei ignoriert]“.
+
+### Update-Hinweis
+- Migration `0004_file_uploads.sql` anwenden. `wrangler.toml` hat neu `binding = "ASSETS"`, `run_worker_first` für `/open/` und einen Cron-Trigger – die eigene `wrangler.toml` entsprechend ergänzen.
+
 ## [0.28.0] – 2026-12-18
 
 ### Hinzugefügt

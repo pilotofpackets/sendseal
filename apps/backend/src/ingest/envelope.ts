@@ -3,7 +3,7 @@
  * Der Server kann den Inhalt nicht lesen – er prüft nur Form und Herkunft des Umschlags.
  */
 import { CIPHERTEXT_PATTERN, encodeOpenPayload, HPKE_ALG } from "@sendseal/hpke/format";
-import type { Envelope, FormConfig } from "@sendseal/shared";
+import type { Envelope, FormConfig, SubmissionFile } from "@sendseal/shared";
 import { IngestError } from "./errors.js";
 import { cleanHeader } from "./fields.js";
 import { LIMITS } from "./limits.js";
@@ -55,7 +55,13 @@ export function parseEnvelope(form: FormConfig, raw: string | null): Envelope {
  * E2E-Web-Modus: Link „Nachricht öffnen“. Der Chiffretext steht im #-Teil – Browser schicken ihn nie an einen Server,
  * auch nicht an SendSeal. Entschlüsselt wird auf /open/ mit dem privaten Schlüssel des Empfängers.
  */
-export function openUrlFor(base: string, form: FormConfig, envelope: Envelope, receivedAt: string): string | null {
+export function openUrlFor(
+  base: string,
+  form: FormConfig,
+  envelope: Envelope,
+  receivedAt: string,
+  files: SubmissionFile[] = [],
+): string | null {
   if (envelope.alg !== HPKE_ALG) return null;
   const key = form.keys.find((k) => k.id === envelope.kid);
   const payload = encodeOpenPayload({
@@ -67,6 +73,8 @@ export function openUrlFor(base: string, form: FormConfig, envelope: Envelope, r
     ct: envelope.ct,
     t: receivedAt,
     ...(envelope.plain ? { p: envelope.plain } : {}),
+    // Anhänge: nur Pfad (gleiche Origin wie /open/), Größe und letzter Tag
+    ...(files.length ? { a: files.map((f) => [new URL(f.url).pathname + new URL(f.url).search, f.size, f.expiresOn] as [string, number, string]) } : {}),
   });
   return `${base.replace(/\/+$/, "")}/open/#${payload}`;
 }

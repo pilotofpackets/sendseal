@@ -10,6 +10,7 @@
   import CopyButton from "../components/CopyButton.svelte";
   import Routes from "../components/Routes.svelte";
   import E2e from "../components/E2e.svelte";
+  import FileUploads from "../components/FileUploads.svelte";
 
   let { id }: { id: string } = $props();
 
@@ -189,6 +190,8 @@
 
   <E2e {form} onchange={update} />
 
+  <FileUploads {form} onchange={update} />
+
   <section class="card">
     <div class="card-head">
       <h2>Einbinden</h2>
@@ -213,6 +216,7 @@
             Klassischer POST mit Weiterleitung.
           {/if}
           Feldnamen sind frei wählbar.
+          {#if form.files}Das Datei-Feld darf beliebig heißen; Anzahl, Größe und Typ prüft embed.js schon vor dem Upload.{/if}
         </p>
         <CopyButton text={snippet} label="Code kopieren" />
       </div>

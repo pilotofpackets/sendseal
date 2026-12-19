@@ -46,6 +46,26 @@ export async function decryptString(key: CryptoKey, payload: string, context: st
   return utf8.decode(new Uint8Array(pt));
 }
 
+/** Wie encryptString, aber für Bytes. Format: iv (12 Byte) ‖ Chiffretext. */
+export async function encryptBytes(key: CryptoKey, data: Uint8Array<ArrayBuffer>, context: string): Promise<Uint8Array<ArrayBuffer>> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: utf8.encode(context) }, key, data));
+  const out = new Uint8Array(12 + ct.byteLength);
+  out.set(iv);
+  out.set(ct, 12);
+  return out;
+}
+
+export async function decryptBytes(key: CryptoKey, data: Uint8Array<ArrayBuffer>, context: string): Promise<Uint8Array<ArrayBuffer>> {
+  if (data.byteLength < 28) throw new Error("Unbekanntes Chiffretext-Format");
+  const pt = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: data.subarray(0, 12), additionalData: utf8.encode(context) },
+    key,
+    data.subarray(12),
+  );
+  return new Uint8Array(pt);
+}
+
 export async function encryptJson(key: CryptoKey, value: unknown, context: string): Promise<string> {
   return encryptString(key, JSON.stringify(value), context);
 }

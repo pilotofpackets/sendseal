@@ -11,7 +11,14 @@ export interface Me {
   environment: string;
   publicBaseUrl: string;
   channelTypes: ChannelType[];
-  features: { queue: boolean; email: boolean; mailFrom: string | null; telegram: boolean; turnstile: boolean; hpke: boolean };
+  features: { queue: boolean; email: boolean; mailFrom: string | null; telegram: boolean; turnstile: boolean; hpke: boolean; files: boolean };
+}
+
+export interface FileSettings {
+  maxFiles: number;
+  maxFileMb: number;
+  types: string[];
+  retentionDays: number;
 }
 
 export interface FormSummary {
@@ -25,6 +32,8 @@ export interface FormSummary {
   turnstileRequired: boolean;
   e2eMode: E2eMode;
   e2ePlainFields: string[];
+  /** Datei-Uploads; null = aus */
+  files: FileSettings | null;
   routeCount: number;
   createdAt: string;
   updatedAt: string;
@@ -66,7 +75,8 @@ export type FormWarning =
   | "telegram_token_missing"
   | "all_origins_allowed"
   | "routes_may_miss"
-  | "condition_field_encrypted";
+  | "condition_field_encrypted"
+  | "files_bucket_missing";
 
 export interface FormDetail extends FormSummary {
   routes: Route[];
@@ -193,7 +203,7 @@ export const api = {
     get: (id: string) => get<{ form: FormDetail }>(`/forms/${id}`).then((r) => r.form),
     create: (input: { name: string; allowedOrigins?: string[]; redirectUrl?: string | null; turnstileRequired?: boolean; userId?: string }) =>
       post<{ form: FormDetail }>("/forms", input).then((r) => r.form),
-    update: (id: string, input: Partial<Pick<FormSummary, "name" | "isActive" | "redirectUrl" | "allowedOrigins" | "turnstileRequired" | "e2eMode" | "e2ePlainFields">>) =>
+    update: (id: string, input: Partial<Pick<FormSummary, "name" | "isActive" | "redirectUrl" | "allowedOrigins" | "turnstileRequired" | "e2eMode" | "e2ePlainFields" | "files">>) =>
       patch<{ form: FormDetail }>(`/forms/${id}`, input).then((r) => r.form),
     remove: (id: string) => del(`/forms/${id}`),
 

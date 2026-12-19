@@ -3,6 +3,8 @@ export interface SendSealPgp {
   fingerprint(armoredKey: string): Promise<string>;
   /** verschlüsselt Text, Ergebnis ASCII-armored */
   encrypt(armoredKey: string, text: string): Promise<string>;
+  /** verschlüsselt eine Datei binär (für Anhänge) */
+  encryptFile(armoredKey: string, bytes: Uint8Array, filename: string): Promise<Uint8Array<ArrayBuffer>>;
 }
 
 export interface SendSealHpke {

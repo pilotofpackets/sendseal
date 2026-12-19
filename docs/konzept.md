@@ -338,6 +338,8 @@ sequenceDiagram
 
 **Umgesetzt (v0.23.0/v0.24.0):** Variante 1. Die Entschlüsselungsseite liegt als eigene kleine App unter `/open/`, nicht im Dashboard: Hinter Cloudflare Access ginge der `#`-Teil beim Login-Redirect verloren. Sie baut keine Verbindung auf (CSP `connect-src 'none'`). Der Chiffretext ist per HPKE-`info` an Formular und Schlüssel gebunden (`sendseal/v1/<form>/<kid>`). Passt der Link nicht ins Zeichenlimit eines Chat-Kanals, steht dort ein Hinweis, und Mail und Webhook enthalten den Link immer. Variante 2 (R2) bleibt optional für später.
 
+**Datei-Anhänge (v0.29.0):** jede Datei einzeln im Browser mit eigenem AES-256-GCM-Schlüssel verschlüsselt; Schlüssel, IV und Originalname stehen im HPKE-Chiffretext. Der Server legt den Chiffretext (zusätzlich mit `SECRETS_KEY` verschlüsselt) bis zum Ablauftag in R2 ab, der Link „Nachricht öffnen“ enthält nur die signierten Pfade. `/open/` wird dafür über den Worker ausgeliefert, mit `connect-src <origin>/files/` statt `'none'`: Die Seite kann Chiffretext laden, aber den Klartext nirgendwohin schicken (weder an fremde Server noch an die Admin-API). Bei PGP wird jede Datei binär an den öffentlichen Schlüssel verschlüsselt (`anhang-1.pgp`, Originalname im Literal-Paket).
+
 ### 6.3 Verschlüsselungs-Umschlag (Envelope)
 
 ```json

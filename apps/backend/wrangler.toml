@@ -10,6 +10,13 @@ send_metrics = false
 # Zusammengestellt von scripts/build-assets.mjs (pnpm run assets), nicht eingecheckt.
 [assets]
 directory = ".assets"
+binding = "ASSETS"
+# /open/ kommt über den Worker: CSP mit connect-src nur auf <origin>/files/ (src/open-page.ts)
+run_worker_first = ["/open", "/open/", "/open/index.html"]
+
+# Täglich: abgelaufene Datei-Anhänge löschen (nur aktiv, wenn FILES eingerichtet ist)
+[triggers]
+crons = ["17 3 * * *"]
 
 [vars]
 ENVIRONMENT = "production"
@@ -77,6 +84,13 @@ simple = { limit = 5, period = 60 }
 name = "RL_FORM"
 namespace_id = "1002"
 simple = { limit = 60, period = 60 }
+
+# Datei-Uploads (optional, docs/setup.md Abschnitt 12). R2 muss im Cloudflare-Konto aktiviert sein.
+# Anlegen:  pnpm wrangler r2 bucket create sendseal-files --location weur
+# Danach die drei Zeilen einkommentieren:
+# [[r2_buckets]]
+# binding = "FILES"
+# bucket_name = "sendseal-files"
 
 # REST-API (/v1): 120 Anfragen pro Minute und API-Schlüssel.
 [[ratelimits]]

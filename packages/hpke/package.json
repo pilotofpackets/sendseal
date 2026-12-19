@@ -1,12 +1,13 @@
 {
   "name": "@sendseal/hpke",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "private": true,
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
     "./format": "./src/format.ts",
-    "./store": "./src/store.ts"
+    "./store": "./src/store.ts",
+    "./file": "./src/file.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

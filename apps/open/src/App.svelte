@@ -16,6 +16,7 @@
     type OpenPayload,
   } from "@sendseal/hpke";
   import { findStoredBackup, forgetBackup, storeBackup, storedBackups } from "@sendseal/hpke/store";
+  import { openFile } from "@sendseal/hpke/file";
   import Seal from "../../dashboard/src/components/Seal.svelte";
   import CopyButton from "../../dashboard/src/components/CopyButton.svelte";
 
@@ -25,6 +26,10 @@
     const d = new Date(iso);
     return Number.isNaN(d.getTime()) ? iso : dateFmt.format(d);
   };
+
+  const fmtSize = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} MB`);
+  const fmtDay = (d: string) => d.split("-").reverse().join(".");
+  const todayUtc = new Date().toISOString().slice(0, 10);
 
   function readPayload(): { payload: OpenPayload | null; error: string | null } {
     const raw = location.hash.replace(/^#/, "");
@@ -45,6 +50,42 @@
   let busy = $state(false);
   let error = $state<string | null>(null);
   let message = $state<MessageContent | null>(null);
+
+  /** Anhänge: Name/Schlüssel aus dem entschlüsselten Text, Link aus dem Payload (gleiche Reihenfolge) */
+  const attachments = $derived(
+    (message?.files ?? []).map((f, i) => {
+      const a = payload?.a?.[i];
+      return { ...f, path: a?.[0] ?? null, expiresOn: a?.[2] ?? null };
+    }),
+  );
+  let fileState = $state<Record<number, string>>({});
+
+  async function download(i: number) {
+    const f = attachments[i];
+    if (!f?.path || !f.path.startsWith("/files/")) return;
+    fileState[i] = "lädt …";
+    try {
+      // Nur /files/ dieser Domain ist per CSP erreichbar – der Klartext verlässt den Browser nicht
+      const res = await fetch(f.path, { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" });
+      if (res.status === 410) throw new Error("expired");
+      if (!res.ok) throw new Error("missing");
+      const plain = await openFile(new Uint8Array(await res.arrayBuffer()), f.key, f.iv);
+      const url = URL.createObjectURL(new Blob([plain], { type: "application/octet-stream" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = f.name.replace(/[\\/]/g, "_") || `anhang-${i + 1}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      fileState[i] = "✓ entschlüsselt";
+    } catch (err) {
+      const code = err instanceof Error ? err.message : "";
+      fileState[i] =
+        code === "expired" ? "abgelaufen und gelöscht" : code === "file_tampered" ? "⚠ Datei verändert – nicht geöffnet" : "nicht verfügbar";
+    }
+  }
+
   let fileInput: HTMLInputElement | undefined = $state();
 
   // Passendes gemerktes Backup automatisch wählen
@@ -119,6 +160,7 @@
 
   function discard() {
     message = null;
+    fileState = {};
     history.replaceState(null, "", location.pathname);
     payload = null;
   }
@@ -159,6 +201,28 @@
           {/each}
         </tbody>
       </table>
+      {#if attachments.length}
+        <div class="card-body attachments">
+          <h3>📎 {attachments.length === 1 ? "Anhang" : `Anhänge (${attachments.length})`}</h3>
+          <ul>
+            {#each attachments as f, i (i)}
+              <li>
+                <span class="name">{f.name}</span>
+                <span class="faint small">{fmtSize(f.size)}</span>
+                {#if !f.path}
+                  <span class="faint small">kein Link</span>
+                {:else if f.expiresOn && f.expiresOn < todayUtc}
+                  <span class="faint small">abgelaufen</span>
+                {:else}
+                  <button class="btn sm" onclick={() => download(i)} disabled={fileState[i] === "lädt …"}>Herunterladen</button>
+                {/if}
+                {#if fileState[i]}<span class="small" data-testid="file-state">{fileState[i]}</span>{/if}
+              </li>
+            {/each}
+          </ul>
+          {#if attachments[0]?.expiresOn}<p class="faint small">Abrufbar bis {fmtDay(attachments[0].expiresOn)}, danach automatisch gelöscht. Entschlüsselt wird hier im Browser.</p>{/if}
+        </div>
+      {/if}
       <div class="card-body row between">
         <div class="row">
           <CopyButton text={message.fields.map(([n, v]) => `${n}: ${v}`).join("\n")} label="Alles kopieren" />
@@ -255,3 +319,27 @@
     </section>
   {/if}
 </main>
+
+<style>
+  .attachments h3 {
+    margin: 0 0 0.5rem;
+    font-size: 0.95rem;
+  }
+  .attachments ul {
+    list-style: none;
+    margin: 0 0 0.5rem;
+    padding: 0;
+    display: grid;
+    gap: 0.4rem;
+  }
+  .attachments li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .attachments .name {
+    font-weight: 600;
+    word-break: break-all;
+  }
+</style>

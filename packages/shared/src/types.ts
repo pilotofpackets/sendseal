@@ -1,4 +1,5 @@
 /** Gemeinsame Typen für Backend, Kanäle und Tools. */
+import type { FileSettings, SubmissionFile } from "./files.js";
 
 export const CHANNEL_TYPES = ["email", "telegram", "slack", "teams", "discord", "webhook"] as const;
 export type ChannelType = (typeof CHANNEL_TYPES)[number];
@@ -43,6 +44,8 @@ export interface FormConfig {
   turnstileRequired: boolean;
   e2eMode: E2eMode;
   e2ePlainFields: string[];
+  /** Datei-Uploads; null = aus */
+  files: FileSettings | null;
   routes: RouteConfig[];
   keys: FormKey[];
 }
@@ -62,6 +65,8 @@ export interface Submission {
   envelope: Envelope | null;
   /** E2E-Web-Modus: Link zur Entschlüsselungsseite, Chiffretext im #-Teil */
   openUrl?: string | null;
+  /** Datei-Anhänge (R2), in der Reihenfolge des Formulars */
+  files?: SubmissionFile[];
   /** aus der Vorlage der Route (pro Kanal gesetzt, unescapter Text) */
   presentation?: Presentation;
   meta: {

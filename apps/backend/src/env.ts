@@ -27,6 +27,10 @@ export interface Env {
   RL_IP?: RateLimit;
   /** optional: Rate Limit pro Formular insgesamt */
   RL_FORM?: RateLimit;
+  /** optional: R2-Bucket für Datei-Uploads (nur verschlüsselt, mit Ablauftag) */
+  FILES?: R2Bucket;
+  /** Static Assets (embed.js, Dashboard, /open/) – für Antworten mit eigenen Headern */
+  ASSETS?: Fetcher;
   /** REST-API (/v1): Anfragen pro API-Schlüssel. */
   RL_API?: RateLimit;
   /** Admin-API: Team-Domain von Cloudflare Access, z. B. "meinteam.cloudflareaccess.com" */

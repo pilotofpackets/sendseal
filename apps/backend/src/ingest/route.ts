@@ -14,6 +14,8 @@ import { enqueueDelivery } from "../dispatch/queue.js";
 import { track } from "../analytics.js";
 import { IngestError } from "./errors.js";
 import { openUrlFor, parseEnvelope } from "./envelope.js";
+import { storeFiles } from "../files/store.js";
+import { checkFiles, maxBodyFor } from "./files.js";
 import { extractControl, isValidEmail, userFields } from "./fields.js";
 import { parseFields } from "./parse.js";
 import { checkOrigin, checkRateLimit, detectBot, requestOrigin, verifyTurnstile } from "./protect.js";
@@ -55,7 +57,12 @@ ingest.post("/f/:formId", async (c) => {
     checkOrigin(form, req);
     await checkRateLimit(c.env, form, req);
 
-    const parsed = await parseFields(req);
+    // Dateien nur, wenn das Formular sie erlaubt und ein R2-Bucket da ist
+    const fileSettings = form.files && c.env.FILES ? form.files : null;
+    const parsed = await parseFields(
+      req,
+      fileSettings ? { maxBody: maxBodyFor(fileSettings), acceptFiles: true } : undefined,
+    );
     json ||= parsed.isJson;
     const control = extractControl(parsed.fields);
 
@@ -83,22 +90,30 @@ ingest.post("/f/:formId", async (c) => {
       envelope = parseEnvelope(form, control.envelope);
       const plainMail = envelope.plain?.email ?? envelope.plain?._replyto;
       replyTo = plainMail && isValidEmail(plainMail) ? plainMail : null;
-    } else if (Object.keys(fields).length === 0) {
+    } else if (Object.keys(fields).length === 0 && parsed.files.length === 0) {
       throw new IngestError("empty_submission", 422);
     }
+    const toStore = fileSettings && parsed.files.length ? await checkFiles(form, fileSettings, parsed.files) : [];
 
     if (!form.routes.some((r) => r.channel.verified)) throw new IngestError("no_channels", 503);
 
     const receivedAt = new Date().toISOString();
+    const submissionId = randomId(16, "sub_");
+    const base = (c.env.PUBLIC_BASE_URL ?? new URL(req.url).origin).replace(/\/+$/, "");
+    // Erst speichern, wenn alle Prüfungen bestanden sind
+    const files = toStore.length && fileSettings && c.env.FILES
+      ? await storeFiles(c.env, c.env.FILES, base, form.id, submissionId, fileSettings.retentionDays, toStore)
+      : [];
     const submission: Submission = {
-      id: randomId(16, "sub_"),
+      id: submissionId,
       formId: form.id,
       formName: form.name,
       fields,
       subject: control.subject,
       replyTo,
       envelope,
-      openUrl: envelope ? openUrlFor(c.env.PUBLIC_BASE_URL ?? new URL(req.url).origin, form, envelope, receivedAt) : null,
+      openUrl: envelope ? openUrlFor(base, form, envelope, receivedAt, files) : null,
+      ...(files.length ? { files } : {}),
       meta: {
         receivedAt,
         origin,
