@@ -46,7 +46,7 @@ Die ausgegebenen IDs in `apps/backend/wrangler.toml` eintragen (`database_id` bz
 pnpm --filter @sendseal/backend db:migrate:remote
 ```
 
-Den Befehl nach jedem Update erneut ausführen. Er wendet nur neue Migrationen an (z. B. `0002_telegram_links.sql` ab v0.21, `0003_api_keys.sql` ab v0.28).
+Den Befehl nach jedem Update erneut ausführen. Er wendet nur neue Migrationen an (z. B. `0002_telegram_links.sql` ab v0.21, `0003_api_keys.sql` ab v0.28, `0004_file_uploads.sql` ab v0.29).
 
 ## 2. Secrets setzen
 
@@ -196,7 +196,7 @@ Zwei Modi, pro Formular wählbar. In beiden verschlüsselt schon der Browser des
 Jede Mail und jede Chat-Nachricht enthält dann einen Link **„Nachricht öffnen“**. Er führt auf `https://f.sendseal.de/open/`. Dort Schlüsseldatei wählen (oder einmal „auf diesem Gerät merken“) und Passwort eingeben, dann wird im Browser entschlüsselt.
 
 - Der Chiffretext steht im Link hinter `#`. Diesen Teil schicken Browser nie an einen Server, auch nicht an SendSeal.
-- `/open/` liegt bewusst **nicht** hinter Cloudflare Access (beim Login-Redirect ginge der `#`-Teil verloren) und baut keine Verbindung auf: Die CSP verbietet sie (`connect-src 'none'`).
+- `/open/` liegt bewusst **nicht** hinter Cloudflare Access (beim Login-Redirect ginge der `#`-Teil verloren) und baut keine Verbindung auf, außer zu den verschlüsselten Anhängen unter `/files/` dieser Domain (CSP `connect-src <origin>/files/`, gesetzt vom Worker).
 - `PUBLIC_BASE_URL` setzen, damit die Links auf die richtige Domain zeigen. Gemerkte Schlüssel gelten pro Domain.
 - Ist eine Nachricht für einen Chat-Link zu lang (Telegram, Slack, Discord haben Zeichenlimits), steht dort ein Hinweis. Mail und Webhook enthalten den Link immer.
 - Webhooks bekommen den Umschlag und zusätzlich `openUrl`.
@@ -269,6 +269,12 @@ Optionen: `data-widget-color="#9f2a2a"`, `data-widget-position="left"`, bei E2E 
 
 **Ohne JavaScript:** siehe `pnpm --silent cli snippet --form <FORM_ID>`. Formulare mit E2E funktionieren nur mit JavaScript.
 
+**Mit Dateien** (wenn das Formular Uploads erlaubt, siehe Abschnitt 12): einfach ein Datei-Feld ins Formular, der Name ist frei wählbar. `embed.js` prüft Anzahl, Größe und Typ schon vor dem Upload und verschlüsselt bei E2E jede Datei im Browser. Ohne JavaScript braucht das `<form>` zusätzlich `enctype="multipart/form-data"`.
+
+```html
+<input type="file" name="anhang" multiple accept=".pdf,.jpg,.png">
+```
+
 ## 9. Lokal entwickeln
 
 ```bash
@@ -336,3 +342,28 @@ Lokal ersetzt `DEV_ADMIN_EMAIL` in `.dev.vars` den Access-Login (nur bei `ENVIRO
 **REST-API:** `/v1/*` gehört nicht in die Access-Application – dort meldet man sich mit einem API-Schlüssel an (Dashboard → API-Schlüssel, Details in der [API-Doku](api.md#rest-api-v1)).
 
 Das Dashboard selbst ist eine statische Seite ohne Daten (mit strenger Content-Security-Policy). Alle Daten kommen über `/api`, und das prüft der Worker bei jedem Request.
+
+## 12. Datei-Uploads (optional, R2)
+
+Formulare können Anhänge annehmen. Das ist eine bewusste Ausnahme vom No-Storage-Prinzip, aber eng begrenzt:
+
+- Dateien liegen in **R2**, immer **verschlüsselt** (AES-256-GCM mit `SECRETS_KEY`, auch der Dateiname). Bei E2E-Formularen verschlüsselt schon der Browser, SendSeal sieht weder Inhalt noch Namen.
+- Die Kanäle bekommen nur **signierte Links**, die nach der eingestellten Zeit (1–30 Tage) ablaufen. Ein täglicher Cron löscht abgelaufene Dateien.
+- Heruntergeladen wird immer als Datei (`Content-Disposition: attachment`), nie im Browser angezeigt. HTML, SVG und Ausführbares werden gar nicht angenommen.
+- Im Web-Modus lädt `/open/` die Anhänge und entschlüsselt sie lokal. Die Seite darf per CSP nur `<eigene Domain>/files/` abrufen, sonst nichts.
+
+Einrichten (R2 muss im Cloudflare-Konto einmal aktiviert sein; der Free-Plan enthält 10 GB):
+
+```bash
+pnpm --filter @sendseal/backend exec wrangler r2 bucket create sendseal-files --location weur
+```
+
+Zweite Sicherung, falls der Cron einmal ausfällt: eine Lifecycle-Regel, die alles nach 31 Tagen löscht.
+
+```bash
+pnpm --filter @sendseal/backend exec wrangler r2 bucket lifecycle add sendseal-files sendseal-ablauf files/ --expire-days 31
+```
+
+Dann in `apps/backend/wrangler.toml` den Block `[[r2_buckets]]` (Binding `FILES`) einkommentieren, Migration `0004_file_uploads.sql` anwenden (Abschnitt 1) und deployen. Danach im Dashboard unter *Formular → Datei-Uploads* einschalten: Anzahl, Größe, Dateitypen und Aufbewahrung pro Formular. Per API: `PATCH /api/forms/:id` bzw. `/v1/forms/:id` mit `files` (siehe [API](api.md#datei-uploads)).
+
+Datenschutz: Anhänge sind personenbezogene Daten. Die Aufbewahrungsdauer gehört in die Datenschutzerklärung (Textbausteine folgen mit v0.35).

@@ -45,10 +45,18 @@ Zwei Zugänge zu denselben Funktionen, beide auf derselben Domain wie der Formul
 | `GET` | `/api/forms` | Admins: alle (Filter `?user=<id>`), sonst die eigenen |
 | `POST` | `/api/forms` | `name`, optional `allowedOrigins[]`, `redirectUrl`, `turnstileRequired`, `userId` (nur Admins) |
 | `GET` | `/api/forms/:id` | Formular mit `routes`, `keys`, `warnings` |
-| `PATCH` | `/api/forms/:id` | beliebige von `name`, `isActive`, `redirectUrl`, `allowedOrigins[]`, `turnstileRequired`, `e2eMode` (`off`/`pgp`), `e2ePlainFields[]` |
+| `PATCH` | `/api/forms/:id` | beliebige von `name`, `isActive`, `redirectUrl`, `allowedOrigins[]`, `turnstileRequired`, `e2eMode` (`off`/`pgp`/`hpke`), `e2ePlainFields[]`, `files` (Datei-Uploads, siehe unten; `null` = aus) |
 | `DELETE` | `/api/forms/:id` | |
 
-`warnings` zeigt, was für eine zuverlässige Zustellung fehlt: `no_routes`, `turnstile_secret_missing`, `mailer_missing`, `telegram_token_missing`, `all_origins_allowed`, `routes_may_miss` (alle Routen haben eine Bedingung), `condition_field_encrypted` (Bedingung prüft ein bei E2E verschlüsseltes Feld).
+`warnings` zeigt, was für eine zuverlässige Zustellung fehlt: `no_routes`, `turnstile_secret_missing`, `mailer_missing`, `telegram_token_missing`, `all_origins_allowed`, `routes_may_miss` (alle Routen haben eine Bedingung), `condition_field_encrypted` (Bedingung prüft ein bei E2E verschlüsseltes Feld), `files_bucket_missing` (Uploads an, aber kein R2-Bucket).
+
+### Datei-Uploads
+
+`files` ist `null` (aus) oder `{ "maxFiles": 3, "maxFileMb": 5, "types": ["pdf", "jpg", …], "retentionDays": 7 }`. Grenzen: höchstens 5 Dateien, 10 MB pro Datei, 1–30 Tage. Ausführbare Dateien sowie HTML/SVG sind nie erlaubt. Einschalten geht nur mit R2-Bucket (`409 files_not_configured`), ungültige Werte liefern `400 invalid_files`. `GET /api/me` zeigt unter `features.files`, ob ein Bucket da ist.
+
+Was die Kanäle bekommen: pro Datei einen signierten Download-Link `/files/<letzter Tag>/<form>/<submission>/<n>?s=…`, gültig bis einschließlich `expiresOn`. Danach antwortet der Link mit `410`, und der tägliche Cron löscht die Datei. Webhooks enthalten `submission.files: [{ name, size, url, expiresOn, encrypted }]`. Bei E2E ist `name` neutral (`anhang-1.bin` bzw. `anhang-1.pgp`), der echte Name steckt im Chiffretext.
+
+Fehler beim Absenden: `too_many_files` (422), `file_too_large` (413), `file_type_not_allowed` (422), `e2e_required` (Klartext-Datei an einem E2E-Formular).
 
 ### Routen (Formular → Kanal)
 
