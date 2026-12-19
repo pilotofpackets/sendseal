@@ -35,6 +35,20 @@ export interface MessageContent {
   time?: string;
   /** Felder in Formular-Reihenfolge; Mehrfachwerte bleiben einzeln erhalten */
   fields: [string, string][];
+  /** Anhänge in Upload-Reihenfolge (Index = Position): Name, Schlüssel und IV der einzeln verschlüsselten Datei */
+  files?: MessageFile[];
+}
+
+export interface MessageFile {
+  /** Feldname im Formular */
+  field: string;
+  name: string;
+  type: string;
+  size: number;
+  /** AES-256-GCM-Schlüssel (base64url, 32 Byte) */
+  key: string;
+  /** IV (base64url, 12 Byte) */
+  iv: string;
 }
 
 export function encodeMessage(m: MessageContent): string {
@@ -47,11 +61,18 @@ export function decodeMessage(text: string): MessageContent {
   const fields = m.fields.filter(
     (f): f is [string, string] => Array.isArray(f) && f.length === 2 && typeof f[0] === "string" && typeof f[1] === "string",
   );
+  const files = Array.isArray(m.files)
+    ? m.files.filter(
+        (f): f is MessageFile =>
+          !!f && typeof f === "object" && typeof f.name === "string" && typeof f.key === "string" && typeof f.iv === "string" && typeof f.size === "number",
+      ).map((f) => ({ field: typeof f.field === "string" ? f.field : "", name: f.name, type: typeof f.type === "string" ? f.type : "", size: f.size, key: f.key, iv: f.iv }))
+    : [];
   return {
     v: 1,
     ...(typeof m.page === "string" ? { page: m.page } : {}),
     ...(typeof m.time === "string" ? { time: m.time } : {}),
     fields,
+    ...(files.length ? { files } : {}),
   };
 }
 
@@ -72,6 +93,8 @@ export interface OpenPayload {
   t?: string;
   /** unverschlüsselt erlaubte Felder */
   p?: Record<string, string>;
+  /** Anhänge: [Pfad des signierten Download-Links (ohne Origin), Größe in Byte, letzter Tag YYYY-MM-DD] */
+  a?: [string, number, string][];
 }
 
 export function encodeOpenPayload(p: OpenPayload): string {
