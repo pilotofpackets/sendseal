@@ -1,5 +1,6 @@
 /** Gemeinsame Typen für Backend, Kanäle und Tools. */
 import type { FileSettings, SubmissionFile } from "./files.js";
+import type { FormFilter } from "./filters.js";
 import type { UiSettings } from "./ui.js";
 
 export const CHANNEL_TYPES = ["email", "telegram", "slack", "teams", "discord", "webhook"] as const;
@@ -49,6 +50,8 @@ export interface FormConfig {
   files: FileSettings | null;
   /** Gestaltung fertiger Formulare und gehostete Seite */
   ui: UiSettings;
+  /** Filter vor den Routen (verwerfen / als Spam markieren), ab v0.31 */
+  filters: FormFilter[];
   routes: RouteConfig[];
   keys: FormKey[];
 }
@@ -75,7 +78,11 @@ export interface Submission {
   meta: {
     receivedAt: string;
     origin: string | null;
+    /** Pfad der Seite mit dem Formular (embed.js sendet _page), ab v0.31 */
+    page?: string | null;
     country: string | null;
+    /** von einem Filter als Spam markiert, ab v0.31 */
+    spam?: boolean;
   };
 }
 
