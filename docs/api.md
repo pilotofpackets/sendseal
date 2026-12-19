@@ -45,10 +45,10 @@ Zwei Zugänge zu denselben Funktionen, beide auf derselben Domain wie der Formul
 | `GET` | `/api/forms` | Admins: alle (Filter `?user=<id>`), sonst die eigenen |
 | `POST` | `/api/forms` | `name`, optional `allowedOrigins[]`, `redirectUrl`, `turnstileRequired`, `userId` (nur Admins) |
 | `GET` | `/api/forms/:id` | Formular mit `routes`, `keys`, `warnings` |
-| `PATCH` | `/api/forms/:id` | beliebige von `name`, `isActive`, `redirectUrl`, `allowedOrigins[]`, `turnstileRequired`, `e2eMode` (`off`/`pgp`/`hpke`), `e2ePlainFields[]`, `files` (Datei-Uploads, siehe unten; `null` = aus) |
+| `PATCH` | `/api/forms/:id` | beliebige von `name`, `isActive`, `redirectUrl`, `allowedOrigins[]`, `turnstileRequired`, `e2eMode` (`off`/`pgp`/`hpke`), `e2ePlainFields[]`, `files` (Datei-Uploads, siehe unten; `null` = aus), `ui` (Gestaltung, siehe unten) |
 | `DELETE` | `/api/forms/:id` | |
 
-`warnings` zeigt, was für eine zuverlässige Zustellung fehlt: `no_routes`, `turnstile_secret_missing`, `mailer_missing`, `telegram_token_missing`, `all_origins_allowed`, `routes_may_miss` (alle Routen haben eine Bedingung), `condition_field_encrypted` (Bedingung prüft ein bei E2E verschlüsseltes Feld), `files_bucket_missing` (Uploads an, aber kein R2-Bucket).
+`warnings` zeigt, was für eine zuverlässige Zustellung fehlt: `no_routes`, `turnstile_secret_missing`, `mailer_missing`, `telegram_token_missing`, `all_origins_allowed`, `routes_may_miss` (alle Routen haben eine Bedingung), `condition_field_encrypted` (Bedingung prüft ein bei E2E verschlüsseltes Feld), `files_bucket_missing` (Uploads an, aber kein R2-Bucket), `ui_file_without_uploads` (Gestaltung zeigt ein Datei-Feld, Uploads sind aus), `turnstile_site_key_missing` (Formularseite an, Turnstile verlangt, aber `TURNSTILE_SITE_KEY` fehlt).
 
 ### Datei-Uploads
 
@@ -57,6 +57,29 @@ Zwei Zugänge zu denselben Funktionen, beide auf derselben Domain wie der Formul
 Was die Kanäle bekommen: pro Datei einen signierten Download-Link `/files/<letzter Tag>/<form>/<submission>/<n>?s=…`, gültig bis einschließlich `expiresOn`. Danach antwortet der Link mit `410`, und der tägliche Cron löscht die Datei. Webhooks enthalten `submission.files: [{ name, size, url, expiresOn, encrypted }]`. Bei E2E ist `name` neutral (`anhang-1.bin` bzw. `anhang-1.pgp`), der echte Name steckt im Chiffretext.
 
 Fehler beim Absenden: `too_many_files` (422), `file_too_large` (413), `file_type_not_allowed` (422), `e2e_required` (Klartext-Datei an einem E2E-Formular).
+
+### Gestaltung (`ui`)
+
+Für fertige Formulare (eingebettet, Pop-up, schwebender Button) und die Formularseite:
+
+```json
+{
+  "title": "Schreib uns",
+  "intro": "",
+  "fields": ["name", "email", "message"],
+  "submit": "Senden",
+  "color": "#9f2a2a",
+  "success": "",
+  "privacyUrl": "",
+  "hostedPage": false
+}
+```
+
+Fehlende Werte werden mit dem Standard aufgefüllt. `fields` aus `name`, `email`, `phone`, `subject`, `message`, `file`, mindestens `email` oder `message`. `color` als `#rrggbb`, `privacyUrl` leer oder mit `https://`. Längen: Titel 100, Einleitung 1000, Button 40, Erfolgstext 300 Zeichen. Ungültig → `400 invalid_ui`.
+
+`GET /f/:id/key` liefert die Gestaltung öffentlich mit aus (ohne `hostedPage`), dazu `turnstile`: den Site-Key aus `TURNSTILE_SITE_KEY`, wenn das Formular Turnstile braucht. `GET /api/me` zeigt ihn unter `features.turnstileSiteKey`.
+
+`GET /f/:id` ist die Formularseite (nur mit `hostedPage: true` und aktivem Formular, sonst `405`), `GET /f/:id?embed=1` die Variante für iframes.
 
 ### Routen (Formular → Kanal)
 

@@ -118,7 +118,7 @@ const res = await fetch("https://forms.example.com/f/k3J9xQ2mP7aZ", {
 ```
 
 Das Snippet übernimmt: AJAX-Versand, Ladezustand, Erfolgs- und Fehlermeldungen, Honeypot, Zeitprüfung und Turnstile automatisch.
-**Ausbaustufe:** ein fertiges **Kontakt-Widget** (schwebender Button unten rechts mit Formular), das man komplett ohne eigenes HTML einbindet.
+**Ausbaustufe (umgesetzt in v0.27/v0.30):** fertige Formulare ohne eigenes HTML, gestaltet im Dashboard: eingebettet (`<div data-sendseal-form>`), als Pop-up an einem beliebigen Button, als schwebender Kontakt-Button, als eigene Formularseite `/f/<id>` (Link, QR-Code) und als iframe für Baukästen ohne Skripte.
 
 ### 3.4 Reservierte Steuerfelder
 
@@ -565,7 +565,7 @@ Die Aufteilung in einzelne Versionen steht im [Umsetzungsplan](plan.md).
 ### Meilenstein 3 – Komfort
 - [ ] Routing-Regeln und Vorlagen pro Kanal
 - [ ] Datei-Uploads über R2 (signierte Links, Auto-Löschung nach X Tagen), bei E2E im Browser verschlüsselt
-- [ ] Kontakt-Widget (schwebender Button)
+- [x] Kontakt-Widget (schwebender Button) und weitere Einbindungs-Varianten (eingebettet, Pop-up, Formularseite, iframe)
 - [ ] SMTP-Transport für einen eigenen Mailserver (optional, nicht Standard)
 - [ ] REST-API mit API-Keys
 

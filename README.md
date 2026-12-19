@@ -43,11 +43,15 @@ Mit Ende-zu-Ende-Verschlüsselung (Formular serverseitig als E2E-Formular einger
 </form>
 ```
 
-Oder als **Kontakt-Widget** (schwebender Button mit fertigem Formular):
+Oder ganz ohne eigenes HTML als **fertiges Formular**, gestaltet im Dashboard:
 
 ```html
-<script src="https://f.sendseal.de/embed.js" data-widget="DEINE_FORM_ID" data-widget-title="Schreib uns" defer></script>
+<script src="https://f.sendseal.de/embed.js" defer></script>
+<div data-sendseal-form="DEINE_FORM_ID"></div>                       <!-- eingebettet -->
+<button data-sendseal-open="DEINE_FORM_ID">Kontakt</button>          <!-- als Pop-up -->
 ```
+
+Außerdem: schwebender Kontakt-Button, eigene Formularseite `/f/<id>` (mit QR-Code), iframe und klassisch ohne JavaScript. Alle Varianten: [Einrichtung, Abschnitt 8](docs/setup.md#8-auf-der-webseite-einbinden).
 
 Details zu Steuerfeldern wie `_subject` und `_next`: [Konzept, Abschnitt 3](docs/konzept.md#3-einbindung-auf-webseiten-developer-experience).
 
