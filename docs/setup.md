@@ -152,6 +152,15 @@ pnpm --silent cli help
 | Teams | Kanal → **Workflows** → Vorlage „Post to a channel when a webhook request is received" → URL kopieren | `{"webhookUrl":"https://….logic.azure.com/…"}` |
 | Discord | Kanal-Einstellungen → **Integrationen** → **Webhooks** → URL kopieren | `{"webhookUrl":"https://discord.com/api/webhooks/…"}` |
 | Webhook | eigene https-URL (z. B. n8n), Secret mit mind. 16 Zeichen | `{"url":"https://…","secret":"…"}` |
+| E-Mail (SMTP) | optional: eigener Mailserver statt Email Routing (siehe unten) | `{"host":"smtp.example.com","security":"starttls","username":"…","password":"…","from":"formular@example.com","to":"du@example.com"}` |
+
+**E-Mail über einen eigenen Mailserver (SMTP, optional):** Standard bleibt Cloudflare Email Routing (keine Zugangsdaten, keine Abhängigkeit). Wer trotzdem über das eigene Postfach senden will, z. B. an Empfänger, die nicht in Email Routing bestätigt sind, legt einen Kanal „E-Mail (SMTP)“ an:
+
+- `security`: `starttls` (Port 587, Standard) oder `tls` (Port 465). Unverschlüsselt geht nicht, Port 25 sperrt Cloudflare für ausgehende Verbindungen.
+- Am besten ein **App-Passwort** nur für SendSeal anlegen. Zugangsdaten werden wie jede Kanal-Konfiguration mit `SECRETS_KEY` verschlüsselt gespeichert und nie wieder angezeigt.
+- `from` muss der Server für das Konto erlauben, und die Domain braucht passende SPF/DKIM-Einträge, sonst landet die Mail im Spam.
+- Fehler wie falsches Passwort oder abgelehnter Empfänger werden nicht wiederholt, vorübergehende (4xx, Netzwerk) schon.
+- Zum lokalen Testen akzeptiert der Kanal `"security":"none"` nur mit `"host":"localhost"`, und zustellen tut er das nur mit `ENVIRONMENT=development`.
 
 Ein Kanal kann mehreren Formularen zugeordnet werden. Ein Formular kann an mehrere Kanäle gehen. Mit `route:add … --fallback <KANAL_ID>` springt ein Ersatzkanal ein, wenn die Zustellung fehlschlägt.
 
