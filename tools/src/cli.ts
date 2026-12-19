@@ -99,6 +99,7 @@ Kanal-Konfigurationen:
   status(_f, t) {
     console.log(`SendSeal v${VERSION} (Code in diesem Ordner)\n`);
     const res = wranglerExec(["d1", "migrations", "list", "DB", t.remote ? "--remote" : "--local"]);
+    // eslint-disable-next-line no-control-regex -- ANSI-Farbcodes aus der Wrangler-Ausgabe entfernen
     const out = res.out.replace(/\u001b\[[0-9;]*m/g, "");
     const pending = [...out.matchAll(/(\d{4}_[\w-]+\.sql)/g)].map((m) => m[1]);
     if (!res.ok) throw new Error(`Migrationen konnten nicht geprüft werden:\n${out.trim()}`);
