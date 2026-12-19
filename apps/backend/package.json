@@ -5,11 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm run assets && wrangler dev",
-    "deploy": "pnpm run assets --strict && wrangler deploy",
-    "deploy:dry": "pnpm run assets --strict && wrangler deploy --dry-run --outdir dist",
+    "deploy": "pnpm run assets --strict && node scripts/deploy.mjs",
+    "deploy:dry": "pnpm run assets --strict && node scripts/deploy.mjs --dry-run",
     "typecheck": "tsc -p tsconfig.json",
-    "db:migrate:local": "wrangler d1 migrations apply sendseal --local",
-    "db:migrate:remote": "wrangler d1 migrations apply sendseal --remote",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "assets": "pnpm --filter @sendseal/embed build && pnpm --filter @sendseal/dashboard build && pnpm --filter @sendseal/open build && node scripts/build-assets.mjs"
   },
   "dependencies": {
