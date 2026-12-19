@@ -1,6 +1,6 @@
 # SendSeal einrichten
 
-Diese Anleitung bringt eine eigene SendSeal-Installation auf Cloudflare zum Laufen. Am Beispiel von `sendseal.de` mit dem Formular-Endpunkt `f.sendseal.de`.
+Diese Anleitung bringt eine eigene SendSeal-Installation auf Cloudflare zum Laufen und beschreibt jeden Teil im Detail. Den kürzeren roten Faden für Kunden gibt es unter [Installation](installation.md). Am Beispiel von `sendseal.de` mit dem Formular-Endpunkt `f.sendseal.de`.
 
 > Alles läuft im Cloudflare-Free-Tier. Es gibt keinen eigenen Server.
 
@@ -399,7 +399,7 @@ Siehe `pnpm --silent cli snippet --form <FORM_ID>`. Formulare mit E2E funktionie
 
 ### Mit Dateien
 
-Wenn das Formular Uploads erlaubt (siehe Abschnitt 12): im eigenen Formular einfach ein Datei-Feld ergänzen, in fertigen Formularen das Feld „Datei-Anhang“ unter *Gestaltung* einschalten. Im eigenen Formular ist der Name frei wählbar, der Name ist frei wählbar. `embed.js` prüft Anzahl, Größe und Typ schon vor dem Upload und verschlüsselt bei E2E jede Datei im Browser. Ohne JavaScript braucht das `<form>` zusätzlich `enctype="multipart/form-data"`.
+Wenn das Formular Uploads erlaubt (siehe Abschnitt 12): im eigenen Formular einfach ein Datei-Feld ergänzen, in fertigen Formularen das Feld „Datei-Anhang“ unter *Gestaltung* einschalten. Im eigenen Formular ist der Name des Feldes frei wählbar. `embed.js` prüft Anzahl, Größe und Typ schon vor dem Upload und verschlüsselt bei E2E jede Datei im Browser. Ohne JavaScript braucht das `<form>` zusätzlich `enctype="multipart/form-data"`.
 
 ```html
 <input type="file" name="anhang" multiple accept=".pdf,.jpg,.png">
@@ -467,7 +467,7 @@ BOOTSTRAP_ADMIN_EMAIL = "du@sendseal.de"
 
 Ohne `ACCESS_TEAM_DOMAIN`/`ACCESS_AUD` antwortet `/api/*` mit `503 admin_not_configured`. Die Formular-Endpunkte funktionieren davon unabhängig.
 
-Lokal ersetzt `DEV_ADMIN_EMAIL` in `.dev.vars` den Access-Login (nur bei `ENVIRONMENT=development`).
+Lokal ersetzt `DEV_ADMIN_EMAIL` in `.dev.vars` den Access-Login (nur bei `ENVIRONMENT=development` und Aufrufen über `localhost`).
 
 **REST-API:** `/v1/*` gehört nicht in die Access-Application – dort meldet man sich mit einem API-Schlüssel an (Dashboard → API-Schlüssel, Details in der [API-Doku](api.md#rest-api-v1)).
 
@@ -496,4 +496,4 @@ pnpm --filter @sendseal/backend exec wrangler r2 bucket lifecycle add sendseal-f
 
 Dann in `apps/backend/wrangler.toml` den Block `[[r2_buckets]]` (Binding `FILES`) einkommentieren (oder `pnpm cli setup --files`) und deployen. Die Migration `0004_file_uploads.sql` spielt der Deploy mit ein (Abschnitt 5). Danach im Dashboard unter *Formular → Datei-Uploads* einschalten: Anzahl, Größe, Dateitypen und Aufbewahrung pro Formular. Per API: `PATCH /api/forms/:id` bzw. `/v1/forms/:id` mit `files` (siehe [API](api.md#datei-uploads)).
 
-Datenschutz: Anhänge sind personenbezogene Daten. Die Aufbewahrungsdauer gehört in die Datenschutzerklärung (Textbausteine folgen mit v0.35).
+Datenschutz: Anhänge sind personenbezogene Daten. Die Aufbewahrungsdauer gehört in die Datenschutzerklärung ([Textbausteine](datenschutz.md#baustein-6-datei-anhänge)).

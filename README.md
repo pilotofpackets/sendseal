@@ -4,7 +4,7 @@
 
 SendSeal ist ein selbst gehostetes Form-Backend auf Cloudflare, ähnlich wie Formspree, FormSubmit oder Web3Forms. Du bindest ein Formular auf einer beliebigen Webseite ein. SendSeal nimmt die Einsendungen entgegen, sortiert Spam aus und leitet sie weiter an **E-Mail, Telegram, Slack, Microsoft Teams, Discord oder einen Webhook**.
 
-> 🚧 **Status:** Meilenstein 1 (MVP) und Meilenstein 2 sind fertig: Queues, Admin-API, Dashboard, Telegram per Link, SRI und E2E im Web-Modus. Alles ist lokal getestet, aber **noch nicht auf Cloudflare deployt**. Siehe [Umsetzungsplan](docs/plan.md) und [Einrichtung](docs/setup.md).
+> 🚧 **Status:** Alle vier Meilensteine sind umgesetzt (MVP, Sicherheit und E2E, Komfort, Auslieferung an Kunden). Alles ist lokal getestet, aber **noch nicht auf Cloudflare deployt**. Siehe [Umsetzungsplan](docs/plan.md) und [Installation](docs/installation.md).
 
 ## Was SendSeal anders macht
 
@@ -104,11 +104,13 @@ Updates: `git pull && pnpm install && pnpm --filter @sendseal/backend run deploy
 
 Der Button ist experimentell und setzt ein öffentliches Repository voraus ([Einrichtung, Abschnitt 5](docs/setup.md#deploy-to-cloudflare-button-experimentell)).
 
-Alles Weitere (Email Routing, Turnstile, Kanäle, E2E): **[docs/setup.md](docs/setup.md)**. Formulare, Kanäle, Schlüssel und Benutzer verwaltest du im **Dashboard** unter `/admin/` (hinter Cloudflare Access) oder mit dem CLI (`pnpm --silent cli help`). Für Skripte gibt es die REST-API unter `/v1` mit API-Schlüsseln.
+Schritt für Schritt, mit Email Routing und Login: **[docs/installation.md](docs/installation.md)**. Alle Details: [docs/setup.md](docs/setup.md). Formulare, Kanäle, Schlüssel und Benutzer verwaltest du im **Dashboard** unter `/admin/` (hinter Cloudflare Access) oder mit dem CLI (`pnpm --silent cli help`). Für Skripte gibt es die REST-API unter `/v1` mit API-Schlüsseln.
 
 ## Dokumentation
 
+- [Installation](docs/installation.md): der rote Faden für eine neue Installation, mit Email Routing auf einer Subdomain und Fehlerbehebung
 - [Einrichtung](docs/setup.md): Schritt für Schritt auf Cloudflare, Kanäle, E2E (Web-Modus und PGP), Einbindung
+- [Datenschutz-Textbausteine](docs/datenschutz.md): Vorlagen für die Datenschutzerklärung (keine Rechtsberatung)
 - [Admin- und REST-API](docs/api.md): Endpunkte für Formulare, Kanäle, Schlüssel und Benutzer, REST-API mit API-Schlüsseln für Skripte
 - [Konzept](docs/konzept.md): Architektur, Kanäle, Sicherheit, E2E, Betriebsmodell
 - [Umsetzungsplan](docs/plan.md): Versionen und Meilensteine
