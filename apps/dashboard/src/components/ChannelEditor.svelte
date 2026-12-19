@@ -44,6 +44,13 @@
     tgMode = "link";
   });
 
+  // Auswahlfelder mit dem ersten Wert vorbelegen
+  $effect(() => {
+    for (const f of CHANNEL_SPECS[type].fields) {
+      if (f.input === "select" && !values[f.key] && f.options?.length) values[f.key] = f.options[0]!.value;
+    }
+  });
+
   async function submit(e: SubmitEvent) {
     e.preventDefault();
     if (linkMode) return createLink();
@@ -150,6 +157,12 @@
             </div>
           {:else if f.input === "secret"}
             <input type="url" class="mono" bind:value={values[f.key]} required={f.required} placeholder={f.placeholder} spellcheck="false" />
+          {:else if f.input === "select"}
+            <select bind:value={values[f.key]} required={f.required}>
+              {#each f.options ?? [] as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
+            </select>
+          {:else if f.input === "password"}
+            <input type="password" bind:value={values[f.key]} required={f.required} autocomplete="new-password" spellcheck="false" />
           {:else if f.input === "number"}
             <input type="text" inputmode="numeric" pattern="-?[0-9]+" bind:value={values[f.key]} required={f.required} placeholder={f.placeholder} />
           {:else}
