@@ -1,6 +1,6 @@
 {
   "name": "@sendseal/dashboard",
-  "version": "0.29.0",
+  "version": "0.30.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,8 +9,9 @@
     "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
   },
   "dependencies": {
+    "@sendseal/hpke": "workspace:*",
     "@sendseal/shared": "workspace:*",
-    "@sendseal/hpke": "workspace:*"
+    "qrcode-generator": "^2.0.4"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",

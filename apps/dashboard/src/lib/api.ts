@@ -11,7 +11,7 @@ export interface Me {
   environment: string;
   publicBaseUrl: string;
   channelTypes: ChannelType[];
-  features: { queue: boolean; email: boolean; mailFrom: string | null; telegram: boolean; turnstile: boolean; hpke: boolean; files: boolean };
+  features: { queue: boolean; email: boolean; mailFrom: string | null; telegram: boolean; turnstile: boolean; hpke: boolean; files: boolean; turnstileSiteKey: string | null };
 }
 
 export interface FileSettings {
@@ -19,6 +19,19 @@ export interface FileSettings {
   maxFileMb: number;
   types: string[];
   retentionDays: number;
+}
+
+export type UiField = "name" | "email" | "phone" | "subject" | "message" | "file";
+
+export interface UiSettings {
+  title: string;
+  intro: string;
+  fields: UiField[];
+  submit: string;
+  color: string;
+  success: string;
+  privacyUrl: string;
+  hostedPage: boolean;
 }
 
 export interface FormSummary {
@@ -34,6 +47,8 @@ export interface FormSummary {
   e2ePlainFields: string[];
   /** Datei-Uploads; null = aus */
   files: FileSettings | null;
+  /** Gestaltung fertiger Formulare (eingebettet, Pop-up, Seite) */
+  ui: UiSettings;
   routeCount: number;
   createdAt: string;
   updatedAt: string;
@@ -76,7 +91,9 @@ export type FormWarning =
   | "all_origins_allowed"
   | "routes_may_miss"
   | "condition_field_encrypted"
-  | "files_bucket_missing";
+  | "files_bucket_missing"
+  | "ui_file_without_uploads"
+  | "turnstile_site_key_missing";
 
 export interface FormDetail extends FormSummary {
   routes: Route[];
@@ -203,7 +220,7 @@ export const api = {
     get: (id: string) => get<{ form: FormDetail }>(`/forms/${id}`).then((r) => r.form),
     create: (input: { name: string; allowedOrigins?: string[]; redirectUrl?: string | null; turnstileRequired?: boolean; userId?: string }) =>
       post<{ form: FormDetail }>("/forms", input).then((r) => r.form),
-    update: (id: string, input: Partial<Pick<FormSummary, "name" | "isActive" | "redirectUrl" | "allowedOrigins" | "turnstileRequired" | "e2eMode" | "e2ePlainFields" | "files">>) =>
+    update: (id: string, input: Partial<Pick<FormSummary, "name" | "isActive" | "redirectUrl" | "allowedOrigins" | "turnstileRequired" | "e2eMode" | "e2ePlainFields" | "files" | "ui">>) =>
       patch<{ form: FormDetail }>(`/forms/${id}`, input).then((r) => r.form),
     remove: (id: string) => del(`/forms/${id}`),
 

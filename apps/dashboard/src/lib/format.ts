@@ -18,6 +18,8 @@ export const WARNING_TEXT: Record<FormWarning, string> = {
   routes_may_miss: "Alle Kanäle haben eine Bedingung – passt keine, wird die Einsendung nirgends zugestellt. Tipp: einen Kanal mit „sonst“ anlegen.",
   condition_field_encrypted: "Eine Bedingung prüft ein verschlüsseltes Feld. Bei E2E sind nur die unverschlüsselt erlaubten Felder sichtbar, alles andere gilt als leer.",
   files_bucket_missing: "Datei-Uploads sind eingeschaltet, aber der R2-Bucket (Binding FILES) fehlt – Dateien werden ignoriert.",
+  ui_file_without_uploads: "Die Gestaltung zeigt ein Datei-Feld, aber Datei-Uploads sind aus – das Feld wird nicht angezeigt.",
+  turnstile_site_key_missing: "Turnstile ist verlangt, aber TURNSTILE_SITE_KEY ist nicht gesetzt – die Formularseite kann keinen Bot-Schutz anzeigen. Eingebettete Formulare brauchen dann data-turnstile.",
 };
 
 const dateFmt = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short" });

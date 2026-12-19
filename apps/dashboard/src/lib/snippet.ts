@@ -3,7 +3,7 @@ import type { FormDetail } from "./api.js";
 import type { EmbedPin } from "./embed-manifest.svelte.js";
 import { groupFingerprint } from "./format.js";
 
-export function embedSnippet(form: FormDetail, base: string, pin: EmbedPin | null = null): string {
+export function embedSnippet(form: FormDetail, base: string, pin: EmbedPin | null = null, siteKey: string | null = null): string {
   const b = base.replace(/\/+$/, "");
   const alg = form.e2eMode === "pgp" ? "pgp" : "hpke-x25519-aes256gcm";
   const key = form.keys.find((k) => k.active && k.alg === alg);
@@ -22,7 +22,7 @@ export function embedSnippet(form: FormDetail, base: string, pin: EmbedPin | nul
     `  <input type="email" name="email" placeholder="E-Mail" required>`,
     `  <textarea name="message" placeholder="Nachricht" required></textarea>`,
     ...fileInput(form),
-    ...(turnstile ? [`  <div class="cf-turnstile" data-sitekey="DEIN_TURNSTILE_SITE_KEY"></div>`] : []),
+    ...(turnstile ? [`  <div class="cf-turnstile" data-sitekey="${siteKey ?? "DEIN_TURNSTILE_SITE_KEY"}"></div>`] : []),
     `  <button type="submit">Senden</button>`,
     `</form>`,
   ].join("\n");
@@ -49,20 +49,71 @@ export function plainSnippet(form: FormDetail, base: string): string {
   ].join("\n");
 }
 
-/** Kontakt-Widget: schwebender Button mit fertigem Formular (eine Zeile im HTML). */
-export function widgetSnippet(form: FormDetail, base: string, pin: EmbedPin | null = null): string {
-  const b = base.replace(/\/+$/, "");
+/** <script>-Tag für embed.js, mit SRI-Hash, wenn eine veröffentlichte Version bekannt ist */
+function scriptTag(b: string, pin: EmbedPin | null, extra: string[] = []): string {
+  const src = pin ? `${b}${pin.path}" integrity="${pin.integrity}" crossorigin="anonymous` : `${b}/embed.js`;
+  if (extra.length === 0) return `<script src="${src}" defer></script>`;
+  return [`<script src="${src}" defer`, ...extra.map((a) => `        ${a}`), `></script>`].join("\n");
+}
+
+/** Attribute, die fertige Formulare je nach Formular brauchen (Fingerprint, Turnstile ohne Server-Site-Key) */
+function uiAttrs(form: FormDetail, siteKey: string | null, prefix = ""): string[] {
   const alg = form.e2eMode === "pgp" ? "pgp" : "hpke-x25519-aes256gcm";
   const key = form.keys.find((k) => k.active && k.alg === alg);
-  const turnstile = form.turnstileRequired || form.e2eMode !== "off";
-  const src = pin ? `${b}${pin.path}" integrity="${pin.integrity}" crossorigin="anonymous` : `${b}/embed.js`;
+  const attrs: string[] = [];
+  if (form.e2eMode !== "off" && key) attrs.push(`data-${prefix}fingerprint="${groupFingerprint(key.fingerprint)}"`);
+  if ((form.turnstileRequired || form.e2eMode !== "off") && !siteKey) attrs.push(`data-${prefix}turnstile="DEIN_TURNSTILE_SITE_KEY"`);
+  return attrs;
+}
+
+/** Eingebettetes Formular: fertiges Formular an Ort und Stelle, gestaltet im Dashboard */
+export function inlineSnippet(form: FormDetail, base: string, pin: EmbedPin | null, siteKey: string | null): string {
+  const b = base.replace(/\/+$/, "");
+  return [scriptTag(b, pin), ``, `<div data-sendseal-form="${form.id}"${attrs(uiAttrs(form, siteKey))}></div>`].join("\n");
+}
+
+/** Pop-up: beliebiger Button/Link öffnet das Formular als Dialog */
+export function popupSnippet(form: FormDetail, base: string, pin: EmbedPin | null, siteKey: string | null): string {
+  const b = base.replace(/\/+$/, "");
   return [
-    `<script src="${src}" defer`,
-    `        data-widget="${form.id}"`,
-    `        data-widget-title="Schreib uns"`,
-    `        data-widget-button="Kontakt"`,
-    ...(form.e2eMode !== "off" && key ? [`        data-widget-fingerprint="${groupFingerprint(key.fingerprint)}"`] : []),
-    ...(turnstile ? [`        data-widget-turnstile="DEIN_TURNSTILE_SITE_KEY"`] : []),
-    `></script>`,
+    scriptTag(b, pin),
+    ``,
+    `<button type="button" data-sendseal-open="${form.id}"${attrs(uiAttrs(form, siteKey))}>Kontakt</button>`,
   ].join("\n");
+}
+
+/** Kontakt-Widget: schwebender Button mit fertigem Formular (eine Zeile im HTML). */
+export function widgetSnippet(form: FormDetail, base: string, pin: EmbedPin | null = null, siteKey: string | null = null): string {
+  const b = base.replace(/\/+$/, "");
+  return scriptTag(b, pin, [`data-widget="${form.id}"`, `data-widget-button="Kontakt"`, ...uiAttrs(form, siteKey, "widget-")]);
+}
+
+/** Gehostete Formularseite */
+export function pageUrl(form: FormDetail, base: string): string {
+  return `${base.replace(/\/+$/, "")}/f/${form.id}`;
+}
+
+/** iframe mit automatischer Höhe (die Seite meldet nur ihre Höhe per postMessage) */
+export function iframeSnippet(form: FormDetail, base: string): string {
+  const b = base.replace(/\/+$/, "");
+  const origin = new URL(b).origin;
+  return [
+    `<iframe id="sendseal-${form.id}" src="${b}/f/${form.id}?embed=1" title="${escapeAttr(form.ui.title)}"`,
+    `        style="width:100%;height:520px;border:0" loading="lazy"></iframe>`,
+    `<script>`,
+    `  addEventListener("message", (e) => {`,
+    `    const f = document.getElementById("sendseal-${form.id}");`,
+    `    if (e.origin !== "${origin}" || e.source !== f?.contentWindow || e.data?.sendseal !== "resize") return;`,
+    `    f.style.height = e.data.height + "px";`,
+    `  });`,
+    `</script>`,
+  ].join("\n");
+}
+
+function attrs(list: string[]): string {
+  return list.length ? " " + list.join(" ") : "";
+}
+
+function escapeAttr(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 }
