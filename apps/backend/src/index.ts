@@ -6,6 +6,8 @@ import { keyRoute } from "./ingest/key-route.js";
 import { adminApi } from "./admin/index.js";
 import { restApi } from "./rest.js";
 import { telegramWebhook } from "./telegram/webhook.js";
+import { cleanupExpiredFiles, fileRoute } from "./files/store.js";
+import { openPage } from "./open-page.js";
 import { handleDeadLetters, handleDeliveryBatch, type DeliveryJob } from "./dispatch/queue.js";
 import type { Env } from "./env.js";
 
@@ -28,6 +30,8 @@ app.route("/api", adminApi);
 app.route("/v1", restApi);
 app.route("/", telegramWebhook);
 app.route("/", keyRoute);
+app.route("/", fileRoute);
+app.route("/", openPage);
 app.route("/", ingest);
 
 app.notFound((c) => c.json({ ok: false, error: "not_found" }, 404));
@@ -42,5 +46,15 @@ export default {
   async queue(batch, env) {
     if (batch.queue.endsWith("-dlq")) await handleDeadLetters(batch, env);
     else await handleDeliveryBatch(batch, env);
+  },
+  /** Täglicher Cron (wrangler.toml [triggers]): abgelaufene Anhänge löschen */
+  async scheduled(_event, env, ctx) {
+    if (!env.FILES) return;
+    ctx.waitUntil(
+      cleanupExpiredFiles(env.FILES).then(
+        (n) => n > 0 && console.info("files_cleanup", n),
+        (err) => console.error("files_cleanup_failed", err instanceof Error ? err.message : String(err)),
+      ),
+    );
   },
 } satisfies ExportedHandler<Env, DeliveryJob>;
