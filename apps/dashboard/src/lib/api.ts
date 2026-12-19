@@ -1,6 +1,6 @@
 /** Schlanker Client für die Admin-API (docs/api.md). Same-Origin, Cookies von Cloudflare Access gehen automatisch mit. */
 
-import type { RouteCondition, RouteTemplate } from "@sendseal/shared";
+import type { FilterAction, RouteCondition, RouteTemplate } from "@sendseal/shared";
 export type Role = "admin" | "user";
 export type ChannelType = "email" | "telegram" | "slack" | "teams" | "discord" | "webhook";
 export type E2eMode = "off" | "pgp" | "hpke";
@@ -49,9 +49,38 @@ export interface FormSummary {
   files: FileSettings | null;
   /** Gestaltung fertiger Formulare (eingebettet, Pop-up, Seite) */
   ui: UiSettings;
+  /** Filter vor den Routen */
+  filters: FormFilterDto[];
   routeCount: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface FormFilterInput {
+  label: string;
+  condition: Extract<RouteCondition, { match: "all" | "any" }>;
+  action: FilterAction;
+}
+
+export interface FormFilterDto extends FormFilterInput {
+  conditionText: string;
+  actionText: string;
+  /** bei E2E verschlüsselte Felder in der Bedingung – greift dort nicht */
+  hiddenFields: string[];
+}
+
+export interface RulesTestInput {
+  fields: Record<string, string>;
+  page?: string;
+  origin?: string;
+  country?: string;
+}
+
+export interface RulesTestResult {
+  filter: { index: number; action: FilterAction; label: string; actionText: string } | null;
+  spam: boolean;
+  routes: { id: string; channel: ChannelBrief & { verified: boolean }; conditionText: string; matched: boolean; delivered: boolean }[];
+  ignoredFields: string[];
 }
 
 export interface ChannelBrief {
@@ -63,10 +92,12 @@ export interface ChannelBrief {
 export interface Route {
   id: string;
   position: number;
-  channel: ChannelBrief;
+  channel: ChannelBrief & { verified: boolean };
   fallback: ChannelBrief | null;
   condition: RouteCondition | null;
   conditionText: string;
+  /** bei E2E verschlüsselte Felder in der Bedingung – greift dort nicht */
+  conditionHidden: string[];
   template: RouteTemplate | null;
 }
 
@@ -220,8 +251,9 @@ export const api = {
     get: (id: string) => get<{ form: FormDetail }>(`/forms/${id}`).then((r) => r.form),
     create: (input: { name: string; allowedOrigins?: string[]; redirectUrl?: string | null; turnstileRequired?: boolean; userId?: string }) =>
       post<{ form: FormDetail }>("/forms", input).then((r) => r.form),
-    update: (id: string, input: Partial<Pick<FormSummary, "name" | "isActive" | "redirectUrl" | "allowedOrigins" | "turnstileRequired" | "e2eMode" | "e2ePlainFields" | "files" | "ui">>) =>
+    update: (id: string, input: Partial<Pick<FormSummary, "name" | "isActive" | "redirectUrl" | "allowedOrigins" | "turnstileRequired" | "e2eMode" | "e2ePlainFields" | "files" | "ui">> & { filters?: FormFilterInput[] }) =>
       patch<{ form: FormDetail }>(`/forms/${id}`, input).then((r) => r.form),
+    testRules: (id: string, input: RulesTestInput) => post<RulesTestResult & { ok: true }>(`/forms/${id}/rules/test`, input),
     remove: (id: string) => del(`/forms/${id}`),
 
     addRoute: (id: string, channelId: string, fallbackChannelId: string | null) =>

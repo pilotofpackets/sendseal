@@ -10,6 +10,7 @@
   import E2e from "../components/E2e.svelte";
   import FileUploads from "../components/FileUploads.svelte";
   import Gestaltung from "../components/Gestaltung.svelte";
+  import Regelwerk from "../components/Regelwerk.svelte";
   import Einbinden from "../components/Einbinden.svelte";
 
   let { id }: { id: string } = $props();
@@ -132,6 +133,8 @@
   {/if}
 
   <Routes {form} onchange={update} />
+
+  <Regelwerk {form} onchange={update} />
 
   <section class="card">
     <div class="card-head"><h2>Einstellungen</h2></div>

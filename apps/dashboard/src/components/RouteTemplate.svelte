@@ -33,6 +33,7 @@
     ["{{subject}}", "Betreff des Absenders"],
     ["{{time}}", "Eingang"],
     ["{{origin}}", "Webseite"],
+    ["{{page}}", "Seite (Pfad)"],
     ["{{country}}", "Land"],
   ];
 
