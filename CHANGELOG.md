@@ -2,6 +2,28 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.33.0] – 2026-12-19
+
+### Hinzugefügt
+- **`pnpm cli setup`**: Installation im eigenen Cloudflare-Konto mit einem Befehl, gefahrlos wiederholbar. Prüft die Wrangler-Anmeldung, schreibt Absender, ersten Admin, eigene Domain, Cloudflare Access und optional R2 in `wrangler.toml` (Kommentare bleiben erhalten), erzeugt `SECRETS_KEY` nur, wenn der Worker noch keinen hat, und deployt. Ohne Flags fragt er nach; `--dry-run`, `--no-deploy`, `--yes`.
+- **Automatische Ressourcen**: `wrangler.toml` enthält keine Platzhalter-IDs mehr, der erste Deploy legt D1, KV und Queues selbst an.
+- **Deploy mit Migrationen** (`apps/backend/scripts/deploy.mjs`, `pnpm run deploy`): bei Updates erst Migrationen, dann Code; bei der Erstinstallation umgekehrt. Ein Update ist damit `git pull && pnpm install && pnpm --filter @sendseal/backend run deploy`.
+- **„Deploy to Cloudflare"-Button** in der README (experimentell, braucht ein öffentliches Repository) mit den nötigen Build-Einstellungen in `docs/setup.md`
+- `smtp` in der CLI-Hilfe, Tests für die `wrangler.toml`-Helfer
+
+### Behoben
+- Das CLI löschte nach Änderungen noch den alten Cache-Schlüssel `form:v1:`; Änderungen über das CLI wirkten dadurch erst nach Ablauf der Cache-TTL.
+- Die `routes`-Vorlage stand am Ende von `wrangler.toml` und wäre einkommentiert zu `[observability]` gezählt worden.
+
+### Sicherheit
+- Dev-Login (`DEV_ADMIN_EMAIL`) und Turnstile-Testschlüssel wirken nur noch mit `ENVIRONMENT=development` **und** bei Aufrufen über `localhost`.
+- Der neue `SECRETS_KEY` wird einmal angezeigt und nur über eine temporäre Datei (Rechte 0600) an Wrangler übergeben, die danach sofort gelöscht wird. Ein vorhandener Schlüssel wird nie überschrieben.
+- `.dev.vars.example` enthält nur noch echte Secrets; die lokalen Schalter sind auskommentiert, damit Einrichtungs-Assistenten sie nicht als Secret anlegen.
+
+### Update-Hinweis
+- Keine Migration nötig. Wer `database_id` und die KV-`id` schon in `wrangler.toml` eingetragen hat, lässt sie stehen.
+- Lokal: Ohne `database_id` legt Wrangler eine neue lokale Datenbank an. Einmal `pnpm --filter @sendseal/backend db:migrate:local` ausführen (die alten Daten liegen weiter unter `apps/backend/.wrangler/state/`). In `.dev.vars` muss `ENVIRONMENT=development` stehen.
+
 ## [0.32.0] – 2026-12-19
 
 ### Hinzugefügt
