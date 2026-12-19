@@ -12,6 +12,7 @@ import { generateKey, readKey } from "openpgp";
 import { getAdapter, registerBuiltinAdapters } from "@sendseal/channels";
 import { CHANNEL_TYPES, encryptJson, generateSecretsKey, importSecretsKey, randomId, VERSION, type ChannelType } from "@sendseal/shared";
 import { d1, invalidateForm, q, type Target } from "./wrangler.js";
+import { setup } from "./setup.js";
 
 registerBuiltinAdapters();
 
@@ -61,6 +62,11 @@ const commands: Record<string, (f: Flags, t: Target, rest: string[]) => Promise<
 
 Allgemein:  --remote  echte D1 auf Cloudflare statt lokal
 
+Einrichtung im eigenen Cloudflare-Konto (Erstinstallation, gefahrlos wiederholbar):
+  setup        [--mail-from A] [--admin E] [--domain f.example.de] [--files]
+               [--access-team T.cloudflareaccess.com --access-aud AUD]
+               [--dry-run] [--no-deploy] [--yes]   ohne Flags: fragt nach
+
   secrets-key                         neuen SECRETS_KEY erzeugen
   user:add     --email E [--admin]
   form:add     --user E --name N [--origins https://a,https://b] [--redirect URL] [--turnstile]
@@ -80,7 +86,13 @@ Kanal-Konfigurationen:
   slack     {"webhookUrl":"https://hooks.slack.com/services/…"}
   teams     {"webhookUrl":"https://….logic.azure.com/workflows/…"}
   discord   {"webhookUrl":"https://discord.com/api/webhooks/…"}
-  webhook   {"url":"https://…","secret":"mind. 16 Zeichen"}`);
+  webhook   {"url":"https://…","secret":"mind. 16 Zeichen"}
+  smtp      {"host":"smtp.example.de","security":"starttls","username":"…","password":"…",
+             "from":"formular@example.de","to":"du@example.de"}   (security: tls|starttls, Port 465/587)`);
+  },
+
+  async setup(f) {
+    await setup(f);
   },
 
   "secrets-key"() {

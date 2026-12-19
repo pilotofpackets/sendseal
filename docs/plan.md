@@ -66,6 +66,6 @@ Umgesetzt und lokal getestet (`wrangler dev`, Headless-Chromium). **Offen:** ers
 
 | Version | Inhalt | Status |
 |---|---|---|
-| `v0.33.0` | **Setup-Skript** und „Deploy to Cloudflare“-Button | ⏳ |
+| `v0.33.0` | **Setup-Skript** und „Deploy to Cloudflare“-Button | ✅ |
 | `v0.34.0` | **Update-Weg** mit automatischen D1-Migrationen und Hinweis im Dashboard | ⏳ |
 | `v0.35.0` | **Installations-Anleitung** und **Datenschutz-Textbausteine** | ⏳ |

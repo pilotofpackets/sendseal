@@ -18,17 +18,40 @@ pnpm install
 pnpm --filter @sendseal/backend exec wrangler login
 ```
 
-## 1. Datenbank und Cache anlegen
+## 1. Installieren mit `pnpm cli setup`
+
+Ein Befehl richtet alles im eigenen Cloudflare-Konto ein. Er lässt sich gefahrlos wiederholen:
+
+```bash
+pnpm cli setup
+```
+
+Ohne Flags fragt er nach Absender-Adresse, erstem Admin und eigener Domain. Dasselbe ohne Rückfragen:
+
+```bash
+pnpm cli setup --yes --mail-from formular@sendseal.de --admin du@sendseal.de --domain f.sendseal.de
+```
+
+Was passiert:
+
+1. Prüft die Wrangler-Anmeldung.
+2. Schreibt die Angaben in `apps/backend/wrangler.toml`: `MAIL_FROM`, `BOOTSTRAP_ADMIN_EMAIL`, die eigene Domain (`routes` und `PUBLIC_BASE_URL`), mit `--access-team`/`--access-aud` Cloudflare Access (Abschnitt 11), mit `--files` den R2-Block (Abschnitt 12).
+3. Erzeugt `SECRETS_KEY`, aber nur, wenn der Worker noch keinen hat. Ein neuer Schlüssel würde alle gespeicherten Kanal-Ziele unlesbar machen. Der Schlüssel wird **einmal** angezeigt. Im Passwort-Manager sichern und für das CLI setzen (Abschnitt 2).
+4. Ruft `pnpm --filter @sendseal/backend run deploy` auf. Das legt D1, KV und Queues automatisch an (Wrangler-Provisioning, die IDs stehen danach im Cloudflare-Konto, nicht in `wrangler.toml`), lädt den Worker samt Secret hoch und spielt die Datenbank-Migrationen ein.
+
+`--dry-run` zeigt nur, was geändert würde. `--no-deploy` schreibt nur die Einstellungen. Die geänderte `wrangler.toml` im eigenen Fork einchecken: sie enthält keine Geheimnisse.
+
+Danach fehlen nur noch die Schritte, die Cloudflare nicht per API erlaubt: Email Routing (Abschnitt 3) und Cloudflare Access (Abschnitt 11). Der Befehl zählt sie am Ende auf.
+
+### Von Hand
+
+Wer lieber jeden Schritt selbst macht: Datenbank und Cache müssen **nicht** von Hand angelegt werden, der erste Deploy erledigt das (Abschnitt 5). Wer vorhandene Ressourcen nutzen will, trägt `database_id` bzw. `id` unter `kv_namespaces` in `wrangler.toml` ein, z. B. nach:
 
 ```bash
 pnpm --filter @sendseal/backend exec wrangler d1 create sendseal
 ```
 
-```bash
-pnpm --filter @sendseal/backend exec wrangler kv namespace create FORMS_CACHE
-```
-
-Queues für zuverlässige Zustellung (Wiederholungen mit Backoff, Dead-Letter-Queue):
+Legt der Deploy die Queues nicht an, gibt es sie im Konto evtl. nicht. Dann von Hand anlegen:
 
 ```bash
 pnpm --filter @sendseal/backend exec wrangler queues create sendseal-delivery
@@ -40,17 +63,9 @@ pnpm --filter @sendseal/backend exec wrangler queues create sendseal-delivery-dl
 
 > Stehen Queues im Konto nicht zur Verfügung, die drei `queues`-Blöcke in `wrangler.toml` auskommentieren. Dann wird direkt zugestellt (ein schneller Wiederholungsversuch, danach Ersatzkanal).
 
-Die ausgegebenen IDs in `apps/backend/wrangler.toml` eintragen (`database_id` bzw. `id` unter `kv_namespaces`). Dann das Schema anlegen:
-
-```bash
-pnpm --filter @sendseal/backend db:migrate:remote
-```
-
-Den Befehl nach jedem Update erneut ausführen. Er wendet nur neue Migrationen an (z. B. `0002_telegram_links.sql` ab v0.21, `0003_api_keys.sql` ab v0.28, `0004_file_uploads.sql` ab v0.29, `0005_form_ui.sql` ab v0.30, `0006_form_filters.sql` ab v0.31).
-
 ## 2. Secrets setzen
 
-Einen Schlüssel für die Verschlüsselung der Kanal-Zugangsdaten erzeugen:
+`pnpm cli setup` erledigt `SECRETS_KEY` selbst. Von Hand: einen Schlüssel für die Verschlüsselung der Kanal-Zugangsdaten erzeugen:
 
 ```bash
 pnpm --silent cli secrets-key
@@ -72,7 +87,7 @@ export SENDSEAL_SECRETS_KEY='<derselbe Wert>'
 
 1. Cloudflare-Dashboard → `sendseal.de` → **Email** → **Email Routing** aktivieren. Cloudflare setzt MX-, SPF- und DKIM-Einträge.
 2. Unter **Destination addresses** die Adresse eintragen, an die Formulare gehen sollen. Dann den Bestätigungslink in der Mail klicken.
-3. In `wrangler.toml` steht `MAIL_FROM = "formular@sendseal.de"`. Die Absender-Adresse muss auf der Domain mit Email Routing liegen.
+3. In `wrangler.toml` steht `MAIL_FROM = "formular@sendseal.de"` (setzt `pnpm cli setup --mail-from`). Die Absender-Adresse muss auf der Domain mit Email Routing liegen.
 
 > ⚠️ Liegt das normale Postfach einer Domain schon bei einem anderen Anbieter (Microsoft 365, Google …), Email Routing **nicht** auf der Hauptdomain einschalten, sonst kommt dort keine Mail mehr an. Stattdessen eine Subdomain verwenden (z. B. `forms.kunde.de`). Bei `sendseal.de` gibt es noch kein anderes Postfach, das passt also.
 
@@ -94,17 +109,39 @@ TURNSTILE_SITE_KEY = "0x4AAAA…"
 
    Die Domain der Formularseite (z. B. `f.sendseal.de`) muss dann ebenfalls im Turnstile-Widget eingetragen sein.
 
-## 5. Deployen und eigene Domain
+## 5. Deployen, eigene Domain, Updates
 
 ```bash
-pnpm --filter @sendseal/backend deploy
+pnpm --filter @sendseal/backend run deploy
 ```
 
-Danach die eigene Domain aktivieren: in `wrangler.toml` die Zeile `routes = [{ pattern = "f.sendseal.de", custom_domain = true }]` einkommentieren, `PUBLIC_BASE_URL` setzen und erneut deployen. Test:
+Das Skript (`apps/backend/scripts/deploy.mjs`) baut die statischen Dateien und hält die Reihenfolge ein:
+
+- **Erstinstallation** (D1 gibt es noch nicht): erst deployen (legt D1, KV und Queues an), dann Migrationen.
+- **Update**: erst Migrationen, dann der neue Code. Migrationen sind rein additiv (neue Tabellen und Spalten), der noch laufende alte Code stört sich nicht daran.
+
+Ein Update ist damit:
+
+```bash
+git pull && pnpm install && pnpm --filter @sendseal/backend run deploy
+```
+
+Eigene Domain: `pnpm cli setup --domain f.sendseal.de` (oder in `wrangler.toml` die Zeile `routes = [{ pattern = "f.sendseal.de", custom_domain = true }]` ganz oben einkommentieren und `PUBLIC_BASE_URL` setzen), dann erneut deployen. Test:
 
 ```bash
 curl https://f.sendseal.de/health
 ```
+
+### „Deploy to Cloudflare"-Button (experimentell)
+
+Für Kunden ohne lokale Entwicklungsumgebung gibt es den Button in der README. Er kopiert das Repository in das GitHub-Konto des Kunden und richtet Workers Builds ein. Voraussetzungen und Einschränkungen:
+
+- Das Repository muss **öffentlich** sein (zurzeit ist es privat, der Button funktioniert also noch nicht).
+- In den Build-Einstellungen: Stammverzeichnis `apps/backend`, Build-Befehl `pnpm run assets --strict`, Deploy-Befehl `node scripts/deploy.mjs`.
+- Als Secret `SECRETS_KEY` einen eigenen Wert eintragen (`pnpm cli secrets-key` oder 32 zufällige Bytes in Base64url) und sicher aufbewahren. Die übrigen Werte aus `.dev.vars.example` sind optional.
+- `MAIL_FROM`, `BOOTSTRAP_ADMIN_EMAIL` und Access stehen in `wrangler.toml` des eigenen Forks und werden dort angepasst. Jeder Push deployt dann neu, inklusive Migrationen.
+
+Dieser Weg ist ungetestet. Der empfohlene Weg bleibt `pnpm cli setup`.
 
 ## 6. Formular und Kanäle einrichten (CLI)
 
@@ -360,7 +397,7 @@ Wenn das Formular Uploads erlaubt (siehe Abschnitt 12): im eigenen Formular einf
 cp apps/backend/.dev.vars.example apps/backend/.dev.vars
 ```
 
-In `.dev.vars` einen `SECRETS_KEY` eintragen (siehe Schritt 2) und für Turnstile den Testschlüssel `1x0000000000000000000000000000000AA`. Dann:
+In `.dev.vars` einen `SECRETS_KEY` eintragen (siehe Schritt 2), `ENVIRONMENT=development` einkommentieren und für Turnstile den Testschlüssel `1x0000000000000000000000000000000AA` eintragen. Die lokalen Abkürzungen (Dev-Login, Turnstile-Testschlüssel) wirken nur bei Aufrufen über `localhost`. Dann:
 
 ```bash
 pnpm --filter @sendseal/backend db:migrate:local
@@ -443,6 +480,6 @@ Zweite Sicherung, falls der Cron einmal ausfällt: eine Lifecycle-Regel, die all
 pnpm --filter @sendseal/backend exec wrangler r2 bucket lifecycle add sendseal-files sendseal-ablauf files/ --expire-days 31
 ```
 
-Dann in `apps/backend/wrangler.toml` den Block `[[r2_buckets]]` (Binding `FILES`) einkommentieren, Migration `0004_file_uploads.sql` anwenden (Abschnitt 1) und deployen. Danach im Dashboard unter *Formular → Datei-Uploads* einschalten: Anzahl, Größe, Dateitypen und Aufbewahrung pro Formular. Per API: `PATCH /api/forms/:id` bzw. `/v1/forms/:id` mit `files` (siehe [API](api.md#datei-uploads)).
+Dann in `apps/backend/wrangler.toml` den Block `[[r2_buckets]]` (Binding `FILES`) einkommentieren (oder `pnpm cli setup --files`) und deployen. Die Migration `0004_file_uploads.sql` spielt der Deploy mit ein (Abschnitt 5). Danach im Dashboard unter *Formular → Datei-Uploads* einschalten: Anzahl, Größe, Dateitypen und Aufbewahrung pro Formular. Per API: `PATCH /api/forms/:id` bzw. `/v1/forms/:id` mit `files` (siehe [API](api.md#datei-uploads)).
 
 Datenschutz: Anhänge sind personenbezogene Daten. Die Aufbewahrungsdauer gehört in die Datenschutzerklärung (Textbausteine folgen mit v0.35).

@@ -5,6 +5,8 @@ main = "src/index.ts"
 compatibility_date = "2025-12-01"
 workers_dev = true
 send_metrics = false
+# Eigene Domain (muss vor allen [Abschnitten] stehen; pnpm cli setup --domain trägt sie ein):
+# routes = [{ pattern = "f.sendseal.de", custom_domain = true }]
 
 # Static Assets: embed.js und Dashboard unter /admin/ (werden vor dem Worker ausgeliefert).
 # Zusammengestellt von scripts/build-assets.mjs (pnpm run assets), nicht eingecheckt.
@@ -32,27 +34,25 @@ MAIL_FROM = "formular@sendseal.de"
 # Telegram: Benutzername des eigenen Bots (optional, spart einen API-Aufruf)
 # TELEGRAM_BOT_USERNAME = "DeinSendSealBot"
 
-# D1-Datenbank. Anlegen mit:  pnpm wrangler d1 create sendseal
-# und die ausgegebene database_id hier eintragen.
+# D1-Datenbank, KV und Queues legt der erste „pnpm run deploy" automatisch an (Wrangler-Provisioning,
+# ohne IDs in dieser Datei). Wer eine vorhandene Datenbank nutzen will, trägt database_id bzw. id ein.
+# Migrationen spielt scripts/deploy.mjs bei jedem Deploy ein (docs/setup.md).
 [[d1_databases]]
 binding = "DB"
 database_name = "sendseal"
-database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "../../prj-miscs/database/migrations"
 
-# KV-Cache für Form-Konfigurationen. Anlegen mit:  pnpm wrangler kv namespace create FORMS_CACHE
+# KV-Cache für Form-Konfigurationen
 [[kv_namespaces]]
 binding = "FORMS_CACHE"
-id = "00000000000000000000000000000000"
 
 # E-Mail über Cloudflare Email Routing. Voraussetzung: Email Routing ist auf der Domain
 # von MAIL_FROM aktiv und die Ziel-Adresse ist dort als „Destination Address" bestätigt.
 [[send_email]]
 name = "MAILER"
 
-# Zustellung über Queues (Retries mit Backoff, Dead-Letter-Queue). Anlegen mit:
-#   pnpm wrangler queues create sendseal-delivery
-#   pnpm wrangler queues create sendseal-delivery-dlq
+# Zustellung über Queues (Retries mit Backoff, Dead-Letter-Queue). Falls der Deploy sie nicht anlegt:
+#   pnpm wrangler queues create sendseal-delivery && pnpm wrangler queues create sendseal-delivery-dlq
 # Ohne Queues diese drei Blöcke auskommentieren – dann wird direkt per waitUntil zugestellt.
 [[queues.producers]]
 binding = "DELIVERY_QUEUE"
@@ -107,6 +107,3 @@ simple = { limit = 120, period = 60 }
 
 [observability]
 enabled = true
-
-# Eigene Domain (erst eintragen, wenn sendseal.de bereit ist):
-# routes = [{ pattern = "f.sendseal.de", custom_domain = true }]

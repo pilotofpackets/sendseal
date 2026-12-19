@@ -1,11 +1,12 @@
 {
   "name": "@sendseal/tools",
-  "version": "0.32.0",
+  "version": "0.33.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "esbuild src/cli.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/cli.mjs --log-level=warning",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --import ../packages/shared/test/ts-resolve.mjs test/run.mjs"
   },
   "dependencies": {
     "@sendseal/channels": "workspace:*",

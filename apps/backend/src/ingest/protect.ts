@@ -7,6 +7,7 @@
  */
 import { sha256Hex, type FormConfig } from "@sendseal/shared";
 import type { Env } from "../env.js";
+import { isLocalDev } from "../dev.js";
 import { IngestError } from "./errors.js";
 import { isOriginAllowed, toOrigin } from "./respond.js";
 
@@ -82,7 +83,7 @@ export async function verifyTurnstile(env: Env, form: FormConfig, token: string 
   }
   if (!token || token.length > 2048) throw new IngestError("turnstile_failed", 403);
   // Lokale Entwicklung: mit dem Testschlüssel (besteht ohnehin immer) ohne Netzwerkaufruf
-  if (env.ENVIRONMENT === "development" && env.TURNSTILE_SECRET === TURNSTILE_TEST_PASS) return;
+  if (env.TURNSTILE_SECRET === TURNSTILE_TEST_PASS && isLocalDev(env, req.url)) return;
 
   const body = new FormData();
   body.append("secret", env.TURNSTILE_SECRET);

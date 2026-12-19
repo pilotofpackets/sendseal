@@ -8,12 +8,13 @@
  * Danach muss die E-Mail in der Tabelle users stehen. Ausnahme: BOOTSTRAP_ADMIN_EMAIL wird beim
  * ersten Login automatisch als Admin angelegt.
  *
- * Lokal (ENVIRONMENT=development) ersetzt DEV_ADMIN_EMAIL das JWT; mit dem Header
+ * Lokal (ENVIRONMENT=development, Aufruf über localhost) ersetzt DEV_ADMIN_EMAIL das JWT; mit dem Header
  * X-SendSeal-Dev-User lässt sich ein anderer vorhandener Benutzer simulieren.
  */
 import { createMiddleware } from "hono/factory";
 import { randomId } from "@sendseal/shared";
 import type { Env } from "../env.js";
+import { isLocalDev } from "../dev.js";
 import { AccessError, verifyAccessJwt } from "./access-jwt.js";
 import { apiError } from "./http.js";
 
@@ -34,7 +35,7 @@ export const requireAccess = createMiddleware<AdminEnv>(async (c, next) => {
   const env = c.env;
   let email: string;
 
-  if (env.ENVIRONMENT === "development" && env.DEV_ADMIN_EMAIL) {
+  if (env.DEV_ADMIN_EMAIL && isLocalDev(env, c.req.url)) {
     email = (c.req.header("x-sendseal-dev-user") ?? env.DEV_ADMIN_EMAIL).trim().toLowerCase();
   } else {
     if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) {
