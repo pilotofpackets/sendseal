@@ -1,4 +1,5 @@
 import type { ChannelType, DeliveryResult, Submission } from "@sendseal/shared";
+import type { SmtpConnect } from "./smtp.js";
 
 /**
  * Was ein Adapter von außen braucht. Bewusst unabhängig vom Worker-Env,
@@ -14,6 +15,10 @@ export interface ChannelDeps {
   telegramBotToken?: string;
   /** öffentliche Basis-URL der Installation, z. B. https://f.sendseal.de */
   publicBaseUrl?: string;
+  /** TCP/TLS-Verbindung für den SMTP-Kanal (im Worker: cloudflare:sockets) */
+  smtpConnect?: SmtpConnect;
+  /** nur lokal: SMTP ohne Verschlüsselung gegen localhost erlauben */
+  allowInsecureSmtp?: boolean;
   /** Zeitlimit pro Zustellung */
   timeoutMs: number;
 }

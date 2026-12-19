@@ -7,3 +7,4 @@ export * from "./adapters/index.js";
 export * from "./mime.js";
 export * from "./compose.js";
 export * from "./ssrf.js";
+export * from "./smtp.js";
