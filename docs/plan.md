@@ -57,13 +57,15 @@ Umgesetzt und lokal getestet (`wrangler dev`, Headless-Chromium). **Offen:** ers
 | `v0.26.0` | **Vorlagen** pro Kanal: eigener Betreff und Text mit Platzhaltern | ✅ |
 | `v0.27.0` | **Kontakt-Widget**: schwebender Button mit fertigem Formular | ✅ |
 | `v0.28.0` | **REST-API mit API-Keys** (ohne Cloudflare Access, für Skripte und Automationen) | ✅ |
-| `v0.29.0` | **Datei-Uploads** über R2 mit automatischer Löschung (bei E2E im Browser verschlüsselt) | ⏳ |
-| `v0.30.0` | **SMTP-Transport** für einen eigenen Mailserver (optional, nicht Standard) | ⏳ |
+| `v0.29.0` | **Datei-Uploads** über R2 mit automatischer Löschung (bei E2E im Browser verschlüsselt) | ✅ |
+| `v0.30.0` | **Einbindungs-Varianten**: eingebettetes Formular, Pop-up an eigenem Button, gehostete Formularseite (Link/QR), iframe – alles im Dashboard zum Kopieren | ⏳ |
+| `v0.31.0` | **Regelwerk**: Schlagwort in beliebigem Feld, „eines von“-Listen, Seite/Pfad als Herkunft, Aktionen verwerfen/Spam, Regeltester im Dashboard | ⏳ |
+| `v0.32.0` | **SMTP-Transport** für einen eigenen Mailserver (optional, nicht Standard) | ⏳ |
 
 ## Meilenstein 4 – Auslieferung an Kunden
 
 | Version | Inhalt | Status |
 |---|---|---|
-| `v0.31.0` | **Setup-Skript** und „Deploy to Cloudflare“-Button | ⏳ |
-| `v0.32.0` | **Update-Weg** mit automatischen D1-Migrationen und Hinweis im Dashboard | ⏳ |
-| `v0.33.0` | **Installations-Anleitung** und **Datenschutz-Textbausteine** | ⏳ |
+| `v0.33.0` | **Setup-Skript** und „Deploy to Cloudflare“-Button | ⏳ |
+| `v0.34.0` | **Update-Weg** mit automatischen D1-Migrationen und Hinweis im Dashboard | ⏳ |
+| `v0.35.0` | **Installations-Anleitung** und **Datenschutz-Textbausteine** | ⏳ |
