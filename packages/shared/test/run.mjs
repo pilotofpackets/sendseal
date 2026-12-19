@@ -1,6 +1,7 @@
 // Tests für die Routing-Regeln (Node ≥ 22, Type-Stripping, ohne Framework)
 import assert from "node:assert/strict";
-import { describeCondition, parseCondition, readCondition, selectRoutes } from "../src/routing.ts";
+import { describeCondition, globMatch, hiddenFields, parseCondition, readCondition, selectRoutes } from "../src/routing.ts";
+import { matchFilter, parseFilters, readFilters } from "../src/filters.ts";
 import { applyTemplate, parseTemplate, readTemplate, templatePlaceholders } from "../src/template.ts";
 import { fileExtension, formatBytes, isAllowedFile, parseFileSettings, readFileSettings } from "../src/files.ts";
 import { DEFAULT_UI, parseUiSettings, readUiSettings } from "../src/ui.ts";
@@ -82,7 +83,7 @@ t("Validierung", () => {
   assert.deepEqual(parseCondition({ rules: [{ field: " thema ", op: "contains", value: " x " }] }), { match: "all", rules: [{ field: "thema", op: "contains", value: "x" }] });
   assert.throws(() => parseCondition({ rules: [] }), /Mindestens/);
   assert.throws(() => parseCondition({ rules: [{ field: "a b", op: "equals", value: "x" }] }), /Feldname/);
-  assert.throws(() => parseCondition({ rules: [{ field: "a", op: "matches", value: "x" }] }), /Vergleich/);
+  assert.throws(() => parseCondition({ rules: [{ field: "a", op: "regex", value: "x" }] }), /Vergleich/);
   assert.throws(() => parseCondition({ rules: [{ field: "a", op: "equals" }] }), /Wert fehlt/);
   assert.throws(() => parseCondition({ rules: Array(11).fill({ field: "a", op: "empty" }) }), /Höchstens/);
   assert.equal(readCondition("{kaputt"), null);
@@ -90,6 +91,63 @@ t("Validierung", () => {
 
 t("Beschreibung", () => {
   assert.equal(describeCondition(parseCondition({ match: "any", rules: [{ field: "thema", op: "equals", value: "Support" }, { field: "$country", op: "not_empty" }] })), "thema ist „Support“ oder Land ist ausgefüllt");
+});
+
+const subOf = (fields, meta = {}) => ({ id: "s", formId: "f", formName: "F", fields, subject: null, replyTo: null, envelope: null, meta: { receivedAt: "", origin: null, country: null, ...meta } });
+const cond = (rules, match = "all") => parseCondition({ match, rules });
+const hit = (c, sub) => selectRoutes([{ condition: JSON.stringify(c) }], sub).length === 1;
+
+t("Regelwerk: ganze Wörter, Listen, irgendein Feld", () => {
+  const sub = subOf({ betreff: "Frage zur Rechnung!", nachricht: "Bitte um Rückruf", tags: ["a", "Mahnung"] });
+  assert.ok(hit(cond([{ field: "betreff", op: "contains_word", value: "rechnung" }]), sub));
+  assert.ok(!hit(cond([{ field: "betreff", op: "contains_word", value: "rech" }]), sub));
+  assert.ok(!hit(cond([{ field: "betreff", op: "contains_word", value: "rechnungsadresse" }]), sub));
+  assert.ok(hit(cond([{ field: "betreff", op: "contains_word", value: "angebot, zur rechnung" }]), sub), "Wortfolge in Liste");
+  assert.ok(hit(cond([{ field: "$any", op: "contains_word", value: "rückruf" }]), sub), "Umlaute, irgendein Feld");
+  assert.ok(hit(cond([{ field: "$any", op: "contains_word", value: "MAHNUNG" }]), sub), "Mehrfachwerte");
+  assert.ok(hit(cond([{ field: "betreff", op: "not_contains_word", value: "spam\ncasino" }]), sub));
+  assert.ok(hit(cond([{ field: "tags", op: "one_of", value: "x, mahnung" }]), sub));
+  assert.ok(!hit(cond([{ field: "betreff", op: "one_of", value: "rechnung" }]), sub), "eines von = ganzer Wert");
+  assert.equal(cond([{ field: "a", op: "one_of", value: " x ,, y\n z " }]).rules[0].value, "x, y, z");
+  assert.throws(() => cond([{ field: "a", op: "one_of", value: Array(31).fill("x").join(",") }]), /höchstens 30/);
+});
+
+t("Regelwerk: Seite, Muster, Spam-Markierung, E2E", () => {
+  assert.ok(globMatch("/jobs/*", "/jobs/entwickler"));
+  assert.ok(globMatch("/jobs/*", "/jobs/"));
+  assert.ok(!globMatch("/jobs/*", "/job"));
+  assert.ok(globMatch("*/kontakt", "/de/kontakt"));
+  assert.ok(globMatch("/a?c", "/abc") && !globMatch("/a?c", "/abbc"));
+  assert.ok(!globMatch("*a*a*a*a*a*b", "a".repeat(2000)), "kein Hängen bei bösartigen Mustern");
+  const page = subOf({ x: "1" }, { page: "/Jobs/Entwickler" });
+  assert.ok(hit(cond([{ field: "$page", op: "matches", value: "/jobs/*" }]), page));
+  assert.ok(!hit(cond([{ field: "$page", op: "matches", value: "/shop/*" }]), page));
+  assert.ok(!hit(cond([{ field: "$page", op: "matches", value: "/jobs/*" }]), subOf({ x: "1" })), "ohne _page leer");
+  assert.throws(() => cond([{ field: "$page", op: "matches", value: "**" }]), /Muster/);
+  assert.ok(hit(cond([{ field: "$spam", op: "not_empty" }]), subOf({}, { spam: true })));
+  assert.ok(hit(cond([{ field: "$spam", op: "empty" }]), subOf({})));
+  const e2e = { ...subOf({}), envelope: { v: 1, alg: "pgp", kid: "k", ct: "x", plain: { thema: "Bewerbung" } } };
+  assert.ok(hit(cond([{ field: "$any", op: "contains_word", value: "bewerbung" }]), e2e));
+  assert.ok(!hit(cond([{ field: "nachricht", op: "not_empty" }]), e2e), "verschlüsselt = leer");
+  assert.deepEqual(hiddenFields(cond([{ field: "thema", op: "not_empty" }, { field: "nachricht", op: "not_empty" }, { field: "$page", op: "not_empty" }, { field: "$any", op: "not_empty" }]), ["thema"]), ["nachricht"]);
+  assert.equal(describeCondition(cond([{ field: "$page", op: "matches", value: "/jobs/*" }, { field: "$any", op: "contains_word", value: "a, b" }], "any")), "Seite passt auf „/jobs/*“ oder irgendein Feld enthält das Wort „a, b“");
+});
+
+t("Filter: erste passende Regel entscheidet, Prüfungen", () => {
+  const f = parseFilters([
+    { label: " Werbung ", action: "drop", condition: { rules: [{ field: "$any", op: "contains_word", value: "casino, viagra" }] } },
+    { action: "spam", condition: { match: "any", rules: [{ field: "email", op: "ends_with", value: ".ru" }, { field: "$any", op: "contains_word", value: "casino" }] } },
+  ]);
+  assert.equal(f[0].label, "Werbung");
+  assert.deepEqual(matchFilter(f, subOf({ nachricht: "Bestes Casino!" })), { index: 0, action: "drop" });
+  assert.deepEqual(matchFilter(f, subOf({ email: "a@b.ru" })), { index: 1, action: "spam" });
+  assert.equal(matchFilter(f, subOf({ nachricht: "Hallo" })), null);
+  assert.deepEqual(parseFilters(null), []);
+  assert.throws(() => parseFilters([{ action: "delete", condition: { rules: [{ field: "a", op: "empty" }] } }]), /Aktion/);
+  assert.throws(() => parseFilters([{ action: "drop", condition: { otherwise: true } }]), /mindestens eine Regel/);
+  assert.throws(() => parseFilters([{ action: "drop", condition: { rules: [{ field: "a b", op: "empty" }] } }]), /Filter 1: .*Feldname/);
+  assert.throws(() => parseFilters(Array(11).fill({ action: "drop", condition: { rules: [{ field: "a", op: "empty" }] } })), /Höchstens 10/);
+  assert.deepEqual(readFilters("{kaputt"), []);
 });
 
 console.log("@sendseal/shared – Vorlagen");
