@@ -1,13 +1,51 @@
 /**
  * E2E im Browser: Schlüssel holen, Fingerprint prüfen, Felder verschlüsseln, Umschlag bauen.
  */
+import { sealFile } from "@sendseal/hpke/file";
+import type { MessageFile } from "@sendseal/hpke/format";
 import type { SendSealHpke, SendSealPgp } from "./globals.js";
+
+export interface FileRules {
+  maxFiles: number;
+  maxFileMb: number;
+  types: string[];
+}
 
 export interface KeyInfo {
   e2e: "off" | "pgp" | "hpke";
   key?: { kid: string; alg: string; publicKey: string; fingerprint: string };
   plainFields?: string[];
+  /** Datei-Uploads erlaubt (null = nein) */
+  files?: FileRules | null;
 }
+
+export interface PickedFile {
+  field: string;
+  file: File;
+}
+
+/** Ausgewählte Dateien aus dem Formular (leere Datei-Felder zählen nicht) */
+export function pickedFiles(data: FormData): PickedFile[] {
+  const out: PickedFile[] = [];
+  data.forEach((value, name) => {
+    if (typeof value !== "string" && !(value.size === 0 && value.name === "")) out.push({ field: name.replace(/\[\]$/, ""), file: value });
+  });
+  return out;
+}
+
+/** Prüft Dateien vor dem Upload wie der Server – spart unnötige Uploads und liefert verständliche Fehler. */
+export function checkFiles(files: PickedFile[], rules: FileRules | null | undefined): void {
+  if (files.length === 0) return;
+  if (!rules) throw new E2eError("files_not_allowed");
+  if (files.length > rules.maxFiles) throw new E2eError("too_many_files");
+  for (const { file } of files) {
+    if (file.size > rules.maxFileMb * 1024 * 1024) throw new E2eError("file_too_large");
+    const ext = /\.([A-Za-z0-9]{1,10})$/.exec(file.name)?.[1]?.toLowerCase() ?? "";
+    if (!rules.types.includes(ext)) throw new E2eError("file_type_not_allowed");
+  }
+}
+
+const formatSize = (n: number) => (n < 1024 * 1024 ? `${Math.ceil(n / 1024)} KB` : `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} MB`);
 
 export class E2eError extends Error {}
 
@@ -63,7 +101,7 @@ export async function fetchKey(endpoint: string): Promise<KeyInfo> {
 export const isControlField = (name: string) => name.startsWith("_") || name === "cf-turnstile-response";
 
 /** Baut aus den Formularfeldern einen lesbaren Text (wird verschlüsselt). */
-export function plaintextFromForm(data: FormData): string {
+export function plaintextFromForm(data: FormData, files: PickedFile[] = []): string {
   const lines = [
     "Neue Nachricht (Ende-zu-Ende-verschlüsselt mit SendSeal)",
     `Seite: ${location.href}`,
@@ -81,17 +119,21 @@ export function plaintextFromForm(data: FormData): string {
     const v = values.join(", ");
     lines.push(v.includes("\n") ? `${name}:\n${v}\n` : `${name}: ${v}`);
   });
+  if (files.length) {
+    lines.push("", "Anhänge (einzeln PGP-verschlüsselt, Links in der Benachrichtigung):");
+    files.forEach(({ file }, i) => lines.push(`  anhang-${i + 1}.pgp = ${file.name} (${formatSize(file.size)})`));
+  }
   return lines.join("\n");
 }
 
 /** Felder für den Web-Modus: strukturiert, damit /open/ sie als Tabelle zeigen kann. */
-export function messageFromForm(data: FormData): string {
+export function messageFromForm(data: FormData, files: MessageFile[] = []): string {
   const fields: [string, string][] = [];
   data.forEach((value, name) => {
     if (isControlField(name) || typeof value !== "string" || value.trim() === "") return;
     fields.push([name, value]);
   });
-  return JSON.stringify({ v: 1, page: location.href, time: new Date().toISOString(), fields });
+  return JSON.stringify({ v: 1, page: location.href, time: new Date().toISOString(), fields, ...(files.length ? { files } : {}) });
 }
 
 export interface CryptoLoaders {
@@ -119,6 +161,10 @@ export async function buildEncryptedBody(
   }
 
   const data = new FormData(form);
+  const files = pickedFiles(data);
+  checkFiles(files, info.files);
+  /** verschlüsselte Dateien in Upload-Reihenfolge */
+  const sealed: Blob[] = [];
   let ct: string;
   // Fingerprint selbst berechnen – der Angabe des Servers wird nicht blind vertraut
   const check = (actual: string) => {
@@ -130,11 +176,21 @@ export async function buildEncryptedBody(
   if (mode === "pgp") {
     const pgp = await crypto.pgp();
     check(await pgp.fingerprint(key.publicKey));
-    ct = await pgp.encrypt(key.publicKey, plaintextFromForm(data));
+    ct = await pgp.encrypt(key.publicKey, plaintextFromForm(data, files));
+    for (const { file } of files) {
+      sealed.push(new Blob([await pgp.encryptFile(key.publicKey, new Uint8Array(await file.arrayBuffer()), file.name)]));
+    }
   } else {
     const hpke = await crypto.hpke();
     check(await hpke.fingerprint(key.publicKey));
-    ct = await hpke.seal(key.publicKey, messageFromForm(data), `sendseal/v1/${formIdOf(endpoint)}/${key.kid}`);
+    // Jede Datei mit eigenem Zufallsschlüssel; Schlüssel und Name reisen im HPKE-Chiffretext
+    const meta: MessageFile[] = [];
+    for (const { field, file } of files) {
+      const s = await sealFile(new Uint8Array(await file.arrayBuffer()));
+      sealed.push(new Blob([s.data]));
+      meta.push({ field, name: file.name, type: file.type, size: file.size, key: s.key, iv: s.iv });
+    }
+    ct = await hpke.seal(key.publicKey, messageFromForm(data, meta), `sendseal/v1/${formIdOf(endpoint)}/${key.kid}`);
   }
 
   const plain: Record<string, string> = {};
@@ -148,5 +204,6 @@ export async function buildEncryptedBody(
     if (isControlField(name) && typeof value === "string") body.append(name, value);
   });
   body.set("_envelope", JSON.stringify({ v: 1, alg: key.alg, kid: key.kid, ct, ...(Object.keys(plain).length ? { plain } : {}) }));
+  sealed.forEach((blob, i) => body.append("_file", blob, `anhang-${i + 1}.${mode === "pgp" ? "pgp" : "bin"}`));
   return body;
 }

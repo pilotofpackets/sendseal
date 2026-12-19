@@ -14,6 +14,12 @@ const api: SendSealPgp = {
     const message = await createMessage({ text });
     return (await encrypt({ message, encryptionKeys: key })) as string;
   },
+  async encryptFile(armoredKey, bytes, filename) {
+    const key = await readKey({ armoredKey });
+    // Binär (nicht armored); der Originalname steckt verschlüsselt im Literal-Paket (gpg --use-embedded-filename)
+    const message = await createMessage({ binary: bytes, filename, format: "binary" });
+    return (await encrypt({ message, encryptionKeys: key, format: "binary" })) as Uint8Array<ArrayBuffer>;
+  },
 };
 
 window.__SendSealPGP = api;
