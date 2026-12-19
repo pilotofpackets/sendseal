@@ -50,6 +50,8 @@ adminApi.get("/me", (c) => {
       hpke: true,
       /** Datei-Uploads möglich (R2-Binding FILES vorhanden, ab v0.29.0) */
       files: Boolean(env.FILES),
+      /** öffentlicher Turnstile-Site-Key für fertige Formulare (ab v0.30.0) */
+      turnstileSiteKey: env.TURNSTILE_SITE_KEY ?? null,
     },
   });
 });

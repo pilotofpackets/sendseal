@@ -41,6 +41,8 @@ export interface Env {
   BOOTSTRAP_ADMIN_EMAIL?: string;
   /** nur lokal (ENVIRONMENT=development): ersetzt den Access-Login */
   DEV_ADMIN_EMAIL?: string;
+  /** optional: öffentlicher Turnstile-Site-Key – fertige Formulare und die gehostete Seite binden Turnstile damit selbst ein */
+  TURNSTILE_SITE_KEY?: string;
   /** Secret (optional): Turnstile Secret Key, Pflicht sobald ein Formular Turnstile verlangt */
   TURNSTILE_SECRET?: string;
   /** optional: Benutzername des Bots (ohne @) – spart den getMe-Aufruf für Deep-Links */

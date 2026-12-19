@@ -7,14 +7,17 @@ import {
   ConditionError,
   FileSettingsError,
   TemplateError,
+  UiSettingsError,
   describeCondition,
   parseCondition,
   parseFileSettings,
   parseTemplate,
+  parseUiSettings,
   randomId,
   readCondition,
   readFileSettings,
   readTemplate,
+  readUiSettings,
   type E2eMode,
 } from "@sendseal/shared";
 import { invalidateFormConfig } from "../config/forms.js";
@@ -36,6 +39,7 @@ interface FormRow {
   e2e_mode: E2eMode;
   e2e_plain_fields: string;
   file_settings: string | null;
+  ui_settings: string | null;
   created_at: string;
   updated_at: string;
   owner_email?: string;
@@ -66,7 +70,7 @@ interface KeyRow {
 }
 
 const FORM_COLUMNS = `f.id, f.user_id, f.name, f.is_active, f.redirect_url, f.allowed_origins, f.turnstile_required,
-  f.e2e_mode, f.e2e_plain_fields, f.file_settings, f.created_at, f.updated_at, u.email AS owner_email,
+  f.e2e_mode, f.e2e_plain_fields, f.file_settings, f.ui_settings, f.created_at, f.updated_at, u.email AS owner_email,
   (SELECT COUNT(*) FROM form_routes r WHERE r.form_id = f.id) AS route_count`;
 
 export const formsApi = new Hono<AdminEnv>();
@@ -128,6 +132,14 @@ formsApi.patch("/:id", async (c) => {
       throw new ApiError(409, "files_not_configured", "Datei-Uploads brauchen einen R2-Bucket (Binding FILES, siehe docs/setup.md).");
     }
     set("file_settings", fileSettingsJson(body.files));
+  }
+  if (v.has(body, "ui")) {
+    try {
+      set("ui_settings", body.ui === null ? null : JSON.stringify(parseUiSettings(body.ui)));
+    } catch (err) {
+      if (err instanceof UiSettingsError) throw new ApiError(400, "invalid_ui", err.message);
+      throw err;
+    }
   }
   if (v.has(body, "e2eMode")) {
     const mode = v.oneOf(body, "e2eMode", ["off", "pgp", "hpke"] as const);
@@ -345,6 +357,7 @@ function formDto(f: FormRow) {
     e2eMode: f.e2e_mode,
     e2ePlainFields: parseList(f.e2e_plain_fields),
     files: readFileSettings(f.file_settings),
+    ui: readUiSettings(f.ui_settings),
     routeCount: f.route_count ?? 0,
     createdAt: f.created_at,
     updatedAt: f.updated_at,
@@ -361,6 +374,8 @@ function formWarnings(c: AdminContext, f: ReturnType<typeof formDto>, routes: Ro
   if (types.has("telegram") && !c.env.TELEGRAM_BOT_TOKEN) w.push("telegram_token_missing");
   if (f.allowedOrigins.length === 0) w.push("all_origins_allowed");
   if (f.files && !c.env.FILES) w.push("files_bucket_missing");
+  if (f.ui.fields.includes("file") && !f.files) w.push("ui_file_without_uploads");
+  if (f.ui.hostedPage && (f.turnstileRequired || f.e2eMode !== "off") && !c.env.TURNSTILE_SITE_KEY) w.push("turnstile_site_key_missing");
   const conds = routes.map((r) => readCondition(r.condition));
   if (conds.length > 0 && conds.every((cd) => cd !== null && !("otherwise" in cd))) w.push("routes_may_miss");
   if (f.e2eMode !== "off") {

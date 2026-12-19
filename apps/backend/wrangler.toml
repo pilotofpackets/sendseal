@@ -23,6 +23,8 @@ ENVIRONMENT = "production"
 FORM_CACHE_TTL = "3600"
 # PUBLIC_BASE_URL = "https://f.sendseal.de"
 MAIL_FROM = "formular@sendseal.de"
+# Öffentlicher Turnstile-Site-Key für fertige Formulare und die Formularseite (docs/setup.md, Abschnitt 4)
+# TURNSTILE_SITE_KEY = "0x4AAAA…"
 # Admin-API /api/* hinter Cloudflare Access (docs/setup.md, Abschnitt 11):
 # ACCESS_TEAM_DOMAIN = "meinteam.cloudflareaccess.com"
 # ACCESS_AUD = "<Application Audience (AUD) Tag>"
