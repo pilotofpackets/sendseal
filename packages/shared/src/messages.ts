@@ -15,6 +15,10 @@ export const ERROR_TEXT: Record<string, string> = {
   e2e_required: "Dieses Formular erfordert Verschlüsselung (JavaScript aktivieren).",
   invalid_envelope: "Die verschlüsselte Nachricht ist ungültig.",
   key_mismatch: "Der Schlüssel dieses Formulars stimmt nicht mit dem erwarteten überein. Bitte informiere den Betreiber der Webseite.",
+  too_many_files: "Zu viele Dateien angehängt.",
+  file_too_large: "Eine Datei ist zu groß.",
+  file_type_not_allowed: "Dieser Dateityp ist nicht erlaubt.",
+  files_not_allowed: "Dieses Formular nimmt keine Dateien an.",
   internal_error: "Unerwarteter Fehler. Bitte versuche es später noch einmal.",
 };
 
