@@ -12,6 +12,8 @@ export interface Me {
   publicBaseUrl: string;
   channelTypes: ChannelType[];
   features: { queue: boolean; email: boolean; mailFrom: string | null; telegram: boolean; turnstile: boolean; hpke: boolean; files: boolean; turnstileSiteKey: string | null };
+  /** Stand der Datenbank-Migrationen (ab Server v0.34.0) */
+  schema?: { state: "ok" | "behind" | "ahead" | "unknown"; current: string | null; expected: string };
 }
 
 export interface FileSettings {

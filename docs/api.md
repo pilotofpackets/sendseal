@@ -29,7 +29,7 @@ Zwei Zugänge zu denselben Funktionen, beide auf derselben Domain wie der Formul
 
 ## Allgemein
 
-`GET /api/me`: angemeldeter Benutzer, Version und was eingerichtet ist.
+`GET /api/me`: angemeldeter Benutzer, Version und was eingerichtet ist. Ab v0.34 zusätzlich `schema`: der Stand der Datenbank-Migrationen, z. B. `{ "state": "behind", "current": "0005_form_ui.sql", "expected": "0006_form_filters.sql" }`. `state` ist `ok`, `behind` (Update ohne Migrationen deployt), `ahead` (ältere Version deployt) oder `unknown` (Tabelle `d1_migrations` fehlt). Das Dashboard zeigt Admins dann einen Hinweis.
 
 ```json
 { "ok": true, "user": { "id": "u_…", "email": "du@sendseal.de", "role": "admin" },

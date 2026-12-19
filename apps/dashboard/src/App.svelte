@@ -44,6 +44,26 @@
     </aside>
 
     <main>
+      {#if isAdmin() && me.schema && me.schema.state !== "ok"}
+        <div class="notice {me.schema.state === 'behind' ? 'error' : ''}" role="status">
+          <div>
+            {#if me.schema.state === "behind"}
+              <strong>Datenbank-Update fehlt.</strong> Der Server v{me.version} erwartet die Migration
+              <code>{me.schema.expected}</code>, eingespielt ist erst <code>{me.schema.current}</code>. Neue Funktionen
+              können bis dahin mit Fehlern abbrechen. Nachholen:
+              <code>pnpm --filter @sendseal/backend db:migrate:remote</code> (künftig erledigt das
+              <code>pnpm --filter @sendseal/backend run deploy</code> automatisch).
+            {:else if me.schema.state === "ahead"}
+              <strong>Datenbank ist neuer als der Server.</strong> Eingespielt ist <code>{me.schema.current}</code>, der Server
+              v{me.version} kennt nur bis <code>{me.schema.expected}</code>. Wurde eine ältere Version deployt?
+            {:else}
+              <strong>Schema-Stand unbekannt.</strong> Die Tabelle <code>d1_migrations</code> fehlt. Wurde die Datenbank ohne
+              <code>wrangler d1 migrations apply</code> angelegt? Siehe Einrichtung, Abschnitt 5.
+            {/if}
+          </div>
+        </div>
+      {/if}
+
       {#if section === "forms" && router.segments[1]}
         {#key router.segments[1]}
           <FormDetail id={router.segments[1]} />

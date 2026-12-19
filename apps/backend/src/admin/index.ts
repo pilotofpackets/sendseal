@@ -1,7 +1,7 @@
 /**
  * Admin-API unter /api/* – Grundlage für das Dashboard.
  *
- *   GET    /api/me                         angemeldeter Benutzer, Version, eingerichtete Funktionen
+ *   GET    /api/me                         angemeldeter Benutzer, Version, eingerichtete Funktionen, Schema-Stand
  *   *      /api/forms[/:id]                Formulare (+ /routes, /keys)
  *   *      /api/channels[/:id]             Kanäle (+ POST /:id/test)
  *   *      /api/users[/:id]                nur Admins
@@ -20,6 +20,7 @@ import { formsApi } from "./forms.js";
 import { ApiError, apiError } from "./http.js";
 import { telegramApi } from "./telegram.js";
 import { usersApi } from "./users.js";
+import { schemaStatus } from "../schema.js";
 
 export const adminApi = new Hono<AdminEnv>();
 
@@ -31,7 +32,7 @@ adminApi.use(async (c, next) => {
 adminApi.use(sameOriginOnly);
 adminApi.use(requireAccess);
 
-adminApi.get("/me", (c) => {
+adminApi.get("/me", async (c) => {
   const env = c.env;
   return c.json({
     ok: true,
@@ -53,6 +54,8 @@ adminApi.get("/me", (c) => {
       /** öffentlicher Turnstile-Site-Key für fertige Formulare (ab v0.30.0) */
       turnstileSiteKey: env.TURNSTILE_SITE_KEY ?? null,
     },
+    /** Stand der Datenbank-Migrationen (ab v0.34.0) */
+    schema: await schemaStatus(env.DB),
   });
 });
 

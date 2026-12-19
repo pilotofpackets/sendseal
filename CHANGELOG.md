@@ -2,6 +2,18 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.34.0] – 2026-12-19
+
+### Hinzugefügt
+- **Hinweis im Dashboard**, wenn ein Update ohne Datenbank-Migrationen deployt wurde („Datenbank-Update fehlt", mit dem Befehl zum Nachholen). Ebenso, wenn die Datenbank neuer ist als der Server oder der Schema-Stand unbekannt ist. Nur für Admins.
+- `GET /api/me` liefert `schema` (`state`, `current`, `expected`). Der Server kennt die neueste Migration, die er braucht, und vergleicht sie mit `d1_migrations`.
+- **`pnpm cli status`** zeigt Version und offene Migrationen (lokal oder mit `--remote` auf Cloudflare)
+- Anleitung: Update-Befehl, Sicherung mit `wrangler d1 export` vor größeren Updates, Time Travel
+- Test: `EXPECTED_MIGRATION` muss zur neuesten Migrationsdatei passen, sonst schlägt `pnpm test` fehl
+
+### Update-Hinweis
+- Keine Migration nötig. Updates laufen ab jetzt mit `git pull && pnpm install && pnpm --filter @sendseal/backend run deploy` (Migrationen inklusive, seit v0.33).
+
 ## [0.33.0] – 2026-12-19
 
 ### Hinzugefügt

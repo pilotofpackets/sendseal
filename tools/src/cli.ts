@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { generateKey, readKey } from "openpgp";
 import { getAdapter, registerBuiltinAdapters } from "@sendseal/channels";
 import { CHANNEL_TYPES, encryptJson, generateSecretsKey, importSecretsKey, randomId, VERSION, type ChannelType } from "@sendseal/shared";
-import { d1, invalidateForm, q, type Target } from "./wrangler.js";
+import { d1, invalidateForm, q, wranglerExec, type Target } from "./wrangler.js";
 import { setup } from "./setup.js";
 
 registerBuiltinAdapters();
@@ -67,6 +67,7 @@ Einrichtung im eigenen Cloudflare-Konto (Erstinstallation, gefahrlos wiederholba
                [--access-team T.cloudflareaccess.com --access-aud AUD]
                [--dry-run] [--no-deploy] [--yes]   ohne Flags: fragt nach
 
+  status                              Version und offene Datenbank-Migrationen (mit --remote: Cloudflare)
   secrets-key                         neuen SECRETS_KEY erzeugen
   user:add     --email E [--admin]
   form:add     --user E --name N [--origins https://a,https://b] [--redirect URL] [--turnstile]
@@ -93,6 +94,22 @@ Kanal-Konfigurationen:
 
   async setup(f) {
     await setup(f);
+  },
+
+  status(_f, t) {
+    console.log(`SendSeal v${VERSION} (Code in diesem Ordner)\n`);
+    const res = wranglerExec(["d1", "migrations", "list", "DB", t.remote ? "--remote" : "--local"]);
+    // eslint-disable-next-line no-control-regex -- ANSI-Farbcodes aus der Wrangler-Ausgabe entfernen
+    const out = res.out.replace(/\u001b\[[0-9;]*m/g, "");
+    const pending = [...out.matchAll(/(\d{4}_[\w-]+\.sql)/g)].map((m) => m[1]);
+    if (!res.ok) throw new Error(`Migrationen konnten nicht geprüft werden:\n${out.trim()}`);
+    if (/no migrations to apply/i.test(out) || pending.length === 0) {
+      console.log(`Datenbank (${t.remote ? "Cloudflare" : "lokal"}): auf dem neuesten Stand`);
+    } else {
+      console.log(`Datenbank (${t.remote ? "Cloudflare" : "lokal"}): ${pending.length} Migration(en) offen`);
+      for (const p of new Set(pending)) console.log(`   - ${p}`);
+      console.log(`\nEinspielen: pnpm --filter @sendseal/backend db:migrate:${t.remote ? "remote" : "local"}` + (t.remote ? "\n(oder komplett: pnpm --filter @sendseal/backend run deploy)" : ""));
+    }
   },
 
   "secrets-key"() {
