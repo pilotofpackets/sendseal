@@ -570,11 +570,11 @@ Die Aufteilung in einzelne Versionen steht im [Umsetzungsplan](plan.md).
 - [x] REST-API mit API-Keys (v0.28)
 
 ### Meilenstein 4 – Auslieferung an Kunden (Phase 2)
-- [ ] „Deploy to Cloudflare"-Button und Setup-Skript (legt KV, D1, Secrets an und führt Migrationen aus)
-- [ ] Update-Weg: Repo-Vorlage mit automatischem Deploy und D1-Migrationen
-- [ ] Installations-Anleitung inkl. Email Routing auf einer Subdomain
+- [x] „Deploy to Cloudflare"-Button und Setup-Skript (legt KV, D1, Secrets an und führt Migrationen aus)
+- [x] Update-Weg: Repo-Vorlage mit automatischem Deploy und D1-Migrationen
+- [x] Installations-Anleitung inkl. Email Routing auf einer Subdomain
 - [ ] Optional: Konfiguration per Datei statt Dashboard
-- [ ] Datenschutz-Textbausteine für die Webseiten der Kunden
+- [x] Datenschutz-Textbausteine für die Webseiten der Kunden
 
 ### Später / Ideen-Pool
 - KI-Spam-Score und automatische Zusammenfassung/Kategorisierung (Workers AI)

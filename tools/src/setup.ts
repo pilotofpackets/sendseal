@@ -168,7 +168,7 @@ function printKey(key: string, uploading: boolean): void {
 function nextSteps(mailFrom: string, admin: string | undefined, domain: string | undefined, access: boolean): void {
   const domainOf = mailFrom.split("@")[1];
   console.log(`
-✔ SendSeal läuft. Noch von Hand im Cloudflare-Dashboard (docs/setup.md):
+✔ SendSeal läuft. Noch von Hand im Cloudflare-Dashboard (docs/installation.md):
 
   1. Email Routing auf ${domainOf} aktivieren und jede Ziel-Adresse als „Destination Address" bestätigen
   2. ${access ? "Cloudflare Access ist eingetragen – Anwendung für /admin/* und /api/* prüfen" : "Cloudflare Access für /admin/* und /api/* einrichten, dann:\n       pnpm cli setup --access-team <team>.cloudflareaccess.com --access-aud <AUD>"}

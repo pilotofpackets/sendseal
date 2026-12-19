@@ -2,6 +2,19 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.35.0] – 2026-12-19
+
+### Hinzugefügt
+- **Installations-Anleitung** für Kunden (`docs/installation.md`): Cloudflare-Konto, Email Routing **nur auf einer Subdomain** (das normale Postfach bei Microsoft 365, Google & Co. bleibt unberührt), `pnpm cli setup`, Login über Cloudflare Access, erstes Formular, Checkliste vor dem Livegang, Updates und eine Tabelle zur Fehlerbehebung
+- **Datenschutz-Textbausteine** (`docs/datenschutz.md`, keine Rechtsberatung): Übersicht, welche Daten wo und wie lange anfallen, dazu Bausteine für Kontaktformular, Cloudflare als Auftragsverarbeiter, Turnstile, Zustellwege je Kanal, Ende-zu-Ende-Verschlüsselung, Datei-Anhänge, den Kurzhinweis am Formular und Hinweise für Dienstleister
+- `pnpm cli setup` verweist am Ende auf die Installations-Anleitung
+
+### Geändert
+- Meilenstein 4 (Auslieferung an Kunden) ist abgeschlossen. Offen bleibt nur die optionale Konfiguration per Datei.
+
+### Update-Hinweis
+- Keine Migration nötig.
+
 ## [0.34.0] – 2026-12-19
 
 ### Hinzugefügt
