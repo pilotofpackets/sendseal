@@ -46,7 +46,7 @@ Die ausgegebenen IDs in `apps/backend/wrangler.toml` eintragen (`database_id` bz
 pnpm --filter @sendseal/backend db:migrate:remote
 ```
 
-Den Befehl nach jedem Update erneut ausführen. Er wendet nur neue Migrationen an (z. B. `0002_telegram_links.sql` ab v0.21, `0003_api_keys.sql` ab v0.28, `0004_file_uploads.sql` ab v0.29, `0005_form_ui.sql` ab v0.30).
+Den Befehl nach jedem Update erneut ausführen. Er wendet nur neue Migrationen an (z. B. `0002_telegram_links.sql` ab v0.21, `0003_api_keys.sql` ab v0.28, `0004_file_uploads.sql` ab v0.29, `0005_form_ui.sql` ab v0.30, `0006_form_filters.sql` ab v0.31).
 
 ## 2. Secrets setzen
 
@@ -155,7 +155,11 @@ pnpm --silent cli help
 
 Ein Kanal kann mehreren Formularen zugeordnet werden. Ein Formular kann an mehrere Kanäle gehen. Mit `route:add … --fallback <KANAL_ID>` springt ein Ersatzkanal ein, wenn die Zustellung fehlschlägt.
 
-**Routing-Regeln** (Dashboard → Formular → Kanäle → Spalte „Wann“): Pro Kanal *immer*, *nur wenn …* oder *sonst*. Beispiel: `thema` ist „Support“ → Slack, sonst → E-Mail. Regeln prüfen Formularfelder, die Webseite (`$origin`) oder das Land (`$country`). Bei E2E nur unverschlüsselt erlaubte Felder.
+**Routing-Regeln** (Dashboard → Formular → Kanäle → Spalte „Wann“): Pro Kanal *immer*, *nur wenn …* oder *sonst*. Beispiele: `betreff` enthält das Wort „Rechnung, Mahnung“ → Buchhaltung; Seite passt auf `/jobs/*` → Bewerbungen; sonst → E-Mail. Regeln prüfen Formularfelder, irgendein Feld (`$any`), die Seite (`$page`), die Webseite (`$origin`), das Land (`$country`) und die Spam-Markierung (`$spam`).
+
+**Regelwerk** (Dashboard → Formular → Regelwerk): **Filter** laufen vor den Kanälen und können eine Einsendung *verwerfen* oder *als Spam markieren* (z. B. „irgendein Feld enthält das Wort casino“). Darunter die Übersicht aller Regeln in Auswertungsreihenfolge und ein **Probelauf**, der zeigt, welcher Filter und welche Kanäle bei Beispielwerten greifen, ohne etwas zuzustellen.
+
+**Bei E2E** sieht der Server nur die unverschlüsselt freigegebenen Felder (*Ende-zu-Ende → Klartext-Felder*), dazu Seite, Webseite und Land. Der Editor bietet nur diese an, die API lehnt Regeln auf verschlüsselte Felder ab. Nimmt man eine Freigabe später zurück, sind betroffene Regeln mit „greift nicht“ markiert. Jedes freigegebene Feld steht im Klartext in der Nachricht an den Server, also nur Unkritisches freigeben (z. B. ein Auswahlfeld „Thema“).
 
 **Vorlagen** (Dashboard → Formular → Kanäle → *Vorlage*): eigener Betreff und Text pro Kanal, z. B. Betreff `Anfrage von {{name}}` und Text `{{nachricht}}`. `{{fields}}` setzt alle Felder ein. Die Vorschau zeigt das Ergebnis mit Beispieldaten.
 
@@ -381,7 +385,7 @@ pnpm verify
 
 ## 10. Statistik
 
-Zähler (eingegangen, Spam, abgelehnt, zugestellt, fehlgeschlagen) landen ohne Inhalte in Workers Analytics Engine (`sendseal_events`). Abfrage über die Analytics-Engine-SQL-API, Beispiel in `apps/backend/src/analytics.ts`.
+Zähler (eingegangen, Spam, gefiltert, abgelehnt, zugestellt, fehlgeschlagen, nicht zugeordnet) landen ohne Inhalte in Workers Analytics Engine (`sendseal_events`). Abfrage über die Analytics-Engine-SQL-API, Beispiel in `apps/backend/src/analytics.ts`.
 
 ## 11. Dashboard und Admin-API (Cloudflare Access)
 
