@@ -1,6 +1,7 @@
 // Tests für die wrangler.toml-Helfer (node --import ../packages/shared/test/ts-resolve.mjs test/run.mjs)
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { compareSchema } from "../../apps/backend/src/schema.ts";
 import { enableR2, getVar, isHostname, setCustomDomain, setVar, tomlString } from "../src/toml.ts";
 
 let passed = 0;
@@ -78,6 +79,22 @@ test("enableR2 schaltet nur den R2-Block ein", () => {
   assert.match(t, /^\[\[r2_buckets\]\]\nbinding = "FILES"\nbucket_name = "sendseal-files"$/m);
   assert.match(t, /^# REST-API/m, "folgender Kommentar bleibt Kommentar");
   assert.equal(enableR2(t), t, "idempotent");
+});
+
+test("EXPECTED_MIGRATION im Backend passt zur neuesten Migrationsdatei", () => {
+  const dir = new URL("../../prj-miscs/database/migrations/", import.meta.url);
+  const files = readdirSync(dir).filter((f) => /^\d{4}_.+\.sql$/.test(f)).sort();
+  const src = readFileSync(new URL("../../apps/backend/src/schema.ts", import.meta.url), "utf8");
+  const expected = /EXPECTED_MIGRATION = "([^"]+)"/.exec(src)?.[1];
+  assert.equal(expected, files.at(-1), "neue Migration angelegt? Dann EXPECTED_MIGRATION in apps/backend/src/schema.ts anpassen");
+});
+
+test("compareSchema", () => {
+  assert.equal(compareSchema("0006_form_filters.sql", "0006_form_filters.sql").state, "ok");
+  assert.equal(compareSchema("0004_file_uploads.sql", "0006_form_filters.sql").state, "behind");
+  assert.equal(compareSchema("0007_neu.sql", "0006_form_filters.sql").state, "ahead");
+  assert.equal(compareSchema(null).state, "unknown");
+  assert.equal(compareSchema("kaputt.sql").state, "unknown");
 });
 
 console.log(`\n${passed} Tests bestanden`);
