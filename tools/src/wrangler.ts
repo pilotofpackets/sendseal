@@ -1,5 +1,6 @@
 /** Dünne Hülle um die Wrangler-CLI (D1 und KV), lokal oder remote. */
 import { spawnSync } from "node:child_process";
+import { FORM_CACHE_PREFIX } from "@sendseal/shared";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
@@ -33,7 +34,7 @@ export function d1<T = Record<string, unknown>>(target: Target, sql: string): T[
 
 export function invalidateForm(target: Target, formId: string): void {
   try {
-    wrangler(["kv", "key", "delete", `form:v1:${formId}`, "--binding", "FORMS_CACHE", target.remote ? "--remote" : "--local"]);
+    wrangler(["kv", "key", "delete", `${FORM_CACHE_PREFIX}${formId}`, "--binding", "FORMS_CACHE", target.remote ? "--remote" : "--local"]);
   } catch {
     // Schlüssel existiert evtl. noch nicht – unkritisch, der Cache läuft ohnehin nach FORM_CACHE_TTL ab
   }

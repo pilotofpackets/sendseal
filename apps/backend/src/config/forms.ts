@@ -10,13 +10,11 @@
  * Nicht gefundene Formulare werden nur im Arbeitsspeicher gemerkt,
  * damit zufällige IDs keine KV-Schreibzugriffe verbrauchen (Free-Tier: 1.000/Tag).
  */
-import { readFileSettings, readFilters, readUiSettings, type ChannelRef, type ChannelType, type E2eMode, type FormConfig, type FormKey, type KeyAlg, type RouteConfig } from "@sendseal/shared";
+import { FORM_CACHE_PREFIX, readFileSettings, readFilters, readUiSettings, type ChannelRef, type ChannelType, type E2eMode, type FormConfig, type FormKey, type KeyAlg, type RouteConfig } from "@sendseal/shared";
 import type { Env } from "../env.js";
 
 const FORM_ID_PATTERN = /^[0-9A-Za-z_-]{8,64}$/;
-// Version hochzählen, sobald sich FormConfig ändert: alte Cache-Einträge (ohne neue Felder) werden dann
-// nach einem Update nicht mehr gelesen und laufen über ihre TTL aus. v2: files (v0.29), ui (v0.30); v3: filters (v0.31).
-const KV_PREFIX = "form:v3:";
+const KV_PREFIX = FORM_CACHE_PREFIX;
 const MEMORY_TTL_MS = 30_000;
 const MEMORY_MAX_ENTRIES = 500;
 const DEFAULT_KV_TTL_S = 3600;
