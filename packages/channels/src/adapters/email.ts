@@ -50,7 +50,7 @@ export const emailAdapter: ChannelAdapter<EmailConfig> = {
   },
 };
 
-function renderHtml(sub: Submission): string {
+export function renderHtml(sub: Submission): string {
   const body = sub.presentation?.body;
   const rows = (body !== undefined ? [] : renderFields(sub))
     .map(

@@ -544,30 +544,30 @@ Kunde B: Cloudflare-Konto B → Worker + KV + D1 + Email Routing → Mail an Kun
 Die Aufteilung in einzelne Versionen steht im [Umsetzungsplan](plan.md).
 
 ### Meilenstein 1 – MVP „Es kommt an" (Phase 1, nur für mich)
-- [ ] Monorepo-Gerüst (pnpm workspaces, TS, ESLint, Wrangler)
-- [ ] `POST /f/:formId` mit HTML-Redirect- und JSON-Antwort
-- [ ] Prüfungen: Größe, Origin, Honeypot, Rate Limit, Turnstile
-- [ ] Adapter: **E-Mail (Cloudflare Email Routing), Telegram, Slack, Teams, Discord, Webhook**
-- [ ] Form-Config in KV, Kanäle verschlüsselt in D1
-- [ ] Zustellung per `waitUntil`, ohne Queue
-- [ ] Minimales `embed.js` (AJAX, Statusmeldungen)
-- [ ] **E2E Stufe 1: PGP-Modus → verschlüsselte E-Mail**, Chat-Kanäle bekommen einen Hinweis
-- [ ] Einrichtung zunächst per CLI/SQL-Seed, noch ohne Dashboard
+- [x] Monorepo-Gerüst (pnpm workspaces, TS, ESLint, Wrangler)
+- [x] `POST /f/:formId` mit HTML-Redirect- und JSON-Antwort
+- [x] Prüfungen: Größe, Origin, Honeypot, Rate Limit, Turnstile
+- [x] Adapter: **E-Mail (Cloudflare Email Routing), Telegram, Slack, Teams, Discord, Webhook**
+- [x] Form-Config in KV, Kanäle verschlüsselt in D1
+- [x] Zustellung per `waitUntil`, ohne Queue
+- [x] Minimales `embed.js` (AJAX, Statusmeldungen)
+- [x] **E2E Stufe 1: PGP-Modus → verschlüsselte E-Mail**, Chat-Kanäle bekommen einen Hinweis
+- [x] Einrichtung zunächst per CLI/SQL-Seed, noch ohne Dashboard
 
 ### Meilenstein 2 – Zuverlässig & bedienbar
-- [ ] Queues mit Retries, Dead-Letter-Queue, Fallback-Kanal
-- [ ] Admin-Dashboard hinter Cloudflare Access (Forms, Kanäle, Test-Senden, Embed-Generator, PGP-Schlüssel hinterlegen)
-- [ ] Verknüpfung von Telegram per Deep-Link (E-Mail-Adressen bestätigt Cloudflare selbst)
-- [ ] `embed.js` ausbauen (Zeitprüfung, SRI-Hashes, versionierte Builds)
-- [ ] **E2E Stufe 2: Web-Modus (HPKE)** mit Schlüsselerzeugung und Entschlüsselungsseite im Dashboard, Links in Telegram/Slack/Teams/Discord
-- [ ] Statistiken über Analytics Engine
+- [x] Queues mit Retries, Dead-Letter-Queue, Fallback-Kanal
+- [x] Admin-Dashboard hinter Cloudflare Access (Forms, Kanäle, Test-Senden, Embed-Generator, PGP-Schlüssel hinterlegen)
+- [x] Verknüpfung von Telegram per Deep-Link (E-Mail-Adressen bestätigt Cloudflare selbst)
+- [x] `embed.js` ausbauen (Zeitprüfung, SRI-Hashes, versionierte Builds)
+- [x] **E2E Stufe 2: Web-Modus (HPKE)** mit Schlüsselerzeugung und Entschlüsselungsseite im Dashboard, Links in Telegram/Slack/Teams/Discord
+- [x] Statistiken über Analytics Engine
 
 ### Meilenstein 3 – Komfort
 - [x] Routing-Regeln und Vorlagen pro Kanal, Regelwerk mit Filtern (verwerfen/Spam), Schlagwörtern und Seiten (v0.25/v0.31)
-- [ ] Datei-Uploads über R2 (signierte Links, Auto-Löschung nach X Tagen), bei E2E im Browser verschlüsselt
+- [x] Datei-Uploads über R2 (signierte Links, Auto-Löschung nach X Tagen), bei E2E im Browser verschlüsselt (v0.29)
 - [x] Kontakt-Widget (schwebender Button) und weitere Einbindungs-Varianten (eingebettet, Pop-up, Formularseite, iframe)
-- [ ] SMTP-Transport für einen eigenen Mailserver (optional, nicht Standard)
-- [ ] REST-API mit API-Keys
+- [x] SMTP-Transport für einen eigenen Mailserver (optional, nicht Standard, v0.32)
+- [x] REST-API mit API-Keys (v0.28)
 
 ### Meilenstein 4 – Auslieferung an Kunden (Phase 2)
 - [ ] „Deploy to Cloudflare"-Button und Setup-Skript (legt KV, D1, Secrets an und führt Migrationen aus)

@@ -7,6 +7,7 @@ export const CHANNEL_LABEL: Record<ChannelType, string> = {
   teams: "Microsoft Teams",
   discord: "Discord",
   webhook: "Webhook",
+  smtp: "E-Mail (SMTP)",
 };
 
 export const WARNING_TEXT: Record<FormWarning, string> = {

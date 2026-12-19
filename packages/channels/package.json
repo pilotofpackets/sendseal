@@ -1,13 +1,14 @@
 {
   "name": "@sendseal/channels",
-  "version": "0.31.0",
+  "version": "0.32.0",
   "private": true,
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --import ../shared/test/ts-resolve.mjs test/run.mjs"
   },
   "dependencies": {
     "@sendseal/shared": "workspace:*"

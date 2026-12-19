@@ -1,4 +1,5 @@
 import { EmailMessage } from "cloudflare:email";
+import { connect } from "cloudflare:sockets";
 import type { ChannelDeps } from "@sendseal/channels";
 import type { Env } from "../env.js";
 
@@ -16,6 +17,10 @@ export function buildChannelDeps(env: Env): ChannelDeps {
           await env.MAILER!.send(new EmailMessage(from, to, raw));
         }
       : undefined,
+    // SMTP-Kanal: TLS direkt (465) oder per STARTTLS (587); „none“ nur lokal
+    smtpConnect: (host, port, security) =>
+      connect({ hostname: host, port }, { secureTransport: security === "tls" ? "on" : security === "starttls" ? "starttls" : "off", allowHalfOpen: false }),
+    allowInsecureSmtp: env.ENVIRONMENT === "development",
     timeoutMs: DEFAULT_TIMEOUT_MS,
   };
 }

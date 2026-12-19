@@ -4,8 +4,10 @@ import type { ChannelType } from "./api.js";
 export interface ConfigField {
   key: string;
   label: string;
-  input: "text" | "email" | "url" | "number" | "secret";
+  input: "text" | "email" | "url" | "number" | "secret" | "password" | "select";
   placeholder?: string;
+  /** nur bei input = "select" */
+  options?: { value: string; label: string }[];
   hint?: string;
   required: boolean;
 }
@@ -47,6 +49,27 @@ export const CHANNEL_SPECS: Record<ChannelType, ChannelSpec> = {
     ],
     help: "SendSeal schickt die Einsendung als JSON per POST, signiert mit HMAC-SHA256 (siehe docs/setup.md).",
   },
+  smtp: {
+    fields: [
+      { key: "host", label: "SMTP-Server", input: "text", placeholder: "smtp.example.com", required: true },
+      {
+        key: "security",
+        label: "Verschlüsselung",
+        input: "select",
+        required: true,
+        options: [
+          { value: "starttls", label: "STARTTLS (meist Port 587)" },
+          { value: "tls", label: "TLS/SSL (meist Port 465)" },
+        ],
+      },
+      { key: "port", label: "Port (optional)", input: "number", placeholder: "587 bzw. 465", required: false, hint: "Port 25 ist bei Cloudflare gesperrt." },
+      { key: "username", label: "Benutzername (optional)", input: "text", placeholder: "formular@example.com", required: false },
+      { key: "password", label: "Passwort", input: "password", required: false, hint: "Nur nötig mit Benutzername. Am besten ein App-Passwort nur für SendSeal." },
+      { key: "from", label: "Absender-Adresse", input: "email", placeholder: "formular@example.com", required: true, hint: "Muss der Server für dieses Konto erlauben (SPF/DKIM der Domain)." },
+      { key: "to", label: "Empfänger-Adresse", input: "email", placeholder: "du@example.com", required: true },
+    ],
+    help: "Versand über einen eigenen Mailserver statt Cloudflare Email Routing – optional. Nur verschlüsselte Verbindungen; Zugangsdaten werden verschlüsselt gespeichert.",
+  },
 };
 
 /** Formularwerte → Konfigurationsobjekt (leere optionale Felder entfallen). */
@@ -75,6 +98,13 @@ export function deliveryErrorText(code: string | null): string {
   if (code === "config_invalid") return "Gespeicherte Konfiguration ist ungültig – bitte neu eintragen.";
   if (code === "config_decrypt_failed") return "Konfiguration lässt sich nicht entschlüsseln (SECRETS_KEY gewechselt?) – bitte neu eintragen.";
   if (code === "email_send_failed") return "E-Mail abgelehnt – ist die Adresse in Email Routing bestätigt?";
+  if (code === "smtp_auth_failed") return "SMTP-Anmeldung fehlgeschlagen – Benutzername und Passwort prüfen.";
+  if (code === "smtp_rejected_recipient") return "Der Mailserver nimmt diesen Empfänger nicht an.";
+  if (code === "smtp_no_starttls") return "Der Mailserver bietet kein STARTTLS an – „TLS/SSL“ und Port 465 versuchen.";
+  if (code === "smtp_closed" || code === "smtp_protocol") return "Der Mailserver hat unerwartet geantwortet oder die Verbindung beendet – Port und Verschlüsselung prüfen.";
+  if (code === "smtp_insecure") return "Unverschlüsseltes SMTP ist nur lokal zum Testen erlaubt.";
+  if (/^smtp_5\d\d$/.test(code)) return `Der Mailserver lehnt ab (${code.slice(5)}).`;
+  if (/^smtp_4\d\d$/.test(code)) return `Der Mailserver meldet einen vorübergehenden Fehler (${code.slice(5)}), es wird erneut versucht.`;
   const http = /^(?:http|telegram)_(\d{3})$/.exec(code);
   if (http) {
     const s = Number(http[1]);

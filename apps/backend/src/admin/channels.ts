@@ -184,6 +184,10 @@ export function configHint(type: ChannelType, raw: unknown): string | null {
       return hostOf(str("webhookUrl"));
     case "webhook":
       return hostOf(str("url"));
+    case "smtp": {
+      const [local = "", domain = ""] = str("to").split("@");
+      return `${local.slice(0, 2)}…@${domain} über ${str("host")}`;
+    }
     default:
       return null;
   }

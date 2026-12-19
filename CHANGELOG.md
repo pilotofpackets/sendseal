@@ -2,6 +2,22 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.32.0] – 2026-12-19
+
+### Hinzugefügt
+- **Kanal „E-Mail (SMTP)“** für einen eigenen Mailserver, optional und nicht Standard (Cloudflare Email Routing bleibt die Empfehlung). Versand über `cloudflare:sockets` mit **STARTTLS** (587) oder **TLS** (465), Anmeldung per AUTH PLAIN oder LOGIN, beliebige Empfänger ohne Bestätigung in Email Routing, eigener Absender. Gleiche Nachricht wie beim E-Mail-Kanal (Text und HTML, PGP-Block, Anhang-Links, Reply-To).
+- Eigener **SMTP-Client ohne Abhängigkeiten** (`packages/channels/src/smtp.ts`) mit Dot-Stuffing, mehrzeiligen Antworten und Zeitlimit
+- Dashboard: neuer Kanal-Typ mit Auswahl der Verschlüsselung und Passwortfeld; verständliche Fehlertexte (Anmeldung fehlgeschlagen, Empfänger abgelehnt, kein STARTTLS …)
+- Unit-Tests für `@sendseal/channels` (SMTP-Ablauf, Fehlerfälle, Konfiguration)
+
+### Sicherheit
+- Nur verschlüsselte Verbindungen; Port 25 und interne Hosts werden abgelehnt (SSRF-Schutz). Unverschlüsselt nur gegen `localhost` und nur mit `ENVIRONMENT=development`.
+- Zugangsdaten liegen wie jede Kanal-Konfiguration verschlüsselt in D1 und werden nie wieder ausgeliefert. Adressen mit Zeilenumbrüchen oder spitzen Klammern werden abgelehnt (keine SMTP-Befehls-Injection).
+- Endgültige Fehler (5xx, falsches Passwort) werden nicht wiederholt, vorübergehende (4xx, Netzwerk, Zeitüberschreitung) laufen über die Queue-Retries.
+
+### Update-Hinweis
+- Keine Migration nötig.
+
 ## [0.31.0] – 2026-12-19
 
 ### Hinzugefügt

@@ -1,0 +1,164 @@
+// Unit-Tests für @sendseal/channels (Node 22, direkt auf den TS-Quellen).
+import assert from "node:assert/strict";
+import { dotStuff, sendSmtp } from "../src/smtp.ts";
+import { smtpAdapter } from "../src/adapters/smtp.ts";
+
+let failed = 0;
+const queue = [];
+const t = (name, fn) => queue.push([name, fn]);
+
+/**
+ * In-Memory-SMTP-Server: antwortet zeilenweise wie ein echter Server.
+ * opts: { starttls, auth: { user, pass }, rejectRcpt, greet }
+ */
+function fakeServer(opts = {}) {
+  const state = { log: [], data: null, tls: false, authed: false };
+  const make = () => {
+    let push;
+    const readable = new ReadableStream({ start: (c) => (push = (s) => c.enqueue(new TextEncoder().encode(s))) });
+    let inData = false;
+    let buf = "";
+    const lines = [];
+    const reply = (s) => push(s + "\r\n");
+    const onLine = (l) => {
+      if (inData) {
+        if (l === ".") {
+          inData = false;
+          state.data = lines.join("\r\n");
+          return reply("250 queued");
+        }
+        return lines.push(l.startsWith("..") ? l.slice(1) : l);
+      }
+      const up = l.toUpperCase();
+      state.log.push((up.startsWith("AUTH") ? "AUTH" : l) + (state.tls ? " [tls]" : ""));
+      if (up.startsWith("EHLO")) {
+        const caps = ["fake"];
+        if (opts.starttls && !state.tls) caps.push("STARTTLS");
+        if (opts.authCaps) caps.push(opts.authCaps);
+        caps.forEach((c, i) => reply((i === caps.length - 1 ? "250 " : "250-") + c));
+      } else if (up === "STARTTLS") reply("220 go");
+      else if (up.startsWith("AUTH PLAIN")) {
+        const [, u, p] = Buffer.from(l.split(" ")[2], "base64").toString("utf8").split("\0");
+        state.authed = u === opts.auth?.user && p === opts.auth?.pass;
+        reply(state.authed ? "235 ok" : "535 5.7.8 nope");
+      } else if (up === "AUTH LOGIN") {
+        state.loginStep = 1;
+        reply("334 VXNlcm5hbWU6");
+      } else if (state.loginStep === 1) {
+        state.loginUser = Buffer.from(l, "base64").toString("utf8");
+        state.loginStep = 2;
+        reply("334 UGFzc3dvcmQ6");
+      } else if (state.loginStep === 2) {
+        state.loginStep = 0;
+        state.authed = state.loginUser === opts.auth?.user && Buffer.from(l, "base64").toString("utf8") === opts.auth?.pass;
+        reply(state.authed ? "235 ok" : "535 nope");
+      } else if (up.startsWith("MAIL FROM")) reply("250 ok");
+      else if (up.startsWith("RCPT TO")) reply(opts.rejectRcpt ? "550 5.1.1 unknown" : opts.tempFail ? "451 4.3.0 try later" : "250 ok");
+      else if (up === "DATA") {
+        inData = true;
+        reply("354 go");
+      } else if (up === "QUIT") reply("221 bye");
+      else reply("502 ?");
+    };
+    const writable = new WritableStream({
+      write(chunk) {
+        buf += new TextDecoder().decode(chunk);
+        let i;
+        while ((i = buf.indexOf("\r\n")) >= 0) {
+          const l = buf.slice(0, i);
+          buf = buf.slice(i + 2);
+          onLine(l);
+        }
+      },
+    });
+    return {
+      readable,
+      writable,
+      push,
+      startTls() {
+        state.tls = true;
+        return make();
+      },
+      close: async () => {},
+    };
+  };
+  const connect = (host, port, security) => {
+    state.connected = { host, port, security };
+    const s = make();
+    if (opts.greet !== false) s.push(opts.greet ?? "220 fake ESMTP\r\n");
+    return s;
+  };
+  return { state, connect };
+}
+
+const mail = (o = {}) => ({ host: "mail.example.com", port: 587, security: "starttls", from: "f@example.com", to: "t@example.com", helo: "example.com", data: "Subject: x\r\n\r\nHallo\r\n.Punkt am Anfang\r\n", ...o });
+
+t("dotStuff: Punkte am Zeilenanfang, CRLF, Abschluss", () => {
+  assert.equal(dotStuff("a\n.b\r\n..c"), "a\r\n..b\r\n...c\r\n.\r\n");
+});
+
+t("STARTTLS + AUTH PLAIN mit Umlauten im Passwort, Dot-Stuffing", async () => {
+  const s = fakeServer({ starttls: true, authCaps: "AUTH PLAIN LOGIN", auth: { user: "max", pass: "geheim€" } });
+  await sendSmtp(s.connect, mail({ username: "max", password: "geheim€" }), 2000);
+  assert.deepEqual(s.state.log, ["EHLO example.com", "STARTTLS", "EHLO example.com [tls]", "AUTH [tls]", "MAIL FROM:<f@example.com> [tls]", "RCPT TO:<t@example.com> [tls]", "DATA [tls]", "QUIT [tls]"]);
+  assert.ok(s.state.authed);
+  assert.match(s.state.data, /\r\n\.Punkt am Anfang$/);
+});
+
+t("AUTH LOGIN, wenn der Server nur LOGIN kann", async () => {
+  const s = fakeServer({ starttls: true, authCaps: "AUTH LOGIN", auth: { user: "max", pass: "pw" } });
+  await sendSmtp(s.connect, mail({ username: "max", password: "pw" }), 2000);
+  assert.ok(s.state.authed);
+});
+
+t("Fehler: falsches Passwort, Empfänger abgelehnt, 4xx, kein STARTTLS, Zeitüberschreitung", async () => {
+  const code = async (srv, m, ms = 2000) => sendSmtp(srv.connect, m, ms).then(() => "ok", (e) => `${e.code}/${e.permanent ? "perm" : "temp"}`);
+  assert.equal(await code(fakeServer({ starttls: true, authCaps: "AUTH PLAIN", auth: { user: "a", pass: "b" } }), mail({ username: "a", password: "x" })), "smtp_auth_failed/perm");
+  assert.equal(await code(fakeServer({ starttls: true, rejectRcpt: true }), mail()), "smtp_rejected_recipient/perm");
+  assert.equal(await code(fakeServer({ starttls: true, tempFail: true }), mail()), "smtp_rejected_recipient/temp");
+  assert.equal(await code(fakeServer({ starttls: false }), mail()), "smtp_no_starttls/perm");
+  assert.equal(await code(fakeServer({ greet: false }), mail(), 150), "timeout/temp");
+  assert.equal(await code(fakeServer({ starttls: true }), mail({ to: "a@b.de>\r\nRCPT TO:<x@y.de" })), "smtp_config/perm");
+});
+
+t("Konfiguration: Ports, Verschlüsselung, interne Hosts, Pflichtfelder", () => {
+  const base = { host: "smtp.example.com", from: "f@example.com", to: "t@example.com" };
+  assert.deepEqual(smtpAdapter.parseConfig({ ...base }), { ...base, port: 587, security: "starttls" });
+  assert.equal(smtpAdapter.parseConfig({ ...base, security: "tls" }).port, 465);
+  assert.equal(smtpAdapter.parseConfig({ ...base, port: "2525" }).port, 2525);
+  const err = (cfg) => { try { smtpAdapter.parseConfig(cfg); return "ok"; } catch (e) { return e.message; } };
+  assert.match(err({ ...base, port: 25 }), /Port 25/);
+  assert.match(err({ ...base, host: "10.0.0.5" }), /internen Host/);
+  assert.match(err({ ...base, host: "mail.local" }), /internen Host/);
+  assert.match(err({ ...base, security: "none" }), /localhost/);
+  assert.equal(err({ ...base, host: "localhost", security: "none", port: 2525 }), "ok");
+  assert.match(err({ ...base, host: "localhost", security: "none", username: "u", password: "p" }), /verschlüsselte/);
+  assert.match(err({ ...base, username: "u" }), /password/);
+  assert.match(err({ ...base, from: "kaputt" }), /from/);
+  assert.match(err({ ...base, host: "bad host" }), /Hostname/);
+});
+
+t("Adapter: unverschlüsselt nur mit allowInsecureSmtp, Fehler ohne Retry bei Ablehnung", async () => {
+  const sub = { id: "sub_1", formId: "f", formName: "Kontakt", fields: { name: "Erika" }, subject: null, replyTo: "e@example.com", envelope: null, meta: { receivedAt: "2026-12-19T10:00:00Z", origin: null, country: null } };
+  const cfg = smtpAdapter.parseConfig({ host: "localhost", security: "none", port: 2525, from: "f@example.com", to: "t@example.com" });
+  const s = fakeServer();
+  assert.deepEqual(await smtpAdapter.send(sub, cfg, { fetch, timeoutMs: 2000, smtpConnect: s.connect }), { ok: false, retryable: false, error: "smtp_insecure" });
+  assert.deepEqual(await smtpAdapter.send(sub, cfg, { fetch, timeoutMs: 2000, smtpConnect: s.connect, allowInsecureSmtp: true }), { ok: true });
+  assert.match(s.state.data, /^From: .*f@example\.com/m);
+  assert.match(s.state.data, /^Reply-To: <e@example\.com>/m);
+  const r = await smtpAdapter.send(sub, cfg, { fetch, timeoutMs: 2000, smtpConnect: fakeServer({ rejectRcpt: true }).connect, allowInsecureSmtp: true });
+  assert.deepEqual(r, { ok: false, retryable: false, error: "smtp_rejected_recipient" });
+});
+
+console.log("@sendseal/channels – SMTP");
+for (const [name, fn] of queue) {
+  try {
+    await fn();
+    console.log(`  ✓ ${name}`);
+  } catch (err) {
+    failed++;
+    console.log(`  ✗ ${name}\n    ${err.message}`);
+  }
+}
+if (failed) process.exit(1);
+console.log("\nAlle Tests bestanden");
