@@ -94,6 +94,7 @@ export function attachmentLines(sub: Submission): string[] {
 export function footer(sub: Submission): string {
   const parts = [`Formular: ${sub.formName}`, `Zeit: ${sub.meta.receivedAt}`];
   if (sub.meta.origin || sub.meta.page) parts.push(`Seite: ${(sub.meta.origin ?? "") + (sub.meta.page ?? "")}`);
+  if (sub.meta.spamScore !== undefined) parts.push(`Spam-Score: ${sub.meta.spamScore}`);
   parts.push(`ID: ${sub.id}`);
   return parts.join(" · ");
 }

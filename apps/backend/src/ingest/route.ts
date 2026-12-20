@@ -6,7 +6,7 @@
  *   → Felder → Einsendung bauen → Antwort
  */
 import { Hono } from "hono";
-import { matchFilter, randomId, type Envelope, type FormConfig, type Submission } from "@sendseal/shared";
+import { matchFilter, randomId, spamScore, spamVerdict, type Envelope, type FormConfig, type Submission } from "@sendseal/shared";
 import type { AppEnv } from "../env.js";
 import { loadFormConfig } from "../config/forms.js";
 import { dispatch } from "../dispatch/dispatch.js";
@@ -147,6 +147,26 @@ ingest.post("/f/:formId", async (c) => {
     if (filtered?.action === "spam") {
       submission.meta.spam = true;
       track(c.env, "filtered", form.id, `spam:${filtered.index + 1}`);
+    } else if (form.spam.mode !== "off") {
+      // Spam-Score nur, wenn kein Filter entschieden hat
+      const score = spamScore(submission);
+      const verdict = spamVerdict(form.spam, score);
+      if (verdict === "drop") {
+        track(c.env, "spam", form.id, `score:${score.score}`);
+        return successResponse({
+          json,
+          lang: responseLang(form, req),
+          submissionId,
+          redirect: resolveRedirect(form, control.next, origin),
+          backLink,
+          headers: corsHeaders(form, origin),
+        });
+      }
+      if (verdict === "mark") {
+        submission.meta.spam = true;
+        submission.meta.spamScore = score.score;
+        track(c.env, "spam", form.id, `mark:${score.score}`);
+      }
     }
 
     // Erst speichern, wenn alle Prüfungen bestanden sind
