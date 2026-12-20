@@ -111,6 +111,6 @@ export interface DeliveryResult {
 /**
  * KV-Schlüsselpräfix für gecachte Form-Konfigurationen (Backend und CLI).
  * Hochzählen, sobald sich FormConfig ändert: alte Einträge ohne neue Felder werden dann nicht mehr gelesen
- * und laufen über ihre TTL aus. v2: files (v0.29), ui (v0.30); v3: filters (v0.31).
+ * und laufen über ihre TTL aus. v2: files (v0.29), ui (v0.30); v3: filters (v0.31); v4: ui.lang (v0.39).
  */
-export const FORM_CACHE_PREFIX = "form:v3:";
+export const FORM_CACHE_PREFIX = "form:v4:";
