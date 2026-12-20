@@ -2,6 +2,17 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.50.0] – 2026-12-20
+
+### Dokumentation
+
+- [Installation](docs/installation.md) neu: **ohne Rechner, ganz im Browser**, in neun Schritten. Konten und Domain, Email Routing, Deploy-Button mit den Feldern der Einrichtungsseite, eigene Domain, Access, automatische Updates, Turnstile, erstes Formular, Livegang. Dazu eine Übersicht, was wo steht (`wrangler.jsonc` im Repository oder Secrets in Cloudflare), Hinweise für Dienstleister (eigener, geprüfter Fork) und Fehler beim Build. Der Weg mit Terminal steht als Alternative darunter.
+- README: Installation zuerst ohne Rechner.
+
+### Neu
+
+- Dashboard: Admins sehen einen Hinweis, wenn der `SECRETS_KEY` fehlt oder ungültig ist oder kein Impressum hinterlegt ist. In der Cloud bricht der Deploy daran nicht ab. `GET /api/me` liefert dafür `setup`.
+
 ## [0.49.0] – 2026-12-20
 
 ### Neu
