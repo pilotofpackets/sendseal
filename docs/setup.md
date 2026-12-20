@@ -395,7 +395,14 @@ Ein `<script>`-Tag (wie oben, ohne Turnstile-Skript) und ein Element:
 - E2E: `data-fingerprint` (bzw. `data-widget-fingerprint`) wie oben.
 - Turnstile lädt das Formular selbst. Den Site-Key nimmt es aus `TURNSTILE_SITE_KEY` (Abschnitt 4) oder aus `data-turnstile`.
 - Feldnamen in der Nachricht: `name`, `email`, `telefon`, `betreff`, `nachricht`, `anhang`, mit Datenschutz-Link zusätzlich `datenschutz`.
-- Das Formular bringt sein CSS als `<style>` mit (Klassen mit Präfix `ssw-`). Seiten mit strenger Content-Security-Policy brauchen `style-src 'unsafe-inline'`, alternativ das eigene Formular nutzen. `script-src` und `connect-src` müssen die SendSeal-Domain erlauben, bei Turnstile auch `https://challenges.cloudflare.com` (`script-src`, `frame-src`).
+- CSS: Standardmäßig bringt das Formular sein CSS als `<style>` mit (Klassen mit Präfix `ssw-`). Das braucht `style-src 'unsafe-inline'`.
+- Seiten mit strenger Content-Security-Policy setzen am Skript-Tag `data-css="link"`. Dann lädt das Formular eine unveränderliche CSS-Datei (`/v/widget-<hash>.css`, mit SRI-Hash) von der SendSeal-Domain, und `style-src https://f.sendseal.de` genügt. Im Dashboard unter Einbinden per Häkchen, in der CLI mit `snippet --strict-csp`.
+- Wer auch das nicht will: `data-css="none"` und die Datei `https://f.sendseal.de/widget.css` herunterladen und selbst hosten (`style-src 'self'`). Nach Updates neu herunterladen.
+- Die Akzentfarbe setzt das Formular per CSSOM, das erlaubt jede CSP. `script-src` und `connect-src` müssen die SendSeal-Domain erlauben, bei Turnstile auch `https://challenges.cloudflare.com` (`script-src`, `frame-src`). Beispiel für eine strenge Richtlinie:
+
+  ```
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://f.sendseal.de https://challenges.cloudflare.com; connect-src 'self' https://f.sendseal.de; style-src 'self' https://f.sendseal.de; frame-src https://challenges.cloudflare.com
+  ```
 - Der Pop-up-Dialog ist ein natives `<dialog>`: Escape oder ein Klick daneben schließt, der Fokus springt danach zum Auslöser zurück.
 
 ### Formularseite und iframe

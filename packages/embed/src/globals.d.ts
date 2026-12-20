@@ -42,6 +42,10 @@ export interface UiOptions extends Partial<Omit<UiConfig, "fields" | "lang">> {
   position?: "right" | "left";
   /** gehostete Formularseite /f/<id> */
   hosted?: boolean;
+  /** data-css am Skript-Tag: inline (Standard), link oder none */
+  css?: "inline" | "link" | "none";
+  /** URL, gegen die /v/…-Pfade aufgelöst werden (Adresse von embed.js) */
+  assetBase?: string;
 }
 
 declare global {
@@ -52,6 +56,10 @@ declare global {
   const __HPKE_INTEGRITY__: string;
   const __WIDGET_PATH__: string;
   const __WIDGET_INTEGRITY__: string;
+  /** nur im Widget-Bundle: minifiziertes CSS sowie Pfad und SRI-Hash der CSS-Datei */
+  const __WIDGET_CSS__: string;
+  const __WIDGET_CSS_PATH__: string;
+  const __WIDGET_CSS_INTEGRITY__: string;
 
   interface Window {
     SendSeal?: { version: string; bind: (form: HTMLFormElement) => void };

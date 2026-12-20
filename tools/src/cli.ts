@@ -80,7 +80,7 @@ Einrichtung im eigenen Cloudflare-Konto (Erstinstallation, gefahrlos wiederholba
   keygen       --name N --email E [--out ./keys]   PGP-Schlüsselpaar erzeugen
   telegram:chat-id                    zeigt Chat-IDs (TELEGRAM_BOT_TOKEN, vorher dem Bot schreiben)
   list                                Formulare, Kanäle und Routen anzeigen
-  snippet      --form ID [--base https://f.sendseal.de]
+  snippet      --form ID [--base https://f.sendseal.de] [--strict-csp]
 
 Kanal-Konfigurationen:
   email     {"to":"du@sendseal.de"}  oder  {"to":["a@…","b@…"],"cc":["c@…"]}   (alle in Email Routing bestätigen!)
@@ -286,8 +286,8 @@ ${scriptTag}
   …
 </form>
 
-<!-- Kontakt-Widget (schwebender Button mit fertigem Formular) -->
-${scriptTag.replace("></script>", ` data-widget="${id}" data-widget-title="Schreib uns"></script>`)}`);
+<!-- Kontakt-Widget (schwebender Button mit fertigem Formular)${f["strict-csp"] ? ", CSS als Datei für strenge CSP" : ""} -->
+${scriptTag.replace("></script>", ` data-widget="${id}" data-widget-title="Schreib uns"${f["strict-csp"] ? ' data-css="link"' : ""}></script>`)}`);
   },
 };
 

@@ -4,7 +4,9 @@
 //   dist/embed-pgp.js          openpgp für E2E (Kompatibilität mit embed.js < 0.22)
 //   dist/v/pgp-<hash>.js       dasselbe unter Inhalts-Hash – embed.js lädt es MIT SRI
 //   dist/v/hpke-<hash>.js      HPKE für den E2E-Web-Modus, ebenfalls nur mit SRI
-//   dist/v/widget-<hash>.js    Kontakt-Widget (schwebender Button), nur mit SRI
+//   dist/v/widget-<hash>.js    fertige Formulare (eingebettet, Pop-up, Button), nur mit SRI
+//   dist/v/widget-<hash>.css   deren CSS als Datei (data-css="link", strenge CSP)
+//   dist/widget.css            dasselbe ohne Hash, zum Herunterladen und Selbst-Hosten (data-css="none")
 //
 // `node build.mjs --release` legt zusätzlich unveränderliche Kopien in releases/ ab (siehe release.mjs).
 import { createHash } from "node:crypto";
@@ -31,7 +33,21 @@ export async function buildAll() {
   const hpke = (await build({ ...common, entryPoints: ["src/hpke.ts"], target: ["es2020"] })).outputFiles[0].contents;
   const hpkeFile = `hpke-${shortHash(hpke)}.js`;
   const hpkeIntegrity = sri(hpke);
-  const widget = (await build({ ...common, entryPoints: ["src/widget.ts"], target: ["es2019"] })).outputFiles[0].contents;
+  const css = (await build({ ...common, format: undefined, entryPoints: ["src/widget.css"], target: ["chrome100", "firefox100", "safari15"] })).outputFiles[0].contents;
+  const cssFile = `widget-${shortHash(css)}.css`;
+  const cssIntegrity = sri(css);
+  const widget = (
+    await build({
+      ...common,
+      entryPoints: ["src/widget.ts"],
+      target: ["es2019"],
+      define: {
+        __WIDGET_CSS__: JSON.stringify(new TextDecoder().decode(css)),
+        __WIDGET_CSS_PATH__: JSON.stringify(`/v/${cssFile}`),
+        __WIDGET_CSS_INTEGRITY__: JSON.stringify(cssIntegrity),
+      },
+    })
+  ).outputFiles[0].contents;
   const widgetFile = `widget-${shortHash(widget)}.js`;
   const widgetIntegrity = sri(widget);
 
@@ -52,7 +68,7 @@ export async function buildAll() {
     })
   ).outputFiles[0].contents;
 
-  return { embed, pgp, pgpFile, pgpIntegrity, hpke, hpkeFile, hpkeIntegrity, widget, widgetFile, widgetIntegrity, embedIntegrity: sri(embed) };
+  return { embed, pgp, pgpFile, pgpIntegrity, hpke, hpkeFile, hpkeIntegrity, widget, widgetFile, widgetIntegrity, css, cssFile, cssIntegrity, embedIntegrity: sri(embed) };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -63,7 +79,9 @@ writeFileSync("dist/embed-pgp.js", out.pgp);
 writeFileSync(`dist/v/${out.pgpFile}`, out.pgp);
 writeFileSync(`dist/v/${out.hpkeFile}`, out.hpke);
 writeFileSync(`dist/v/${out.widgetFile}`, out.widget);
+writeFileSync(`dist/v/${out.cssFile}`, out.css);
+writeFileSync("dist/widget.css", out.css);
 console.info(
-  `embed.js ${(out.embed.length / 1024).toFixed(1)} KB · ${out.pgpFile} ${(out.pgp.length / 1024).toFixed(0)} KB · ${out.hpkeFile} ${(out.hpke.length / 1024).toFixed(0)} KB · ${out.widgetFile} ${(out.widget.length / 1024).toFixed(1)} KB`,
+  `embed.js ${(out.embed.length / 1024).toFixed(1)} KB · ${out.pgpFile} ${(out.pgp.length / 1024).toFixed(0)} KB · ${out.hpkeFile} ${(out.hpke.length / 1024).toFixed(0)} KB · ${out.widgetFile} ${(out.widget.length / 1024).toFixed(1)} KB · ${out.cssFile} ${(out.css.length / 1024).toFixed(1)} KB`,
 );
 }

@@ -56,6 +56,11 @@ function scriptTag(b: string, pin: EmbedPin | null, extra: string[] = []): strin
   return [`<script src="${src}" defer`, ...extra.map((a) => `        ${a}`), `></script>`].join("\n");
 }
 
+/** Strenge CSP: CSS als Datei mit SRI statt <style> (kein style-src 'unsafe-inline' nötig) */
+function cssAttr(strictCsp: boolean): string[] {
+  return strictCsp ? [`data-css="link"`] : [];
+}
+
 /** Attribute, die fertige Formulare je nach Formular brauchen (Fingerprint, Turnstile ohne Server-Site-Key) */
 function uiAttrs(form: FormDetail, siteKey: string | null, prefix = ""): string[] {
   const alg = form.e2eMode === "pgp" ? "pgp" : "hpke-x25519-aes256gcm";
@@ -67,25 +72,25 @@ function uiAttrs(form: FormDetail, siteKey: string | null, prefix = ""): string[
 }
 
 /** Eingebettetes Formular: fertiges Formular an Ort und Stelle, gestaltet im Dashboard */
-export function inlineSnippet(form: FormDetail, base: string, pin: EmbedPin | null, siteKey: string | null): string {
+export function inlineSnippet(form: FormDetail, base: string, pin: EmbedPin | null, siteKey: string | null, strictCsp = false): string {
   const b = base.replace(/\/+$/, "");
-  return [scriptTag(b, pin), ``, `<div data-sendseal-form="${form.id}"${attrs(uiAttrs(form, siteKey))}></div>`].join("\n");
+  return [scriptTag(b, pin, cssAttr(strictCsp)), ``, `<div data-sendseal-form="${form.id}"${attrs(uiAttrs(form, siteKey))}></div>`].join("\n");
 }
 
 /** Pop-up: beliebiger Button/Link öffnet das Formular als Dialog */
-export function popupSnippet(form: FormDetail, base: string, pin: EmbedPin | null, siteKey: string | null): string {
+export function popupSnippet(form: FormDetail, base: string, pin: EmbedPin | null, siteKey: string | null, strictCsp = false): string {
   const b = base.replace(/\/+$/, "");
   return [
-    scriptTag(b, pin),
+    scriptTag(b, pin, cssAttr(strictCsp)),
     ``,
     `<button type="button" data-sendseal-open="${form.id}"${attrs(uiAttrs(form, siteKey))}>Kontakt</button>`,
   ].join("\n");
 }
 
 /** Kontakt-Widget: schwebender Button mit fertigem Formular (eine Zeile im HTML). */
-export function widgetSnippet(form: FormDetail, base: string, pin: EmbedPin | null = null, siteKey: string | null = null): string {
+export function widgetSnippet(form: FormDetail, base: string, pin: EmbedPin | null = null, siteKey: string | null = null, strictCsp = false): string {
   const b = base.replace(/\/+$/, "");
-  return scriptTag(b, pin, [`data-widget="${form.id}"`, `data-widget-button="Kontakt"`, ...uiAttrs(form, siteKey, "widget-")]);
+  return scriptTag(b, pin, [`data-widget="${form.id}"`, `data-widget-button="Kontakt"`, ...uiAttrs(form, siteKey, "widget-"), ...cssAttr(strictCsp)]);
 }
 
 /** Gehostete Formularseite */

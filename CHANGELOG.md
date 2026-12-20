@@ -2,6 +2,23 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.40.0] – 2026-12-20
+
+### Hinzugefügt
+- **Fertige Formulare unter strenger Content-Security-Policy:** `data-css="link"` am Skript-Tag lädt das CSS als unveränderliche Datei `/v/widget-<hash>.css` mit SRI-Hash statt als `<style>`. Die Seite braucht dann kein `style-src 'unsafe-inline'` mehr, nur `style-src <SendSeal-Domain>`.
+- `data-css="none"`: kein CSS einfügen, die Seite bindet `widget.css` selbst ein (zum Herunterladen unter `/widget.css`).
+- Dashboard → Einbinden: Häkchen „Seite mit strenger Content-Security-Policy“ für Eingebettet, Pop-up und schwebenden Button. CLI: `snippet --strict-csp`.
+- `embed-manifest.json` führt die CSS-Datei mit `integrity`.
+
+### Behoben
+- Das versteckte Honeypot-Feld von `embed.js` wurde per `style`-Attribut versteckt, das eine strenge CSP blockiert (das Feld war dann sichtbar). Jetzt per CSSOM, das CSP nicht einschränkt.
+
+### Geändert
+- Das CSS der fertigen Formulare liegt in `packages/embed/src/widget.css` und wird beim Bauen minifiziert.
+
+### Update-Hinweis
+- Keine Migration nötig. Ohne `data-css` verhält sich alles wie bisher. Für die neuen Optionen den Einbinde-Code neu kopieren (gepinnte Versionen ab v0.40.0).
+
 ## [0.39.0] – 2026-12-20
 
 ### Hinzugefügt
