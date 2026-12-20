@@ -90,7 +90,9 @@ Kanal-Konfigurationen:
   discord   {"webhookUrl":"https://discord.com/api/webhooks/…"}
   webhook   {"url":"https://…","secret":"mind. 16 Zeichen"}
   smtp      {"host":"smtp.example.de","security":"starttls","username":"…","password":"…",
-             "from":"formular@example.de","to":"du@example.de"}   (security: tls|starttls, Port 465/587)`);
+             "from":"formular@example.de","to":"du@example.de"}   (security: tls|starttls, Port 465/587)
+  ntfy      {"topic":"sendseal-k7Qp2x…","priority":4}          (optional "server", "token")
+  signal    {"apiUrl":"https://signal.example.de","number":"+49151…","recipients":["+49170…"]}`);
   },
 
   async setup(f) {

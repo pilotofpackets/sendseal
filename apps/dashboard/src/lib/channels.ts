@@ -70,6 +70,38 @@ export const CHANNEL_SPECS: Record<ChannelType, ChannelSpec> = {
     ],
     help: "Versand über einen eigenen Mailserver statt Cloudflare Email Routing – optional. Nur verschlüsselte Verbindungen; Zugangsdaten werden verschlüsselt gespeichert.",
   },
+  signal: {
+    fields: [
+      { key: "apiUrl", label: "Adresse der Signal-Brücke", input: "url", placeholder: "https://signal.example.com", required: true, hint: "signal-cli-rest-api auf eigenem Server, nur per HTTPS und mit Zugangsschutz." },
+      { key: "number", label: "Rufnummer der Brücke", input: "text", placeholder: "+4915112345678", required: true, hint: "Die bei der Brücke registrierte Signal-Nummer (Absender)." },
+      { key: "recipients", label: "Empfänger", input: "text", placeholder: "+4917012345678, group.abc…", required: true, hint: "Rufnummern mit + oder Gruppen-IDs (group.…), mit Komma getrennt, höchstens 10." },
+      { key: "token", label: "Token (optional)", input: "password", required: false, hint: "Wird als „Authorization: Bearer …“ an die Brücke geschickt, z. B. für einen Reverse-Proxy." },
+      { key: "accessClientId", label: "Cloudflare Access Client-ID (optional)", input: "text", required: false, hint: "Wenn die Brücke hinter Cloudflare Tunnel und Access liegt (Service Token)." },
+      { key: "accessClientSecret", label: "Cloudflare Access Client-Secret (optional)", input: "password", required: false },
+    ],
+    help: "Signal hat keine offizielle Bot-Schnittstelle. Nötig ist eine eigene signal-cli-rest-api mit eigener Rufnummer (Anleitung in docs/setup.md). Mit Ende-zu-Ende-Verschlüsselung bekommt Signal nur den Link „Nachricht öffnen“.",
+  },
+  ntfy: {
+    fields: [
+      { key: "server", label: "Server (optional)", input: "url", placeholder: "https://ntfy.sh", required: false, hint: "Leer lassen für ntfy.sh, sonst die Adresse des eigenen ntfy-Servers." },
+      { key: "topic", label: "Thema", input: "text", placeholder: "sendseal-k7Qp2xVb9…", required: true, hint: "Buchstaben, Ziffern, - und _. Bei ntfy.sh ohne Token kann mitlesen, wer den Namen kennt: lang und zufällig wählen." },
+      { key: "token", label: "Access-Token (optional)", input: "password", required: false, hint: "Für geschützte Themen (tk_…)." },
+      {
+        key: "priority",
+        label: "Priorität",
+        input: "select",
+        required: true,
+        options: [
+          { value: "3", label: "Normal" },
+          { value: "4", label: "Hoch" },
+          { value: "5", label: "Dringend" },
+          { value: "2", label: "Niedrig" },
+          { value: "1", label: "Minimal" },
+        ],
+      },
+    ],
+    help: "Push-Nachricht aufs Handy mit der ntfy-App (Android, iOS, Browser). In der App das Thema abonnieren, fertig.",
+  },
 };
 
 /** Formularwerte → Konfigurationsobjekt (leere optionale Felder entfallen). */

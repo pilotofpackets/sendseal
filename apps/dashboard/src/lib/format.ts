@@ -8,6 +8,8 @@ export const CHANNEL_LABEL: Record<ChannelType, string> = {
   discord: "Discord",
   webhook: "Webhook",
   smtp: "E-Mail (SMTP)",
+  signal: "Signal",
+  ntfy: "ntfy (Push)",
 };
 
 export const WARNING_TEXT: Record<FormWarning, string> = {
