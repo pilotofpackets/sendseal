@@ -9,7 +9,7 @@
  * Der Import läuft als ein D1-Batch – entweder alles oder nichts.
  */
 import { Hono } from "hono";
-import { ConfigError, getAdapter } from "@sendseal/channels";
+import { getAdapter } from "@sendseal/channels";
 import {
   buildConfigFile,
   ConfigFileError,
@@ -101,12 +101,7 @@ configApi.post("/import", async (c) => {
       parseChannelConfig: (type, raw) => {
         const adapter = getAdapter(type);
         if (!adapter) throw new Error(`unbekannter Kanal-Typ ${type}`);
-        try {
-          return adapter.parseConfig(raw);
-        } catch (err) {
-          if (err instanceof ConfigError) throw new Error(err.message);
-          throw err;
-        }
+        return adapter.parseConfig(raw);
       },
       encrypt: (config, id) => encryptJson(key, config, `channel:${id}`),
       decrypt: (encrypted, id) => decryptJson(key, encrypted, `channel:${id}`),

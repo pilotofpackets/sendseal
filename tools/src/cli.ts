@@ -249,7 +249,7 @@ Kanal-Konfigurationen:
     try {
       file = parseConfigFile(JSON.parse(readFileSync(need(f, "file"), "utf8")));
     } catch (err) {
-      if (err instanceof SyntaxError) throw new Error(`Keine gültige JSON-Datei: ${err.message}`);
+      if (err instanceof SyntaxError) throw new Error(`Keine gültige JSON-Datei: ${err.message}`, { cause: err });
       throw err;
     }
     const ids = referencedIds(file);
