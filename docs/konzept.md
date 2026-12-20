@@ -454,7 +454,7 @@ Statistiken (Eingänge, Spam, Fehler pro Kanal) landen in **Workers Analytics En
 - **Entschlüsselungsseite** (Variante B): öffnet Nachrichten lokal im Browser, der Server sieht den Klartext nie
 - **Routing-Editor:** Regeln per Klick („wenn Feld X = Y → Kanal Z")
 - **Statistiken:** Eingänge, Spam-Quote, Zustellfehler, Graph über Zeit
-- **Dead-Letter-Ansicht:** fehlgeschlagene Zustellungen (nur Metadaten) mit „Erneut versuchen"
+- **Dead-Letter-Ansicht:** fehlgeschlagene Zustellungen (nur Metadaten) mit „Erneut versuchen" – umgesetzt in v0.42 als „Zustellung“ (erneut senden nur mit eingeschalteter, befristeter Aufbewahrung)
 - **Benutzerverwaltung** (Admin) gemäß RBAC aus der Spezifikation
 - **Versionsnummer im Footer** (laut Spezifikation Pflicht)
 

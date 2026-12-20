@@ -483,6 +483,15 @@ pnpm verify
 
 Zähler (eingegangen, Spam, gefiltert, abgelehnt, zugestellt, fehlgeschlagen, nicht zugeordnet) landen ohne Inhalte in Workers Analytics Engine (`sendseal_events`). Abfrage über die Analytics-Engine-SQL-API, Beispiel in `apps/backend/src/analytics.ts`.
 
+### Fehlgeschlagene Zustellungen und Alarm
+
+Dashboard → **Zustellung** listet Nachrichten, die ein Kanal auch nach allen Wiederholungen (Queue: 10 s bis 30 min, insgesamt etwa 45 Minuten) und dem Ersatzkanal nicht angenommen hat. Kanäle mit Fehlschlägen in Folge sind unter **Kanäle** markiert.
+
+Admins stellen darunter ein:
+
+- **Alarm-Kanal:** z. B. ein eigener Telegram- oder ntfy-Kanal. Er meldet, wenn ein Kanal ausfällt (ab 3 Fehlschlägen in Folge, bei Konfigurationsfehlern sofort), höchstens einmal pro Tag und Kanal. Mit „Testalarm senden“ ausprobieren.
+- **Aufbewahrung:** Standard ist No-Storage, dann sieht man nur, *dass* etwas fehlgeschlagen ist. Mit 24 Stunden bis 7 Tagen bleibt die Nachricht verschlüsselt in der Datenbank und lässt sich mit „Erneut senden“ zustellen, sobald der Kanal repariert ist. Danach bzw. nach Ablauf wird sie gelöscht. Für die Datenschutzerklärung: [datenschutz.md](datenschutz.md).
+
 ## 11. Dashboard und Admin-API (Cloudflare Access)
 
 Das Dashboard unter `/admin/` und die Admin-API unter `/api/*` werden durch **Cloudflare Access** geschützt. Access übernimmt den Login, z. B. per Einmal-Code an die eigene E-Mail-Adresse. Im Free-Plan sind bis zu 50 Benutzer kostenlos. Der Worker prüft das Access-Token zusätzlich selbst, damit die API auch über die `workers.dev`-Adresse nicht offen ist.
