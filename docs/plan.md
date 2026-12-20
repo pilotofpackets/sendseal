@@ -76,7 +76,7 @@ Umgesetzt und lokal getestet (`wrangler dev`, Headless-Chromium). **Offen:** ers
 |---|---|---|
 | `v0.36.0` | **Impressum** auf Deutsch und Englisch (`/impressum`, `/imprint`, Repository) | ✅ |
 | `v0.37.0` | **Kanäle Signal und ntfy** | ✅ |
-| `v0.38.0` | **Mehrere Empfänger und CC** für E-Mail und SMTP | ⏳ |
+| `v0.38.0` | **Mehrere Empfänger und CC** für E-Mail und SMTP | ✅ |
 | `v0.39.0` | **Mehrsprachige Formulare** (Deutsch/Englisch) | ⏳ |
 | `v0.40.0` | **Widget-CSS als Datei** für Webseiten mit strenger CSP | ⏳ |
 | `v0.41.0` | **Spam-Score** aus Links, Wegwerf-Adressen und weiteren Merkmalen | ⏳ |

@@ -2,6 +2,16 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.38.0] – 2026-12-20
+
+### Hinzugefügt
+- **Mehrere Empfänger und CC** für die Kanäle E-Mail und E-Mail (SMTP): `to` und `cc` nehmen je bis zu 10 Adressen, im Dashboard mit Komma getrennt. Alle stehen sichtbar im Kopf der Mail.
+- Über Email Routing geht die Nachricht an jede Adresse einzeln (jede muss bestätigt sein). Klappt es nur bei einem Teil, meldet der Kanal `email_partial` und wiederholt nicht, damit niemand sie doppelt bekommt.
+- SMTP: ein `RCPT TO` pro Adresse
+
+### Update-Hinweis
+- Keine Migration nötig. Vorhandene Kanäle mit einer Adresse funktionieren unverändert.
+
 ## [0.37.0] – 2026-12-20
 
 ### Hinzugefügt

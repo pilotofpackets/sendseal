@@ -2,7 +2,7 @@
  * Einzige Quelle der Versionsnummer (siehe docs/plan.md).
  * Format vX.Y.Z laut Spezifikation: X = Auftraggeber, Y = Feature, Z = Bugfix.
  */
-export const VERSION = "0.37.0";
+export const VERSION = "0.38.0";
 
 export const PRODUCT_NAME = "SendSeal";
 
