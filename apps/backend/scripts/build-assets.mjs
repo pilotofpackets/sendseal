@@ -2,7 +2,8 @@
  * Stellt die Static Assets des Workers zusammen (apps/backend/.assets, nicht eingecheckt):
  *   /embed.js, /embed-pgp.js   ← packages/embed/dist (aktuelle Version)
  *   /v/<version>/embed.js       ← packages/embed/releases (unveränderlich, für SRI)
- *   /v/pgp-<hash>.js            ← openpgp-Bundle unter Inhalts-Hash
+ *   /v/pgp-<hash>.js            ← openpgp-Bundle unter Inhalts-Hash (ebenso hpke-, widget-*.js/.css)
+ *   /widget.css                 CSS der fertigen Formulare zum Selbst-Hosten (data-css="none")
  *   /embed-manifest.json        alle Versionen mit integrity-Werten
  *   /admin/…                    ← apps/dashboard/dist
  *   /open/…                     ← apps/open/dist (Entschlüsselungsseite, ohne Login, ohne Netz)
@@ -85,6 +86,11 @@ writeFileSync(
 /embed-pgp.js
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
+
+/widget.css
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+  X-Content-Type-Options: nosniff
 
 /embed-manifest.json
   Access-Control-Allow-Origin: *
