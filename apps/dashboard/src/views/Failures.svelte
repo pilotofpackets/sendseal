@@ -55,6 +55,7 @@
   let alertChannelId = $state("");
   let retention = $state(0);
   let threshold = $state(3);
+  let reportChannelId = $state("");
   let saving = $state(false);
 
   async function loadSettings() {
@@ -64,6 +65,7 @@
       alertChannelId = settings.alertChannelId ?? "";
       retention = settings.failureRetentionHours;
       threshold = settings.alertThreshold;
+      reportChannelId = settings.reportChannelId ?? "";
     } catch (err) {
       toastError(err);
     }
@@ -73,14 +75,14 @@
   const verified = $derived(channels.filter((c) => c.verified));
   const dirty = $derived(
     settings !== null &&
-      ((settings.alertChannelId ?? "") !== alertChannelId || settings.failureRetentionHours !== retention || settings.alertThreshold !== threshold),
+      ((settings.alertChannelId ?? "") !== alertChannelId || settings.failureRetentionHours !== retention || settings.alertThreshold !== threshold || (settings.reportChannelId ?? "") !== reportChannelId),
   );
 
   async function saveSettings(e: SubmitEvent) {
     e.preventDefault();
     saving = true;
     try {
-      settings = await api.settings.update({ alertChannelId: alertChannelId || null, failureRetentionHours: retention, alertThreshold: threshold });
+      settings = await api.settings.update({ alertChannelId: alertChannelId || null, failureRetentionHours: retention, alertThreshold: threshold, reportChannelId: reportChannelId || null });
       toast("Einstellungen gespeichert");
       await load();
     } catch (err) {
@@ -95,6 +97,16 @@
       const ok = await api.settings.alertTest();
       if (ok) toast("Testalarm verschickt");
       else toastError(new Error("Testalarm konnte nicht zugestellt werden – Kanal mit „Test“ prüfen."));
+    } catch (err) {
+      toastError(err);
+    }
+  }
+
+  async function reportTest() {
+    try {
+      const ok = await api.settings.reportTest();
+      if (ok) toast("Bericht für den laufenden Monat verschickt");
+      else toastError(new Error("Bericht konnte nicht zugestellt werden – Kanal mit „Test“ prüfen."));
     } catch (err) {
       toastError(err);
     }
@@ -155,7 +167,7 @@
 
 {#if isAdmin() && settings}
   <section class="card">
-    <div class="card-head"><h2>Alarm und Aufbewahrung</h2><span class="faint small">gilt für alle Formulare</span></div>
+    <div class="card-head"><h2>Alarm, Aufbewahrung und Bericht</h2><span class="faint small">gilt für alle Formulare</span></div>
     <form class="card-body stack" onsubmit={saveSettings}>
       <div class="grid-2">
         <label class="field">
@@ -185,9 +197,18 @@
           und wird nach erneutem Senden bzw. nach Ablauf gelöscht. Ausschalten löscht alle aufbewahrten Nachrichten sofort.
         </span>
       </label>
+      <label class="field">
+        <span class="field-label">Monatsbericht</span>
+        <select bind:value={reportChannelId}>
+          <option value="">kein Bericht</option>
+          {#each verified as c (c.id)}<option value={c.id}>{c.label} ({CHANNEL_LABEL[c.type]})</option>{/each}
+        </select>
+        <span class="field-hint">Am 1. jedes Monats: pro Formular eingegangen, zugestellt, fehlgeschlagen und Spam im Vormonat – nur Zahlen.</span>
+      </label>
       <div class="row">
         <button class="btn primary" type="submit" disabled={!dirty || saving}>Speichern</button>
         {#if settings.alertChannelId}<button class="btn" type="button" onclick={alertTest}>Testalarm senden</button>{/if}
+        {#if settings.reportChannelId}<button class="btn" type="button" onclick={reportTest}>Bericht jetzt senden</button>{/if}
       </div>
     </form>
   </section>

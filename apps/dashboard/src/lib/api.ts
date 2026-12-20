@@ -191,6 +191,25 @@ export interface SystemSettings {
   alertChannelId: string | null;
   failureRetentionHours: number;
   alertThreshold: number;
+  reportChannelId: string | null;
+}
+
+export interface StatsCounts {
+  received: number;
+  delivered: number;
+  failed: number;
+  spam: number;
+  filtered: number;
+  rejected: number;
+  unrouted: number;
+}
+
+export interface Stats {
+  from: string;
+  to: string;
+  totals: StatsCounts;
+  days: ({ day: string } & StatsCounts)[];
+  forms: ({ formId: string; formName: string } & StatsCounts)[];
 }
 
 export type KeyScope = "read" | "write";
@@ -351,6 +370,11 @@ export const api = {
     get: () => get<{ settings: SystemSettings }>("/settings").then((r) => r.settings),
     update: (input: Partial<SystemSettings>) => request<{ settings: SystemSettings }>("PUT", "/settings", input).then((r) => r.settings),
     alertTest: () => post<{ delivered: boolean }>("/settings/alert-test").then((r) => r.delivered),
+    reportTest: () => post<{ delivered: boolean }>("/settings/report-test").then((r) => r.delivered),
+  },
+
+  stats: {
+    get: (days: number, formId?: string) => get<{ stats: Stats }>(`/stats?days=${days}${formId ? `&formId=${encodeURIComponent(formId)}` : ""}`).then((r) => r.stats),
   },
 
   users: {
