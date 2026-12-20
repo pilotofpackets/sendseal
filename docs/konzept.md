@@ -573,7 +573,7 @@ Die Aufteilung in einzelne Versionen steht im [Umsetzungsplan](plan.md).
 - [x] „Deploy to Cloudflare"-Button und Setup-Skript (legt KV, D1, Secrets an und führt Migrationen aus)
 - [x] Update-Weg: Repo-Vorlage mit automatischem Deploy und D1-Migrationen
 - [x] Installations-Anleitung inkl. Email Routing auf einer Subdomain
-- [ ] Optional: Konfiguration per Datei statt Dashboard
+- [x] Optional: Konfiguration per Datei statt Dashboard (v0.44: Export/Import im Dashboard, `config:export`/`config:apply` in der CLI)
 - [x] Datenschutz-Textbausteine für die Webseiten der Kunden
 
 ### Später / Ideen-Pool

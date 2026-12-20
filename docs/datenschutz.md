@@ -19,7 +19,7 @@ Zum Nachschlagen. Daraus sind die Bausteine abgeleitet.
 | Datei-Anhänge (falls eingeschaltet) | verschlüsselt in Cloudflare R2 | je Formular eingestellte Frist (1–30 Tage), danach automatisch gelöscht |
 | Statistik | Zähler pro Formular und Ereignis (z. B. „zugestellt"), ohne Inhalte und ohne IP-Adresse | Cloudflare Analytics Engine, [3 Monate]; Tageszähler in der Datenbank 400 Tage |
 | Protokolle | Formular-ID, Nachrichten-ID, Kanal-Typ, Fehlercode; keine Inhalte | Cloudflare Workers Logs, [wenige Tage] |
-| Konfiguration | Formulare, Kanal-Ziele (verschlüsselt), öffentliche Schlüssel, Benutzer des Dashboards | bis zur Löschung im Dashboard |
+| Konfiguration | Formulare, Kanal-Ziele (verschlüsselt), öffentliche Schlüssel, Benutzer des Dashboards | bis zur Löschung im Dashboard; exportierte Sicherungsdateien enthalten Kanal-Ziele (z. B. E-Mail-Adressen, je nach Wahl verschlüsselt), aber nie Einsendungen |
 
 Alles läuft im Cloudflare-Konto des Betreibers der Webseite. Es gibt keinen weiteren Dienstleister zwischen Webseite und Empfänger, außer den gewählten Zustellwegen.
 

@@ -16,6 +16,20 @@ export interface Me {
   schema?: { state: "ok" | "behind" | "ahead" | "unknown"; current: string | null; expected: string };
 }
 
+export interface ConfigImportResult {
+  dryRun: boolean;
+  applied: boolean;
+  summary: {
+    channels: { created: string[]; updated: string[] };
+    forms: { created: string[]; updated: string[] };
+    keys: number;
+    routes: number;
+    settings: boolean;
+  };
+  warnings: string[];
+  statements: number;
+}
+
 export interface FileSettings {
   maxFiles: number;
   maxFileMb: number;
@@ -375,6 +389,29 @@ export const api = {
 
   stats: {
     get: (days: number, formId?: string) => get<{ stats: Stats }>(`/stats?days=${days}${formId ? `&formId=${encodeURIComponent(formId)}` : ""}`).then((r) => r.stats),
+  },
+
+  config: {
+    /** Konfiguration als Datei (die Antwort ist die Datei selbst, kein { ok }) */
+    export: async (secrets: "encrypted" | "none"): Promise<string> => {
+      let res: Response;
+      try {
+        res = await fetch(`/api/config/export?secrets=${secrets}`, { credentials: "same-origin" });
+      } catch {
+        throw new ApiError(0, "network", "Server nicht erreichbar.");
+      }
+      const text = await res.text();
+      if (!(res.headers.get("content-type") ?? "").includes("application/json")) {
+        if (res.status === 401 || res.status === 403 || res.redirected) onUnauthenticated?.();
+        throw new ApiError(res.status, "unexpected_response", "Unerwartete Antwort – evtl. ist die Anmeldung abgelaufen.");
+      }
+      if (!res.ok) {
+        const err = JSON.parse(text) as { error?: string; message?: string };
+        throw new ApiError(res.status, err.error ?? "error", err.message ?? errorText(err.error));
+      }
+      return text;
+    },
+    import: (file: unknown, dryRun: boolean) => post<ConfigImportResult>("/config/import", { file, dryRun }),
   },
 
   users: {

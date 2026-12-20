@@ -10,3 +10,5 @@ export * from "./template.js";
 export * from "./files.js";
 export * from "./ui.js";
 export * from "./spam.js";
+export * from "./keys.js";
+export * from "./config-file.js";

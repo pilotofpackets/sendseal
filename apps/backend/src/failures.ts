@@ -9,7 +9,7 @@
  *
  * Fehler hier dürfen die Zustellung nie aufhalten: alles ist in try/catch und protokolliert nur Metadaten.
  */
-import { decryptJson, encryptJson, randomId, type ChannelRef, type Submission } from "@sendseal/shared";
+import { decryptJson, encryptJson, randomId, SETTINGS_LIMITS, type ChannelRef, type Submission } from "@sendseal/shared";
 import type { Env } from "./env.js";
 import { buildChannelDeps } from "./dispatch/deps.js";
 import { deliverChannel, secretsKey } from "./dispatch/dispatch.js";
@@ -26,7 +26,7 @@ export interface SystemSettings {
 }
 
 export const DEFAULT_SETTINGS: SystemSettings = { alertChannelId: null, failureRetentionHours: 0, alertThreshold: 3, reportChannelId: null };
-export const SETTINGS_LIMITS = { failureRetentionHours: { min: 0, max: 168 }, alertThreshold: { min: 1, max: 20 } } as const;
+export { SETTINGS_LIMITS };
 
 /** Metadaten bleiben 30 Tage, dann löscht der Cron sie */
 export const FAILURE_KEEP_DAYS = 30;

@@ -10,6 +10,7 @@
  *   *      /api/failures[/:id]             fehlgeschlagene Zustellungen (+ POST /:id/resend)
  *   *      /api/settings                   Systemeinstellungen: Alarm-Kanal, Aufbewahrung, Monatsbericht (nur Admins)
  *   GET    /api/stats                      Tageszähler (Statistik)
+ *   *      /api/config/export|import       Konfiguration als Datei
  *
  * Anmeldung über Cloudflare Access (siehe auth.ts), Antworten immer JSON, nie gecacht.
  */
@@ -26,6 +27,7 @@ import { usersApi } from "./users.js";
 import { failuresApi } from "./failures.js";
 import { settingsApi } from "./settings.js";
 import { statsApi } from "./stats.js";
+import { configApi } from "./config.js";
 import { schemaStatus } from "../schema.js";
 
 export const adminApi = new Hono<AdminEnv>();
@@ -73,6 +75,7 @@ adminApi.route("/keys", apiKeysApi);
 adminApi.route("/failures", failuresApi);
 adminApi.route("/settings", settingsApi);
 adminApi.route("/stats", statsApi);
+adminApi.route("/config", configApi);
 
 adminApi.notFound((c) => apiError(c, 404, "not_found"));
 
