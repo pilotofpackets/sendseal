@@ -39,7 +39,9 @@ test("setVar hängt neue Schlüssel ans Ende von [vars] (nicht in den nächsten 
 test("setVar quotet Sonderzeichen und lehnt Steuerzeichen ab", () => {
   const t = setVar(mini, "A", 'a"b\\c');
   assert.equal(getVar(t, "A"), 'a"b\\c');
-  assert.throws(() => tomlString("a\nb"));
+  assert.throws(() => tomlString("a\tb"));
+  assert.equal(tomlString("a\nb"), '"a\\nb"', "Zeilenumbruch als \\n");
+  assert.equal(getVar(setVar(mini, "A", "Weg 1\n12345 Ort"), "A"), "Weg 1\n12345 Ort");
   assert.throws(() => setVar(mini, "kleingeschrieben", "x"));
 });
 

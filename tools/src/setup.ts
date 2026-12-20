@@ -87,6 +87,24 @@ export async function setup(flags: Flags): Promise<void> {
     toml = setVar(toml, "PUBLIC_BASE_URL", `https://${domain.toLowerCase()}`);
   }
 
+  // Impressum (/impressum, /imprint): die Vorlage enthält die Angaben des Repo-Betreibers – sichtbar machen
+  const imprintName = str(flags["imprint-name"]) ?? (await ask("  Impressum: Name oder Firma", getVar(toml, "IMPRINT_NAME"), interactive));
+  if (imprintName) {
+    toml = setVar(toml, "IMPRINT_NAME", imprintName);
+    const fields: [string, string, string][] = [
+      ["imprint-address", "IMPRINT_ADDRESS", "  Impressum: Anschrift (Zeilen mit | trennen)"],
+      ["imprint-email", "IMPRINT_EMAIL", "  Impressum: E-Mail"],
+      ["imprint-phone", "IMPRINT_PHONE", "  Impressum: Telefon (leer lassen: keins)"],
+    ];
+    for (const [flag, key, question] of fields) {
+      const current = getVar(toml, key);
+      const shown = key === "IMPRINT_ADDRESS" ? current?.split("\n").join(" | ") : current;
+      const value = str(flags[flag]) ?? (await ask(question, shown, interactive));
+      if (value) toml = setVar(toml, key, key === "IMPRINT_ADDRESS" ? value.split("|").map((l) => l.trim()).filter(Boolean).join("\n") : value);
+    }
+    console.log(`  Impressum: ${getVar(toml, "IMPRINT_NAME")}, ${(getVar(toml, "IMPRINT_ADDRESS") ?? "").split("\n").join(", ")}`);
+  }
+
   const team = str(flags["access-team"]);
   const aud = str(flags["access-aud"]);
   if (team || aud) {
