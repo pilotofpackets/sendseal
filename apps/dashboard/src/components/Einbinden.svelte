@@ -20,6 +20,7 @@
   ];
 
   let chosen = $state<Variant>("own");
+  let strictCsp = $state(false);
   loadEmbedManifest();
 
   const base = $derived(me().publicBaseUrl);
@@ -41,11 +42,11 @@
       case "own":
         return embedSnippet(form, base, embed.pin, siteKey);
       case "inline":
-        return inlineSnippet(form, base, embed.pin, siteKey);
+        return inlineSnippet(form, base, embed.pin, siteKey, strictCsp);
       case "popup":
-        return popupSnippet(form, base, embed.pin, siteKey);
+        return popupSnippet(form, base, embed.pin, siteKey, strictCsp);
       case "widget":
-        return widgetSnippet(form, base, embed.pin, siteKey);
+        return widgetSnippet(form, base, embed.pin, siteKey, strictCsp);
       case "page":
         return pageUrl(form, base);
       case "iframe":
@@ -102,6 +103,19 @@
         {#if qr}<img class="qr" src={qr} alt={`QR-Code für ${code}`} width="160" height="160" />{/if}
       </div>
     {:else}
+      {#if variant === "inline" || variant === "popup" || variant === "widget"}
+        <label class="check">
+          <input type="checkbox" bind:checked={strictCsp} />
+          <span>
+            <span class="field-label">Seite mit strenger Content-Security-Policy</span>
+            <span class="field-hint">
+              CSS als Datei (<code>data-css="link"</code>) statt <code>&lt;style&gt;</code>: die Seite braucht dann kein <code>style-src 'unsafe-inline'</code>,
+              nur <code>style-src {base.replace(/\/+$/, "")}</code> (dazu wie immer <code>script-src</code> und <code>connect-src</code>).
+              Wer das CSS selbst hosten will: <code>data-css="none"</code> und <a href={`${base.replace(/\/+$/, "")}/widget.css`} target="_blank" rel="noopener">widget.css</a> herunterladen.
+            </span>
+          </span>
+        </label>
+      {/if}
       <pre class="code">{code}</pre>
       <div class="spread">
         <p class="faint small">
