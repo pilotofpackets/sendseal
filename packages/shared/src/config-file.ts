@@ -134,6 +134,8 @@ export interface ExportOptions {
   secrets: SecretsMode;
   /** nötig für secrets = "plain" */
   decrypt?: (encrypted: string, channelId: string) => Promise<unknown>;
+  /** Kanal ohne lesbare Konfiguration: ohne config exportieren statt abzubrechen */
+  onSecretError?: (channelId: string, err: unknown) => void;
   app?: string;
   now?: Date;
 }
@@ -144,7 +146,14 @@ export async function buildConfigFile(rows: ExportRows, opts: ExportOptions): Pr
   for (const ch of rows.channels) {
     const entry: ChannelEntry = { id: ch.id, type: ch.type as ChannelType, label: ch.label };
     if (opts.secrets === "encrypted") entry.configEncrypted = ch.config_encrypted;
-    if (opts.secrets === "plain") entry.config = await opts.decrypt!(ch.config_encrypted, ch.id);
+    if (opts.secrets === "plain") {
+      try {
+        entry.config = await opts.decrypt!(ch.config_encrypted, ch.id);
+      } catch (err) {
+        if (!opts.onSecretError) throw err;
+        opts.onSecretError(ch.id, err);
+      }
+    }
     channels.push(entry);
   }
   const forms: FormEntry[] = rows.forms.map((f) => ({
@@ -436,6 +445,8 @@ export interface ImportContext {
   existing: ExistingRows;
   /** Systemeinstellungen übernehmen (nur Admins/CLI) */
   allowSettings: boolean;
+  /** R2-Bucket für Datei-Uploads vorhanden? false = Hinweis bei Formularen mit Uploads */
+  filesAvailable?: boolean;
   /** Klartext-Konfiguration eines Kanals prüfen (Adapter.parseConfig); wirft bei Fehlern */
   parseChannelConfig: (type: ChannelType, raw: unknown) => unknown;
   encrypt: (config: unknown, channelId: string) => Promise<string>;
@@ -564,7 +575,7 @@ export async function planImport(file: ConfigFile, ctx: ImportContext): Promise<
       );
       summary.forms.created.push(f.id);
     }
-    if (f.files) warnings.push(`${f.id}: Datei-Uploads brauchen auf dieser Installation den R2-Bucket (Binding FILES).`);
+    if (f.files && ctx.filesAvailable === false) warnings.push(`${f.id}: Datei-Uploads brauchen auf dieser Installation den R2-Bucket (Binding FILES).`);
 
     const fingerprints = new Set<string>();
     for (const [j, k] of f.keys.entries()) {

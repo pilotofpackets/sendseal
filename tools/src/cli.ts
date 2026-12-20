@@ -6,12 +6,33 @@
  * Standard ist die lokale Datenbank (wrangler dev). Mit --remote wird die echte D1 auf Cloudflare benutzt.
  * Kanal-Konfigurationen werden mit SENDSEAL_SECRETS_KEY verschlüsselt (derselbe Wert wie das Worker-Secret SECRETS_KEY).
  */
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { generateKey, readKey } from "openpgp";
 import { getAdapter, registerBuiltinAdapters } from "@sendseal/channels";
-import { CHANNEL_TYPES, encryptJson, generateSecretsKey, importSecretsKey, randomId, VERSION, type ChannelType } from "@sendseal/shared";
-import { d1, invalidateForm, q, wranglerExec, type Target } from "./wrangler.js";
+import {
+  buildConfigFile,
+  CHANNEL_TYPES,
+  decryptJson,
+  encryptJson,
+  EXISTING_SQL,
+  EXPORT_SQL,
+  generateSecretsKey,
+  importSecretsKey,
+  inlineSql,
+  parseConfigFile,
+  planImport,
+  randomId,
+  referencedIds,
+  SECRETS_MODES,
+  VERSION,
+  type ChannelType,
+  type ExistingRows,
+  type ExportRows,
+  type SecretsMode,
+} from "@sendseal/shared";
+import { d1, d1File, invalidateForm, q, wranglerExec, type Target } from "./wrangler.js";
 import { setup } from "./setup.js";
 
 registerBuiltinAdapters();
@@ -81,6 +102,12 @@ Einrichtung im eigenen Cloudflare-Konto (Erstinstallation, gefahrlos wiederholba
   telegram:chat-id                    zeigt Chat-IDs (TELEGRAM_BOT_TOKEN, vorher dem Bot schreiben)
   list                                Formulare, Kanäle und Routen anzeigen
   snippet      --form ID [--base https://f.sendseal.de] [--strict-csp]
+
+Konfiguration als Datei (Sicherung, Umzug, Versionsverwaltung):
+  config:export --user E [--secrets encrypted|plain|none] [--out sendseal.json]
+               encrypted (Standard): nur mit demselben SECRETS_KEY wieder lesbar; plain braucht SENDSEAL_SECRETS_KEY
+  config:apply  --user E --file sendseal.json [--dry-run]
+               legt an oder überschreibt nach ID; Routen und Schlüssel der Formulare gelten wie in der Datei
 
 Kanal-Konfigurationen:
   email     {"to":"du@sendseal.de"}  oder  {"to":["a@…","b@…"],"cc":["c@…"]}   (alle in Email Routing bestätigen!)
@@ -176,6 +203,97 @@ Kanal-Konfigurationen:
     );
     console.log(`Kanal angelegt: ${id}`);
     if (type === "email") console.log("Hinweis: Die Adresse muss in Cloudflare Email Routing als Destination Address bestätigt sein.");
+  },
+
+  async "config:export"(f, t) {
+    const userId = userIdByEmail(t, need(f, "user"));
+    const secrets = (typeof f.secrets === "string" ? f.secrets : "encrypted") as SecretsMode;
+    if (!SECRETS_MODES.includes(secrets)) throw new Error(`--secrets: erlaubt sind ${SECRETS_MODES.join(", ")}`);
+    const sql = (s: string) => inlineSql({ sql: s, params: [userId] });
+    let settings: ExportRows["settings"];
+    try {
+      settings = d1<{ key: string; value: string }>(t, EXPORT_SQL.settings);
+    } catch {
+      settings = null; // Migration 0008 fehlt
+    }
+    const key = secrets === "plain" ? await secretsKey() : null;
+    const file = await buildConfigFile(
+      {
+        channels: d1(t, sql(EXPORT_SQL.channels)),
+        forms: d1(t, sql(EXPORT_SQL.forms)),
+        keys: d1(t, sql(EXPORT_SQL.keys)),
+        routes: d1(t, sql(EXPORT_SQL.routes)),
+        settings,
+      },
+      {
+        secrets,
+        app: VERSION,
+        decrypt: key ? (enc, id) => decryptJson(key, enc, `channel:${id}`) : undefined,
+        onSecretError: (id) => console.error(`Hinweis: Kanal ${id} lässt sich nicht entschlüsseln – ohne config exportiert.`),
+      },
+    );
+    const json = `${JSON.stringify(file, null, 2)}\n`;
+    if (typeof f.out !== "string") {
+      process.stdout.write(json);
+      return;
+    }
+    // Klartext-Geheimnisse: nur für den eigenen Benutzer lesbar
+    writeFileSync(f.out, json, { mode: secrets === "plain" ? 0o600 : 0o644 });
+    console.log(`Gespeichert: ${f.out} (${file.forms.length} Formulare, ${file.channels.length} Kanäle, Geheimnisse: ${secrets})`);
+    if (secrets === "plain") console.log("Achtung: Die Datei enthält Zugangsdaten im Klartext – nicht einchecken, sicher aufbewahren.");
+  },
+
+  async "config:apply"(f, t) {
+    const userId = userIdByEmail(t, need(f, "user"));
+    let file;
+    try {
+      file = parseConfigFile(JSON.parse(readFileSync(need(f, "file"), "utf8")));
+    } catch (err) {
+      if (err instanceof SyntaxError) throw new Error(`Keine gültige JSON-Datei: ${err.message}`);
+      throw err;
+    }
+    const ids = referencedIds(file);
+    const lookup = <T>(s: string, list: string[]) => (list.length ? d1<T>(t, inlineSql({ sql: s, params: [JSON.stringify(list)] })) : []);
+    const existing: ExistingRows = {
+      forms: lookup(EXISTING_SQL.forms, ids.forms),
+      channels: lookup(EXISTING_SQL.channels, ids.channels),
+      keys: lookup(EXISTING_SQL.keys, ids.keys),
+    };
+    let key: CryptoKey | null = null;
+    const getKey = async () => (key ??= await secretsKey());
+    // Probelauf ohne SENDSEAL_SECRETS_KEY: Klartext-Konfigurationen trotzdem prüfen (verschlüsselte nicht)
+    const dryNoKey = f["dry-run"] === true && !process.env.SENDSEAL_SECRETS_KEY;
+    const plan = await planImport(file, {
+      userId,
+      allowSettings: true,
+      filesAvailable: filesBinding(),
+      existing,
+      parseChannelConfig: (type, raw) => {
+        const adapter = getAdapter(type);
+        if (!adapter) throw new Error(`unbekannter Kanal-Typ ${type}`);
+        return adapter.parseConfig(raw);
+      },
+      encrypt: async (config, id) => (dryNoKey ? "dry-run" : encryptJson(await getKey(), config, `channel:${id}`)),
+      decrypt: async (enc, id) => decryptJson(await getKey(), enc, `channel:${id}`),
+    });
+    const s = plan.summary;
+    const line = (name: string, x: { created: string[]; updated: string[] }) => `  ${name}: ${x.created.length} neu, ${x.updated.length} aktualisiert`;
+    console.log(`${f["dry-run"] ? "Probelauf – es wird nichts geändert" : "Übernehme"} (${t.remote ? "Cloudflare" : "lokal"}):`);
+    console.log([line("Kanäle", s.channels), line("Formulare", s.forms), `  Schlüssel: ${s.keys}, Routen: ${s.routes}`, `  Einstellungen: ${s.settings ? "ja" : "nein"}`].join("\n"));
+    for (const w of plan.warnings) console.log(`  Hinweis: ${w}`);
+    if (f["dry-run"] || plan.statements.length === 0) return;
+
+    const dir = mkdtempSync(join(tmpdir(), "sendseal-"));
+    const path = join(dir, "apply.sql");
+    try {
+      writeFileSync(path, plan.statements.map((st) => `${inlineSql(st)};`).join("\n"), { mode: 0o600 });
+      d1File(t, path);
+    } finally {
+      // enthält verschlüsselte Kanal-Konfigurationen – nicht liegen lassen
+      rmSync(dir, { recursive: true, force: true });
+    }
+    for (const id of plan.formIds) invalidateForm(t, id);
+    console.log(`Fertig: ${plan.statements.length} Anweisungen ausgeführt.`);
   },
 
   "route:add"(f, t) {
@@ -290,6 +408,12 @@ ${scriptTag}
 ${scriptTag.replace("></script>", ` data-widget="${id}" data-widget-title="Schreib uns"${f["strict-csp"] ? ' data-css="link"' : ""}></script>`)}`);
   },
 };
+
+/** Ist in apps/backend/wrangler.toml ein R2-Bucket FILES eingetragen (nicht auskommentiert)? */
+function filesBinding(): boolean {
+  const toml = new URL("../../apps/backend/wrangler.toml", import.meta.url);
+  return existsSync(toml) && /^\s*binding\s*=\s*"FILES"/m.test(readFileSync(toml, "utf8"));
+}
 
 /** Neueste veröffentlichte embed.js-Version mit SRI-Hash (packages/embed/releases/manifest.json). */
 function embedPin(): { version: string; path: string; integrity: string } | null {

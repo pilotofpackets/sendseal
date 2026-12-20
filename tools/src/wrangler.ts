@@ -51,6 +51,11 @@ export function d1<T = Record<string, unknown>>(target: Target, sql: string): T[
   return parsed.at(-1)?.results ?? [];
 }
 
+/** Führt eine SQL-Datei aus (mehrere Anweisungen, z. B. aus config:apply). */
+export function d1File(target: Target, path: string): void {
+  wrangler(["d1", "execute", DB_NAME, target.remote ? "--remote" : "--local", "--yes", "--file", path]);
+}
+
 export function invalidateForm(target: Target, formId: string): void {
   try {
     wrangler(["kv", "key", "delete", `${FORM_CACHE_PREFIX}${formId}`, "--binding", "FORMS_CACHE", target.remote ? "--remote" : "--local"]);

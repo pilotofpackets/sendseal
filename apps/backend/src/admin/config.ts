@@ -92,6 +92,7 @@ configApi.post("/import", async (c) => {
     plan = await planImport(file, {
       userId,
       allowSettings: isAdmin(c.get("user")),
+      filesAvailable: Boolean(c.env.FILES),
       existing: {
         forms: forms!.results as { id: string; user_id: string }[],
         channels: channels!.results as { id: string; user_id: string; type: string }[],
