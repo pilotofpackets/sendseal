@@ -7,7 +7,7 @@
  */
 
 /** Neueste Migration, die dieser Code erwartet. tools/test prüft, dass sie zur letzten Datei passt. */
-export const EXPECTED_MIGRATION = "0008_delivery_failures.sql";
+export const EXPECTED_MIGRATION = "0009_daily_stats.sql";
 
 export type SchemaState = "ok" | "behind" | "ahead" | "unknown";
 

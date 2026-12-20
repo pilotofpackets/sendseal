@@ -11,6 +11,7 @@ import { openPage } from "./open-page.js";
 import { imprintPath, legalRoutes } from "./legal.js";
 import { handleDeadLetters, handleDeliveryBatch, type DeliveryJob } from "./dispatch/queue.js";
 import { cleanupFailures } from "./failures.js";
+import { cleanupStats, monthlyReportIfDue } from "./stats.js";
 import type { Env } from "./env.js";
 
 const app = new Hono<AppEnv>();
@@ -50,15 +51,21 @@ app.onError((err, c) => {
 
 export default {
   fetch: app.fetch,
-  async queue(batch, env) {
-    if (batch.queue.endsWith("-dlq")) await handleDeadLetters(batch, env);
-    else await handleDeliveryBatch(batch, env);
+  async queue(batch, env, ctx) {
+    if (batch.queue.endsWith("-dlq")) await handleDeadLetters(batch, env, ctx);
+    else await handleDeliveryBatch(batch, env, ctx);
   },
-  /** Täglicher Cron (wrangler.toml [triggers]): aufbewahrte Fehlschläge und abgelaufene Anhänge löschen */
-  async scheduled(_event, env, ctx) {
+  /**
+   * Täglicher Cron (wrangler.toml [triggers]): aufbewahrte Fehlschläge, alte Zähler und abgelaufene Anhänge löschen,
+   * am 1. des Monats den Monatsbericht schicken.
+   */
+  async scheduled(event, env, ctx) {
+    console.info("cron", new Date(event.scheduledTime).toISOString());
     ctx.waitUntil(
       cleanupFailures(env.DB).then((r) => (r.payloads || r.rows) && console.info("failures_cleanup", JSON.stringify(r))),
     );
+    ctx.waitUntil(cleanupStats(env.DB).then((n) => n > 0 && console.info("stats_cleanup", n)));
+    ctx.waitUntil(monthlyReportIfDue(env, new Date(event.scheduledTime)));
     if (!env.FILES) return;
     ctx.waitUntil(
       cleanupExpiredFiles(env.FILES).then(

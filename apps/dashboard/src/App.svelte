@@ -10,6 +10,7 @@
   import Users from "./views/Users.svelte";
   import ApiKeys from "./views/ApiKeys.svelte";
   import Failures from "./views/Failures.svelte";
+  import Stats from "./views/Stats.svelte";
 
   loadSession();
 
@@ -17,6 +18,7 @@
     { path: "/forms", label: "Formulare" },
     { path: "/channels", label: "Kanäle" },
     { path: "/failures", label: "Zustellung" },
+    { path: "/stats", label: "Statistik" },
     { path: "/keys", label: "API-Schlüssel" },
     ...(isAdmin() ? [{ path: "/users", label: "Benutzer" }] : []),
   ]);
@@ -72,6 +74,8 @@
         {/key}
       {:else if section === "channels"}
         <Channels />
+      {:else if section === "stats"}
+        <Stats />
       {:else if section === "failures"}
         <Failures />
       {:else if section === "keys"}

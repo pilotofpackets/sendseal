@@ -32,6 +32,14 @@ export function formatDate(iso: string): string {
   return Number.isNaN(d.getTime()) ? iso : dateFmt.format(d);
 }
 
+const dayFmt = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
+
+/** UTC-Tag "2026-12-20" → "20.12.2026" */
+export function formatDay(day: string): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) ? day : dayFmt.format(d);
+}
+
 /** Fingerprint in Vierergruppen: AF31 81CE … */
 export function groupFingerprint(fp: string): string {
   return fp.replace(/(.{4})/g, "$1 ").trim();

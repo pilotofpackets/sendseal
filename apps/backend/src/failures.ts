@@ -21,9 +21,11 @@ export interface SystemSettings {
   failureRetentionHours: number;
   /** Alarm ab so vielen aufeinanderfolgenden Fehlschlägen eines Kanals */
   alertThreshold: number;
+  /** Kanal für den Monatsbericht am 1. jedes Monats (ab v0.43); null = kein Bericht */
+  reportChannelId: string | null;
 }
 
-export const DEFAULT_SETTINGS: SystemSettings = { alertChannelId: null, failureRetentionHours: 0, alertThreshold: 3 };
+export const DEFAULT_SETTINGS: SystemSettings = { alertChannelId: null, failureRetentionHours: 0, alertThreshold: 3, reportChannelId: null };
 export const SETTINGS_LIMITS = { failureRetentionHours: { min: 0, max: 168 }, alertThreshold: { min: 1, max: 20 } } as const;
 
 /** Metadaten bleiben 30 Tage, dann löscht der Cron sie */
@@ -46,6 +48,7 @@ export async function readSettings(db: D1Database): Promise<SystemSettings> {
       alertChannelId: map.get("alertChannelId") || null,
       failureRetentionHours: int("failureRetentionHours", DEFAULT_SETTINGS.failureRetentionHours),
       alertThreshold: int("alertThreshold", DEFAULT_SETTINGS.alertThreshold),
+      reportChannelId: map.get("reportChannelId") || null,
     };
   } catch {
     // Tabelle fehlt (Migration 0008 noch nicht eingespielt)
@@ -59,6 +62,7 @@ export async function writeSettings(db: D1Database, s: SystemSettings): Promise<
     db.prepare(`INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = ?2, updated_at = ${now}`).bind(key, value);
   await db.batch([
     s.alertChannelId ? upsert("alertChannelId", s.alertChannelId) : db.prepare("DELETE FROM settings WHERE key = 'alertChannelId'"),
+    s.reportChannelId ? upsert("reportChannelId", s.reportChannelId) : db.prepare("DELETE FROM settings WHERE key = 'reportChannelId'"),
     upsert("failureRetentionHours", String(s.failureRetentionHours)),
     upsert("alertThreshold", String(s.alertThreshold)),
   ]);
@@ -145,8 +149,14 @@ async function channelFailed(env: Env, settings: SystemSettings, channel: Failur
   }
 }
 
-/** Alarm über den Alarm-Kanal schicken. Inhalte von Einsendungen gehen nie mit, nur Metadaten. */
-export async function sendAlert(env: Env, alertChannelId: string, fields: Record<string, string>, title = "⚠️ SendSeal: Kanal fällt aus"): Promise<boolean> {
+/** Systemnachricht (Alarm, Bericht) an einen Kanal schicken. Inhalte von Einsendungen gehen nie mit, nur Metadaten. */
+export async function sendAlert(
+  env: Env,
+  alertChannelId: string,
+  fields: Record<string, string>,
+  title = "⚠️ SendSeal: Kanal fällt aus",
+  dashboardPath = "/admin/#/failures",
+): Promise<boolean> {
   const ch = await env.DB.prepare("SELECT id, type, label, config_encrypted, verified_at IS NOT NULL AS verified FROM channels WHERE id = ?1")
     .bind(alertChannelId)
     .first<{ id: string; type: ChannelRef["type"]; label: string; config_encrypted: string; verified: number }>();
@@ -159,7 +169,7 @@ export async function sendAlert(env: Env, alertChannelId: string, fields: Record
     id: randomId(16, "alert_"),
     formId: "system",
     formName: "SendSeal",
-    fields: { ...fields, ...(base ? { Dashboard: `${base}/admin/#/failures` } : {}) },
+    fields: { ...fields, ...(base ? { Dashboard: `${base}${dashboardPath}` } : {}) },
     subject: title,
     replyTo: null,
     envelope: null,

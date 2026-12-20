@@ -200,15 +200,30 @@ Ein Eintrag entsteht, wenn ein Kanal eine Nachricht auch nach allen Wiederholung
 
 `resend` geht nur, solange die Nachricht aufbewahrt ist (siehe Einstellungen). Fehler: `410 payload_gone`, `409 already_resent`, `409 channel_gone`, `409 channel_unverified`. Nach erfolgreichem Senden wird die aufbewahrte Nachricht sofort gelöscht. Metadaten bleiben 30 Tage, dann löscht der tägliche Cron sie.
 
+## Statistik
+
+`GET /api/stats?days=30` (`7`, `30`, `90`, `365`; optional `&formId=`). Admins sehen alle Formulare, sonst die eigenen. Antwort:
+
+```json
+{ "stats": { "from": "2026-11-21", "to": "2026-12-20",
+    "totals": { "received": 99, "delivered": 95, "failed": 4, "spam": 13, "filtered": 0, "rejected": 0, "unrouted": 0 },
+    "days": [{ "day": "2026-11-21", "received": 4, "delivered": 4, … }],
+    "forms": [{ "formId": "…", "formName": "Kontakt", "received": 99, … }] } }
+```
+
+`days` enthält jeden Tag des Zeitraums (UTC), auch leere. `delivered` und `failed` zählen pro Kanal. Ohne Migration 0009: `503 schema_behind`.
+
 ## Einstellungen (nur Admins)
 
 | Methode | Pfad | Body |
 |---|---|---|
-| `GET` | `/api/settings` | → `{ settings: { alertChannelId, failureRetentionHours, alertThreshold } }` |
-| `PUT` | `/api/settings` | beliebige der drei Werte |
+| `GET` | `/api/settings` | → `{ settings: { alertChannelId, failureRetentionHours, alertThreshold, reportChannelId } }` |
+| `PUT` | `/api/settings` | beliebige der Werte |
 | `POST` | `/api/settings/alert-test` | Testalarm → `{ delivered }`; ohne Alarm-Kanal `409 no_alert_channel` |
+| `POST` | `/api/settings/report-test` | Monatsbericht für den laufenden Monat → `{ delivered }`; ohne Berichts-Kanal `409 no_report_channel` |
 
 - `alertChannelId`: bestätigter Kanal für Alarme oder `null`. Alarm geht raus, wenn ein Kanal `alertThreshold` (1–20, Standard 3) Fehlschläge in Folge hat, bei Konfigurationsfehlern (`config_invalid`, `config_decrypt_failed`, `not_configured`) sofort. Höchstens einmal pro Kanal und Tag. Inhalt: Kanalname, Fehler, Anzahl, Formular, Link zum Dashboard – nie die Nachricht selbst.
+- `reportChannelId` (ab v0.43): bestätigter Kanal für den Monatsbericht am 1. jedes Monats oder `null`.
 - `failureRetentionHours`: 0 (Standard, nichts aufbewahrt) bis 168. Fehlgeschlagene Nachrichten liegen so lange mit `SECRETS_KEY` verschlüsselt in D1, damit man sie erneut senden kann. `0` löscht sofort alle aufbewahrten Nachrichten.
 
 ## Telegram per Deep-Link

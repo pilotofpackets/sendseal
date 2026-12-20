@@ -481,7 +481,11 @@ pnpm verify
 
 ## 10. Statistik
 
-Zähler (eingegangen, Spam, gefiltert, abgelehnt, zugestellt, fehlgeschlagen, nicht zugeordnet) landen ohne Inhalte in Workers Analytics Engine (`sendseal_events`). Abfrage über die Analytics-Engine-SQL-API, Beispiel in `apps/backend/src/analytics.ts`.
+Zähler (eingegangen, Spam, gefiltert, abgelehnt, zugestellt, fehlgeschlagen, nicht zugeordnet) ohne Inhalte:
+
+- **Dashboard → Statistik** (ab v0.43): Summen, Eingänge pro Tag und eine Tabelle pro Formular für 7, 30, 90 oder 365 Tage. Grundlage sind Tageszähler in D1 (`daily_stats`), die 400 Tage aufbewahrt werden.
+- **Monatsbericht:** Unter Zustellung → Einstellungen einen Berichts-Kanal wählen. Am 1. jedes Monats (täglicher Cron) kommen dann pro Formular die Zahlen des Vormonats. „Bericht jetzt senden“ schickt den laufenden Monat zum Ausprobieren.
+- Zusätzlich, mit Detail (z. B. Fehlercode, Spam-Grund): Workers Analytics Engine (`sendseal_events`), Abfrage über die Analytics-Engine-SQL-API, Beispiel in `apps/backend/src/analytics.ts`.
 
 ### Fehlgeschlagene Zustellungen und Alarm
 

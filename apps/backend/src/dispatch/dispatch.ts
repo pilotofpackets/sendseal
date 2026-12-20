@@ -30,7 +30,7 @@ import {
 } from "@sendseal/shared";
 import type { Env } from "../env.js";
 import { buildChannelDeps } from "./deps.js";
-import { track } from "../analytics.js";
+import { track, type Waiter } from "../analytics.js";
 import { channelOk, noteChannelFailure, recordFailure } from "../failures.js";
 
 registerBuiltinAdapters();
@@ -54,7 +54,7 @@ export function secretsKey(env: Env): Promise<CryptoKey> {
   return keyCache.key;
 }
 
-export async function dispatch(env: Env, form: FormConfig, submission: Submission): Promise<DeliveryReport[]> {
+export async function dispatch(env: Env, form: FormConfig, submission: Submission, ctx?: Waiter): Promise<DeliveryReport[]> {
   const deps = buildChannelDeps(env);
   let key: CryptoKey;
   try {
@@ -65,7 +65,7 @@ export async function dispatch(env: Env, form: FormConfig, submission: Submissio
   }
 
   const routes = routesFor(form, submission);
-  if (routes.length === 0) track(env, "unrouted", form.id, "no_rule_matched");
+  if (routes.length === 0) track(env, "unrouted", form.id, "no_rule_matched", ctx);
   const seen = new Set(routes.map((r) => r.channel.id));
 
   const reports = await Promise.all(
@@ -93,7 +93,7 @@ export async function dispatch(env: Env, form: FormConfig, submission: Submissio
   );
 
   for (const r of reports) {
-    track(env, r.ok ? "delivered" : "failed", form.id, r.ok ? r.type : `${r.type}:${r.error ?? "unknown"}`);
+    track(env, r.ok ? "delivered" : "failed", form.id, r.ok ? r.type : `${r.type}:${r.error ?? "unknown"}`, ctx);
   }
   const ok = reports.filter((r) => r.ok).length;
   console.info(
