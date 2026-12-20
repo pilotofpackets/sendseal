@@ -2,6 +2,15 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.46.0] – 2026-12-20
+
+### Hinzugefügt
+- **Import fragt nach fehlenden Zugangsdaten:** Stammt die Datei aus einem Export ohne Zugangsdaten oder aus einer Installation mit anderem `SECRETS_KEY`, zeigt der Probelauf für jeden neuen Kanal die passenden Felder, also dieselben wie beim Anlegen eines Kanals. Erst wenn alles ausgefüllt ist, wird übernommen. API: `missingConfig` in der Antwort des Probelaufs.
+
+### Geändert
+- **Dateiauswahl im Dashboard:** Statt des nativen „Datei auswählen“-Knopfs gibt es eine Fläche zum Hineinziehen oder Klicken. Sie gilt für den Import unter *Sicherung* und den PGP-Schlüssel-Upload.
+- Vorhandene Kanäle mit Zugangsdaten, die zu einem anderen `SECRETS_KEY` gehören, behalten beim Import ihre bisherigen Zugangsdaten (mit Hinweis), statt den Import abzubrechen.
+
 ## [0.45.0] – 2026-12-20
 
 ### Hinzugefügt
