@@ -10,6 +10,7 @@ import { cleanupExpiredFiles, fileRoute } from "./files/store.js";
 import { openPage } from "./open-page.js";
 import { imprintPath, legalRoutes } from "./legal.js";
 import { handleDeadLetters, handleDeliveryBatch, type DeliveryJob } from "./dispatch/queue.js";
+import { cleanupFailures } from "./failures.js";
 import type { Env } from "./env.js";
 
 const app = new Hono<AppEnv>();
@@ -53,8 +54,11 @@ export default {
     if (batch.queue.endsWith("-dlq")) await handleDeadLetters(batch, env);
     else await handleDeliveryBatch(batch, env);
   },
-  /** Täglicher Cron (wrangler.toml [triggers]): abgelaufene Anhänge löschen */
+  /** Täglicher Cron (wrangler.toml [triggers]): aufbewahrte Fehlschläge und abgelaufene Anhänge löschen */
   async scheduled(_event, env, ctx) {
+    ctx.waitUntil(
+      cleanupFailures(env.DB).then((r) => (r.payloads || r.rows) && console.info("failures_cleanup", JSON.stringify(r))),
+    );
     if (!env.FILES) return;
     ctx.waitUntil(
       cleanupExpiredFiles(env.FILES).then(

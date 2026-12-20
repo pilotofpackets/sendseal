@@ -4,8 +4,9 @@
  * - Ein Job pro Kanal: Retries betreffen nur den Kanal, der fehlgeschlagen ist
  * - Die Einsendung liegt nur verschlüsselt in der Queue (AES-GCM mit SECRETS_KEY) und
  *   wird nach Zustellung bzw. Aufgabe verworfen (No-Storage)
- * - Backoff: 10 s, 30 s, 2 min, 10 min, 30 min; danach Ersatzkanal, dann Dead-Letter-Queue
- * - Dead-Letter-Queue: nur protokollieren und verwerfen (kein Inhalt im Log)
+ * - Backoff: 10 s, 30 s, 2 min, 10 min, 30 min; danach Ersatzkanal
+ * - Endgültig fehlgeschlagen: in delivery_failures festhalten (failures.ts), ggf. Alarm
+ * - Dead-Letter-Queue: nur für unerwartete Abbrüche; wird ebenfalls als Fehlschlag festgehalten
  */
 import { applyTemplate, decryptJson, encryptJson, readTemplate, type FormConfig, type Submission } from "@sendseal/shared";
 import type { Env } from "../env.js";
@@ -13,6 +14,7 @@ import { loadFormConfig } from "../config/forms.js";
 import { track } from "../analytics.js";
 import { buildChannelDeps } from "./deps.js";
 import { deliverChannel, routesFor, secretsKey } from "./dispatch.js";
+import { channelOk, noteChannelFailure, recordFailure } from "../failures.js";
 
 export interface DeliveryJob {
   v: 1;
@@ -74,6 +76,7 @@ export async function handleDeliveryBatch(batch: MessageBatch<DeliveryJob>, env:
       if (result.ok) {
         track(env, "delivered", form.id, route.channel.type);
         console.info("delivery_ok", JSON.stringify({ ...meta, type: route.channel.type }));
+        await channelOk(env, route.channel.id);
         msg.ack();
         continue;
       }
@@ -92,6 +95,8 @@ export async function handleDeliveryBatch(batch: MessageBatch<DeliveryJob>, env:
         if (fallback.ok) {
           track(env, "delivered", form.id, `${fb.type}:fallback`);
           console.info("delivery_ok", JSON.stringify({ ...meta, type: fb.type, viaFallback: true }));
+          await channelOk(env, fb.id);
+          await noteChannelFailure(env, route.channel, result.error ?? "unknown", form.name);
           msg.ack();
           continue;
         }
@@ -99,9 +104,9 @@ export async function handleDeliveryBatch(batch: MessageBatch<DeliveryJob>, env:
 
       track(env, "failed", form.id, `${route.channel.type}:${result.error ?? "unknown"}`);
       console.error("delivery_failed", JSON.stringify({ ...meta, type: route.channel.type, error: result.error }));
-      // Vorübergehende Fehler landen in der Dead-Letter-Queue, Konfigurationsfehler nicht
-      if (result.retryable) msg.retry();
-      else msg.ack();
+      // Festhalten (mit verschlüsselter Einsendung, wenn die Aufbewahrung an ist) statt Dead-Letter-Queue
+      await recordFailure(env, { formId: form.id, routeId: route.id, channel: route.channel, submission: raw, error: result.error ?? "unknown", attempts: msg.attempts });
+      msg.ack();
     } catch (err) {
       console.error("delivery_error", JSON.stringify(meta), err instanceof Error ? err.message : String(err));
       msg.retry({ delaySeconds: 30 });
@@ -109,12 +114,25 @@ export async function handleDeliveryBatch(batch: MessageBatch<DeliveryJob>, env:
   }
 }
 
-/** Dead-Letter-Queue: protokollieren und verwerfen. Inhalte bleiben verschlüsselt und werden nicht gespeichert. */
+/**
+ * Dead-Letter-Queue (nur nach unerwarteten Abbrüchen): protokollieren und als Fehlschlag festhalten.
+ * Die Einsendung wird nur aufbewahrt, wenn die Aufbewahrung eingeschaltet ist (sonst verworfen).
+ */
 export async function handleDeadLetters(batch: MessageBatch<DeliveryJob>, env: Env): Promise<void> {
   for (const msg of batch.messages) {
     const job = msg.body;
     track(env, "failed", job.formId, "dead_letter");
     console.error("delivery_dead_letter", JSON.stringify({ form: job.formId, submission: job.submissionId, route: job.routeId }));
+    try {
+      const form = await loadFormConfig(env, job.formId);
+      const route = form?.routes.find((r) => r.id === job.routeId);
+      if (form && route) {
+        const raw = await decryptJson<Submission>(await secretsKey(env), job.payload, context(job.formId, job.submissionId));
+        await recordFailure(env, { formId: form.id, routeId: route.id, channel: route.channel, submission: raw, error: "dead_letter", attempts: msg.attempts });
+      }
+    } catch (err) {
+      console.error("dead_letter_record_failed", err instanceof Error ? err.message : String(err));
+    }
     msg.ack();
   }
 }
