@@ -582,3 +582,24 @@ Regeln beim Einspielen:
 - Im Dashboard läuft der Import als ein Datenbank-Batch. Auf dem Workers-Free-Plan sind dort pro Aufruf nur etwa 50 Abfragen erlaubt, große Dateien daher besser mit der CLI einspielen.
 
 Format und API: [api.md → Konfiguration als Datei](api.md#konfiguration-als-datei).
+
+## 14. Updates
+
+Admins sehen im Dashboard einen Hinweis, sobald eine neuere SendSeal-Version erschienen ist (ab v0.45). `pnpm cli status` zeigt dasselbe. Aktualisieren:
+
+```bash
+git pull && pnpm install && pnpm --filter @sendseal/backend run deploy
+```
+
+Der Deploy spielt neue Datenbank-Migrationen automatisch ein. Was sich geändert hat, steht im `CHANGELOG.md`, Hinweise zum Update dort jeweils unter „Update-Hinweis“.
+
+So funktioniert die Prüfung: Der tägliche Cron lädt `packages/embed/releases/manifest.json` aus dem Hauptzweig des Repositorys (über `raw.githubusercontent.com`, ohne Token) und merkt sich die Versionsnummer in KV. Dabei wird nichts über die Installation übertragen außer der Anfrage selbst (Cloudflare-IP, User-Agent mit der laufenden Version). Ist das Repository privat oder nicht erreichbar, bleibt der Hinweis einfach aus.
+
+Einstellen über die Variable `UPDATE_CHECK` in `apps/backend/wrangler.toml`:
+
+| Wert | Wirkung |
+|---|---|
+| (nicht gesetzt) | das SendSeal-Repository |
+| `"owner/repo"` | eigener Fork auf GitHub |
+| `"https://…/manifest.json"` | eigene Quelle, JSON mit `{ "latest": "x.y.z" }` |
+| `"off"` | keine Prüfung |

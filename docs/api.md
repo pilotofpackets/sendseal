@@ -252,6 +252,10 @@ Ab v0.44. Dieselbe Datei verarbeitet auch die CLI (`config:export`, `config:appl
 - **Atomar:** ein D1-Batch, entweder alles oder nichts. Fehler: `400 invalid_config_file` mit Pfad, z. B. `forms[0] (abc…).routes[1]: Kanal ch_… nicht gefunden`. Höchstens 2 MB.
 - **Free-Plan:** Ein Worker-Aufruf darf dort nur etwa 50 Datenbank-Abfragen machen. Große Importe (viele Formulare) besser mit der CLI einspielen, die läuft nicht durch den Worker.
 
+## Update-Hinweis (nur Admins)
+
+`GET /api/update` (ab v0.45) → `{ update: { current, latest, newer, changelogUrl, checkedAt, error } }` oder `{ update: null }`, wenn die Prüfung mit `UPDATE_CHECK = "off"` abgeschaltet ist. Das Ergebnis stammt aus KV (täglicher Cron, höchstens 12 Stunden alt). `error` ist z. B. `http_404` (privates Repository) oder `network_error`. Dann ist `newer` immer `false`.
+
 ## Telegram per Deep-Link
 
 | Methode | Pfad | Body |
