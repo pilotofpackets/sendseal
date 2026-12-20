@@ -49,6 +49,20 @@ export interface Env {
   TELEGRAM_BOT_USERNAME?: string;
   /** Secret (optional): Token des eigenen Telegram-Bots (von @BotFather) */
   TELEGRAM_BOT_TOKEN?: string;
+  /** Impressum (/impressum, /imprint): Name bzw. Firma – ohne diesen Wert gibt es keine Impressumsseite */
+  IMPRINT_NAME?: string;
+  /** Impressum: Anschrift, Zeilen mit \n getrennt */
+  IMPRINT_ADDRESS?: string;
+  /** Impressum: Land als ISO-Code (Standard DE) */
+  IMPRINT_COUNTRY?: string;
+  /** Impressum: E-Mail (IMPRINT_EMAIL_EN optional für die englische Seite), Telefon, Fax */
+  IMPRINT_EMAIL?: string;
+  IMPRINT_EMAIL_EN?: string;
+  IMPRINT_PHONE?: string;
+  IMPRINT_FAX?: string;
+  /** optional: Link zur Datenschutzerklärung (https://…), PRIVACY_URL_EN für Englisch */
+  PRIVACY_URL?: string;
+  PRIVACY_URL_EN?: string;
   /** Secret: 32 Byte base64url, verschlüsselt Kanal-Konfigurationen (wrangler secret put SECRETS_KEY) */
   SECRETS_KEY: string;
 }

@@ -157,6 +157,21 @@ Für Kunden ohne lokale Entwicklungsumgebung gibt es den Button in der README. E
 
 Dieser Weg ist ungetestet. Der empfohlene Weg bleibt `pnpm cli setup`.
 
+### Impressum
+
+Unter `/impressum` (Deutsch) und `/imprint` (Englisch, mit Hinweis auf die maßgebliche deutsche Fassung) zeigt der Worker ein Impressum. Die Formularseite `/f/<id>` verlinkt es in der Fußzeile. Die Angaben stehen in `wrangler.toml` unter `[vars]`, `pnpm cli setup` fragt danach:
+
+```toml
+IMPRINT_NAME = "Firma GmbH"
+IMPRINT_ADDRESS = "Musterweg 1\n12345 Musterstadt"   # Zeilen mit \n trennen
+IMPRINT_COUNTRY = "DE"
+IMPRINT_EMAIL = "kontakt@example.de"                 # IMPRINT_EMAIL_EN optional
+IMPRINT_PHONE = "+49 …"                              # optional, ebenso IMPRINT_FAX
+PRIVACY_URL = "https://example.de/datenschutz"       # optional, PRIVACY_URL_EN für Englisch
+```
+
+Ohne `IMPRINT_NAME` gibt es keine Impressumsseite. **Wer das Repository forkt, ersetzt die Angaben aus der Vorlage durch die eigenen.**
+
 ## 6. Formular und Kanäle einrichten (CLI)
 
 > 💡 **Bequemer im Dashboard:** Ist Cloudflare Access eingerichtet ([Abschnitt 11](#11-dashboard-und-admin-api-cloudflare-access)), geht alles aus diesem und dem nächsten Abschnitt auch unter `https://f.sendseal.de/admin/`: Formulare, Kanäle samt Test-Senden, Ersatzkanäle, PGP-Schlüssel, E2E und Benutzer. Das CLI bleibt für die Ersteinrichtung und zum Skripten.

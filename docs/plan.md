@@ -69,3 +69,18 @@ Umgesetzt und lokal getestet (`wrangler dev`, Headless-Chromium). **Offen:** ers
 | `v0.33.0` | **Setup-Skript** und „Deploy to Cloudflare“-Button | ✅ |
 | `v0.34.0` | **Update-Weg** mit automatischen D1-Migrationen und Hinweis im Dashboard | ✅ |
 | `v0.35.0` | **Installations-Anleitung** und **Datenschutz-Textbausteine** | ✅ |
+
+## Meilenstein 5 – Betrieb und Ausbau
+
+| Version | Inhalt | Status |
+|---|---|---|
+| `v0.36.0` | **Impressum** auf Deutsch und Englisch (`/impressum`, `/imprint`, Repository) | ✅ |
+| `v0.37.0` | **Kanäle Signal und ntfy** | ⏳ |
+| `v0.38.0` | **Mehrere Empfänger und CC** für E-Mail und SMTP | ⏳ |
+| `v0.39.0` | **Mehrsprachige Formulare** (Deutsch/Englisch) | ⏳ |
+| `v0.40.0` | **Widget-CSS als Datei** für Webseiten mit strenger CSP | ⏳ |
+| `v0.41.0` | **Spam-Score** aus Links, Wegwerf-Adressen und weiteren Merkmalen | ⏳ |
+| `v0.42.0` | **Zustellfehler** im Dashboard (erneut senden) und **Alarm**, wenn ein Kanal ausfällt | ⏳ |
+| `v0.43.0` | **Statistik in D1** und **Monatsbericht** | ⏳ |
+| `v0.44.0` | **Export/Import** der Einstellungen und **Konfiguration per Datei** | ⏳ |
+| `v0.45.0` | **Update-Hinweis** im Dashboard | ⏳ |

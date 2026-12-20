@@ -65,6 +65,7 @@ Allgemein:  --remote  echte D1 auf Cloudflare statt lokal
 Einrichtung im eigenen Cloudflare-Konto (Erstinstallation, gefahrlos wiederholbar):
   setup        [--mail-from A] [--admin E] [--domain f.example.de] [--files]
                [--access-team T.cloudflareaccess.com --access-aud AUD]
+               [--imprint-name N --imprint-address "Straße 1|12345 Ort" --imprint-email E --imprint-phone P]
                [--dry-run] [--no-deploy] [--yes]   ohne Flags: fragt nach
 
   status                              Version und offene Datenbank-Migrationen (mit --remote: Cloudflare)

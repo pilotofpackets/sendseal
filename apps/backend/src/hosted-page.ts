@@ -9,7 +9,7 @@
 import { PRODUCT_NAME, type FormConfig } from "@sendseal/shared";
 import { escapeHtml } from "./ingest/respond.js";
 
-export function hostedPage(form: FormConfig, opts: { embed: boolean; turnstileSiteKey: string | null }): Response {
+export function hostedPage(form: FormConfig, opts: { embed: boolean; turnstileSiteKey: string | null; legal?: string }): Response {
   const ui = form.ui;
   const turnstile = form.turnstileRequired || form.e2eMode !== "off";
   const attrs = [`data-sendseal-form="${escapeHtml(form.id)}"`, `data-hosted="1"`];
@@ -27,6 +27,7 @@ export function hostedPage(form: FormConfig, opts: { embed: boolean; turnstileSi
   @media (prefers-color-scheme: dark) { body { background: ${opts.embed ? "transparent" : "#151412"}; color: #f1ece3; } }
   main { max-width: 34rem; margin: 0 auto; padding: ${opts.embed ? "0" : "2.5rem 1rem"}; }
   .foot { margin: 1.2rem 0 0; font-size: .8rem; opacity: .65; text-align: center; }
+  .foot a { color: inherit; }
   noscript p { padding: .8rem 1rem; border-radius: 8px; background: #f8eed9; color: #8a5a0b; }
 </style>
 </head>
@@ -34,7 +35,7 @@ export function hostedPage(form: FormConfig, opts: { embed: boolean; turnstileSi
 <main>
 <div ${attrs.join(" ")}></div>
 <noscript><p>Für dieses Formular wird JavaScript benötigt.</p></noscript>
-${opts.embed ? "" : `<p class="foot">Sicher übermittelt mit ${PRODUCT_NAME}</p>`}
+${opts.embed ? "" : `<p class="foot">Sicher übermittelt mit ${PRODUCT_NAME}${opts.legal ? ` · ${opts.legal}` : ""}</p>`}
 </main>
 <script src="/embed.js" defer></script>
 </body>

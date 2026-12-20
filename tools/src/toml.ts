@@ -22,8 +22,9 @@ const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
 /** TOML-String (Basic String, JSON-kompatibel für einfache Werte). */
 export function tomlString(value: string): string {
+  // Zeilenumbrüche sind erlaubt (als \n geschrieben, z. B. die Anschrift im Impressum), andere Steuerzeichen nicht
   // eslint-disable-next-line no-control-regex -- genau diese Zeichen sollen abgelehnt werden
-  if (/[\u0000-\u001f\u007f]/.test(value)) throw new Error("Steuerzeichen sind in Werten nicht erlaubt");
+  if (/[\u0000-\u0009\u000b-\u001f\u007f]/.test(value)) throw new Error("Steuerzeichen sind in Werten nicht erlaubt");
   return JSON.stringify(value);
 }
 
