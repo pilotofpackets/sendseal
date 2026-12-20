@@ -3,7 +3,7 @@ import type { FileSettings, SubmissionFile } from "./files.js";
 import type { FormFilter } from "./filters.js";
 import type { UiSettings } from "./ui.js";
 
-export const CHANNEL_TYPES = ["email", "telegram", "slack", "teams", "discord", "webhook", "smtp"] as const;
+export const CHANNEL_TYPES = ["email", "telegram", "slack", "teams", "discord", "webhook", "smtp", "signal", "ntfy"] as const;
 export type ChannelType = (typeof CHANNEL_TYPES)[number];
 
 export type E2eMode = "off" | "pgp" | "hpke";

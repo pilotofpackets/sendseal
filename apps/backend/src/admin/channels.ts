@@ -188,6 +188,14 @@ export function configHint(type: ChannelType, raw: unknown): string | null {
       const [local = "", domain = ""] = str("to").split("@");
       return `${local.slice(0, 2)}…@${domain} über ${str("host")}`;
     }
+    case "signal": {
+      const n = Array.isArray(cfg.recipients) ? cfg.recipients.length : 0;
+      return `${n} Empfänger über ${hostOf(str("apiUrl")) ?? "Brücke"}`;
+    }
+    case "ntfy": {
+      const topic = str("topic");
+      return `${topic.slice(0, 3)}… auf ${hostOf(str("server") || "https://ntfy.sh") ?? "ntfy"}`;
+    }
     default:
       return null;
   }

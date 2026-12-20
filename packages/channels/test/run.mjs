@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import { dotStuff, sendSmtp } from "../src/smtp.ts";
 import { smtpAdapter } from "../src/adapters/smtp.ts";
+import { ntfyAdapter } from "../src/adapters/ntfy.ts";
+import { signalAdapter } from "../src/adapters/signal.ts";
 
 let failed = 0;
 const queue = [];
@@ -150,7 +152,67 @@ t("Adapter: unverschlüsselt nur mit allowInsecureSmtp, Fehler ohne Retry bei Ab
   assert.deepEqual(r, { ok: false, retryable: false, error: "smtp_rejected_recipient" });
 });
 
-console.log("@sendseal/channels – SMTP");
+// ---- ntfy und Signal ----
+const chatSub = { id: "sub_2", formId: "f", formName: "Kontakt", fields: { name: "Erika *fett*", message: "Hallo" }, subject: null, replyTo: null, envelope: null, meta: { receivedAt: "2026-12-20T10:00:00Z", origin: "https://www.example.de", country: null } };
+function fakeFetch(status = 200) {
+  const calls = [];
+  return { calls, fetch: async (url, init) => (calls.push({ url, init, body: JSON.parse(init.body) }), new Response("{}", { status })) };
+}
+
+t("ntfy: Konfiguration mit Standardserver, Priorität und Prüfungen", () => {
+  assert.deepEqual(ntfyAdapter.parseConfig({ topic: "sendseal-abc_123" }), { server: "https://ntfy.sh", topic: "sendseal-abc_123", priority: 3 });
+  const c = ntfyAdapter.parseConfig({ server: "https://push.example.de/", topic: "t", token: "tk_abcdefgh", priority: "5" });
+  assert.equal(c.server, "https://push.example.de");
+  assert.equal(c.priority, 5);
+  assert.throws(() => ntfyAdapter.parseConfig({ topic: "mit leerzeichen" }));
+  assert.throws(() => ntfyAdapter.parseConfig({ topic: "t", server: "http://ntfy.sh" }));
+  assert.throws(() => ntfyAdapter.parseConfig({ topic: "t", server: "https://192.168.1.5" }));
+  assert.throws(() => ntfyAdapter.parseConfig({ topic: "t", priority: 9 }));
+});
+
+t("ntfy: sendet JSON an die Server-Wurzel mit Titel, Markdown und Token", async () => {
+  const f = fakeFetch();
+  const r = await ntfyAdapter.send(chatSub, ntfyAdapter.parseConfig({ topic: "abc", token: "tk_abcdefgh", priority: 4 }), { fetch: f.fetch, timeoutMs: 1000 });
+  assert.equal(r.ok, true);
+  assert.equal(f.calls[0].url, "https://ntfy.sh/");
+  assert.equal(f.calls[0].init.headers.authorization, "Bearer tk_abcdefgh");
+  const b = f.calls[0].body;
+  assert.equal(b.topic, "abc");
+  assert.equal(b.priority, 4);
+  assert.equal(b.markdown, true);
+  assert.match(b.title, /Kontakt/);
+  assert.match(b.message, /Erika \\\*fett\\\*/, "Markdown entschärft");
+});
+
+t("ntfy: 429 wird wiederholt, 403 nicht", async () => {
+  const cfg = ntfyAdapter.parseConfig({ topic: "abc" });
+  assert.deepEqual(await ntfyAdapter.send(chatSub, cfg, { fetch: fakeFetch(429).fetch, timeoutMs: 1000 }), { ok: false, retryable: true, error: "http_429" });
+  assert.equal((await ntfyAdapter.send(chatSub, cfg, { fetch: fakeFetch(403).fetch, timeoutMs: 1000 })).retryable, false);
+});
+
+t("Signal: Empfängerliste aus Text, Gruppen, Grenzen", () => {
+  const c = signalAdapter.parseConfig({ apiUrl: "https://signal.example.de/", number: "+4915112345678", recipients: "+4917012345678, group.YWJjZGVmZ2hpams=, +4917012345678" });
+  assert.equal(c.apiUrl, "https://signal.example.de");
+  assert.deepEqual(c.recipients, ["+4917012345678", "group.YWJjZGVmZ2hpams="]);
+  assert.throws(() => signalAdapter.parseConfig({ apiUrl: "https://signal.example.de", number: "015112345678", recipients: ["+4917012345678"] }));
+  assert.throws(() => signalAdapter.parseConfig({ apiUrl: "https://signal.example.de", number: "+4915112345678", recipients: ["0170"] }));
+  assert.throws(() => signalAdapter.parseConfig({ apiUrl: "https://localhost:8080", number: "+4915112345678", recipients: ["+4917012345678"] }));
+  assert.throws(() => signalAdapter.parseConfig({ apiUrl: "https://signal.example.de", number: "+4915112345678", recipients: ["+4917012345678"], accessClientId: "abcdefgh.access" }));
+});
+
+t("Signal: POST /v2/send mit Absender, Empfängern und Access-Headern", async () => {
+  const f = fakeFetch(201);
+  const cfg = signalAdapter.parseConfig({ apiUrl: "https://signal.example.de", number: "+4915112345678", recipients: ["+4917012345678"], accessClientId: "abcdefgh.access", accessClientSecret: "geheim-123456789" });
+  const r = await signalAdapter.send(chatSub, cfg, { fetch: f.fetch, timeoutMs: 1000 });
+  assert.equal(r.ok, true);
+  assert.equal(f.calls[0].url, "https://signal.example.de/v2/send");
+  assert.equal(f.calls[0].init.headers["cf-access-client-id"], "abcdefgh.access");
+  assert.deepEqual(f.calls[0].body.recipients, ["+4917012345678"]);
+  assert.equal(f.calls[0].body.number, "+4915112345678");
+  assert.match(f.calls[0].body.message, /Erika \*fett\*/, "Signal: Klartext ohne Escape");
+});
+
+console.log("@sendseal/channels – SMTP, ntfy, Signal");
 for (const [name, fn] of queue) {
   try {
     await fn();

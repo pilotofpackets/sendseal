@@ -219,6 +219,8 @@ pnpm --silent cli help
 | Discord | Kanal-Einstellungen → **Integrationen** → **Webhooks** → URL kopieren | `{"webhookUrl":"https://discord.com/api/webhooks/…"}` |
 | Webhook | eigene https-URL (z. B. n8n), Secret mit mind. 16 Zeichen | `{"url":"https://…","secret":"…"}` |
 | E-Mail (SMTP) | optional: eigener Mailserver statt Email Routing (siehe unten) | `{"host":"smtp.example.com","security":"starttls","username":"…","password":"…","from":"formular@example.com","to":"du@example.com"}` |
+| ntfy | ntfy-App auf dem Handy, Thema abonnieren (ntfy.sh oder eigener Server) | `{"topic":"sendseal-k7Qp2x…","priority":4}` (optional `"server"`, `"token"`) |
+| Signal | eigene signal-cli-rest-api mit eigener Rufnummer (siehe unten) | `{"apiUrl":"https://signal.example.com","number":"+49151…","recipients":["+49170…"]}` |
 
 **E-Mail über einen eigenen Mailserver (SMTP, optional):** Standard bleibt Cloudflare Email Routing (keine Zugangsdaten, keine Abhängigkeit). Wer trotzdem über das eigene Postfach senden will, z. B. an Empfänger, die nicht in Email Routing bestätigt sind, legt einen Kanal „E-Mail (SMTP)“ an:
 
@@ -227,6 +229,14 @@ pnpm --silent cli help
 - `from` muss der Server für das Konto erlauben, und die Domain braucht passende SPF/DKIM-Einträge, sonst landet die Mail im Spam.
 - Fehler wie falsches Passwort oder abgelehnter Empfänger werden nicht wiederholt, vorübergehende (4xx, Netzwerk) schon.
 - Zum lokalen Testen akzeptiert der Kanal `"security":"none"` nur mit `"host":"localhost"`, und zustellen tut er das nur mit `ENVIRONMENT=development`.
+
+**Push aufs Handy mit ntfy:** In der [ntfy-App](https://ntfy.sh) ein Thema abonnieren und denselben Namen im Kanal eintragen. Bei ntfy.sh kann jeder ein Thema lesen, der den Namen kennt: einen langen, zufälligen Namen wählen, ein Access-Token verwenden oder einen eigenen ntfy-Server (`"server"`) betreiben. Mit Ende-zu-Ende-Verschlüsselung kommt nur der Hinweis samt Link „Nachricht öffnen“ an. Ein Tipp auf die Benachrichtigung öffnet ihn direkt.
+
+**Signal:** Signal bietet keine offizielle Bot-Schnittstelle. Der Kanal spricht die REST-API von [signal-cli-rest-api](https://github.com/bbernhard/signal-cli-rest-api) an, die auf einem eigenen Server (Docker) mit einer eigenen Rufnummer läuft:
+
+1. signal-cli-rest-api starten und eine Rufnummer registrieren oder als verknüpftes Gerät hinzufügen (Anleitung im Projekt).
+2. Die API **nur per HTTPS und mit Zugangsschutz** erreichbar machen, sonst kann jeder über sie Nachrichten verschicken. Am einfachsten: Cloudflare Tunnel und eine Access-Anwendung mit **Service Token**. Client-ID und Secret kommen in den Kanal (`accessClientId`, `accessClientSecret`). Alternativ ein Reverse-Proxy, der ein Bearer-Token prüft (`token`).
+3. Im Kanal die Rufnummer der Brücke (`number`) und die Empfänger eintragen: Rufnummern im Format `+49…` oder Gruppen-IDs (`group.…`, liefert `GET /v1/groups/<nummer>` der Brücke).
 
 Ein Kanal kann mehreren Formularen zugeordnet werden. Ein Formular kann an mehrere Kanäle gehen. Mit `route:add … --fallback <KANAL_ID>` springt ein Ersatzkanal ein, wenn die Zustellung fehlschlägt.
 

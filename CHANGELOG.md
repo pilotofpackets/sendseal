@@ -2,6 +2,22 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.37.0] – 2026-12-20
+
+### Hinzugefügt
+- **Kanal ntfy**: Push-Nachricht aufs Handy über ntfy.sh oder einen eigenen ntfy-Server. Titel, Markdown, Priorität (minimal bis dringend), optional Access-Token für geschützte Themen. Bei E2E-Formularen öffnet ein Tipp auf die Benachrichtigung den Link „Nachricht öffnen“.
+- **Kanal Signal** über eine eigene [signal-cli-rest-api](https://github.com/bbernhard/signal-cli-rest-api): bis zu 10 Empfänger (Rufnummern oder Gruppen), optional mit Bearer-Token oder Cloudflare Access Service Token vor der Brücke. Anleitung in `docs/setup.md`.
+- Unit-Tests für beide Kanäle, Datenschutz-Bausteine ergänzt
+
+### Behoben
+- Passwortfelder im Kanal-Editor (SMTP) hatten kein Styling
+
+### Sicherheit
+- Beide Kanäle nur über https und nicht an interne Hosts (SSRF-Schutz). Token und Secrets liegen wie jede Kanal-Konfiguration verschlüsselt in D1.
+
+### Update-Hinweis
+- Keine Migration nötig.
+
 ## [0.36.0] – 2026-12-20
 
 ### Hinzugefügt

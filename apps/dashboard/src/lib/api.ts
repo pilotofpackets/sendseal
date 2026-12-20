@@ -2,7 +2,7 @@
 
 import type { FilterAction, RouteCondition, RouteTemplate } from "@sendseal/shared";
 export type Role = "admin" | "user";
-export type ChannelType = "email" | "telegram" | "slack" | "teams" | "discord" | "webhook" | "smtp";
+export type ChannelType = "email" | "telegram" | "slack" | "teams" | "discord" | "webhook" | "smtp" | "signal" | "ntfy";
 export type E2eMode = "off" | "pgp" | "hpke";
 
 export interface Me {
