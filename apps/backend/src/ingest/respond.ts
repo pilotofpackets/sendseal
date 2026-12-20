@@ -1,8 +1,8 @@
 /**
  * Antworten an den Browser: JSON (AJAX) oder Redirect bzw. HTML-Seite (klassisches Formular).
  */
-import type { FormConfig } from "@sendseal/shared";
-import { ERROR_TEXT, PRODUCT_NAME } from "@sendseal/shared";
+import type { FormConfig, Lang } from "@sendseal/shared";
+import { PRODUCT_NAME, TEXTS, errorText, langFromAcceptLanguage } from "@sendseal/shared";
 import type { IngestError } from "./errors.js";
 
 export function prefersJson(req: Request): boolean {
@@ -59,8 +59,18 @@ export function corsHeaders(form: FormConfig | null, origin: string | null): Rec
   };
 }
 
+/**
+ * Sprache der Antwortseiten: fest eingestellte Formularsprache, sonst Accept-Language des Browsers.
+ */
+export function responseLang(form: FormConfig | null, req: Request): Lang {
+  const setting = form?.ui.lang;
+  if (setting === "de" || setting === "en") return setting;
+  return langFromAcceptLanguage(req.headers.get("accept-language"));
+}
+
 export function successResponse(opts: {
   json: boolean;
+  lang?: Lang;
   submissionId: string;
   redirect: string | null;
   backLink: string | null;
@@ -72,18 +82,14 @@ export function successResponse(opts: {
   if (opts.redirect) {
     return new Response(null, { status: 303, headers: { ...opts.headers, Location: opts.redirect } });
   }
-  return htmlPage(
-    200,
-    "Danke!",
-    "Deine Nachricht wurde sicher übermittelt.",
-    opts.backLink,
-    opts.headers,
-  );
+  const t = TEXTS[opts.lang ?? "de"];
+  return htmlPage(200, t.successTitle, t.successPage, opts.backLink, opts.headers, opts.lang);
 }
 
 export function errorResponse(opts: {
   json: boolean;
   error: IngestError;
+  lang?: Lang;
   backLink: string | null;
   headers: Record<string, string>;
 }): Response {
@@ -91,13 +97,8 @@ export function errorResponse(opts: {
   if (opts.json) {
     return Response.json({ ok: false, error: error.code }, { status: error.status, headers: opts.headers });
   }
-  return htmlPage(
-    error.status,
-    "Das hat nicht geklappt",
-    ERROR_TEXT[error.code] ?? ERROR_TEXT.internal_error!,
-    opts.backLink,
-    opts.headers,
-  );
+  const lang = opts.lang ?? "de";
+  return htmlPage(error.status, TEXTS[lang].errorTitle, errorText(error.code, lang), opts.backLink, opts.headers, lang);
 }
 
 export function htmlPage(
@@ -106,10 +107,11 @@ export function htmlPage(
   message: string,
   backLink: string | null,
   headers: Record<string, string> = {},
+  lang: Lang = "de",
 ): Response {
-  const back = backLink ? `<p><a href="${escapeHtml(backLink)}">← Zurück zur Webseite</a></p>` : "";
+  const back = backLink ? `<p><a href="${escapeHtml(backLink)}">${escapeHtml(TEXTS[lang].back)}</a></p>` : "";
   const html = `<!DOCTYPE html>
-<html lang="de">
+<html lang="${lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

@@ -6,16 +6,18 @@
  * Das Formular selbst (mit Überschrift und Einleitung) baut embed.js (gleiche Origin) im Modus „eingebettet“;
  * E2E, Turnstile und Uploads laufen wie überall.
  */
-import { PRODUCT_NAME, type FormConfig } from "@sendseal/shared";
+import { TEXTS, type FormConfig, type Lang } from "@sendseal/shared";
 import { escapeHtml } from "./ingest/respond.js";
 
-export function hostedPage(form: FormConfig, opts: { embed: boolean; turnstileSiteKey: string | null; legal?: string }): Response {
+export function hostedPage(form: FormConfig, opts: { embed: boolean; turnstileSiteKey: string | null; legal?: string; lang?: Lang }): Response {
   const ui = form.ui;
   const turnstile = form.turnstileRequired || form.e2eMode !== "off";
-  const attrs = [`data-sendseal-form="${escapeHtml(form.id)}"`, `data-hosted="1"`];
+  const lang = opts.lang ?? "de";
+  const t = TEXTS[lang];
+  const attrs = [`data-sendseal-form="${escapeHtml(form.id)}"`, `data-hosted="1"`, `data-lang="${lang}"`];
   if (turnstile && opts.turnstileSiteKey) attrs.push(`data-turnstile="${escapeHtml(opts.turnstileSiteKey)}"`);
   const html = `<!DOCTYPE html>
-<html lang="de"${opts.embed ? ' data-sendseal-hosted="embed"' : ' data-sendseal-hosted="page"'}>
+<html lang="${lang}"${opts.embed ? ' data-sendseal-hosted="embed"' : ' data-sendseal-hosted="page"'}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -34,8 +36,8 @@ export function hostedPage(form: FormConfig, opts: { embed: boolean; turnstileSi
 <body>
 <main>
 <div ${attrs.join(" ")}></div>
-<noscript><p>Für dieses Formular wird JavaScript benötigt.</p></noscript>
-${opts.embed ? "" : `<p class="foot">Sicher übermittelt mit ${PRODUCT_NAME}${opts.legal ? ` · ${opts.legal}` : ""}</p>`}
+<noscript><p>${escapeHtml(t.noscript)}</p></noscript>
+${opts.embed ? "" : `<p class="foot">${escapeHtml(t.note)}${opts.legal ? ` · ${opts.legal}` : ""}</p>`}
 </main>
 <script src="/embed.js" defer></script>
 </body>

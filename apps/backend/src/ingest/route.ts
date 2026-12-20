@@ -27,6 +27,7 @@ import {
   htmlPage,
   prefersJson,
   resolveRedirect,
+  responseLang,
   safeBackLink,
   successResponse,
   toOrigin,
@@ -44,7 +45,13 @@ ingest.options("/f/:formId", async (c) => {
 ingest.get("/f/:formId", async (c) => {
   const form = await loadFormConfig(c.env, c.req.param("formId")).catch(() => null);
   if (form?.isActive && form.ui.hostedPage) {
-    return hostedPage(form, { embed: c.req.query("embed") === "1", turnstileSiteKey: c.env.TURNSTILE_SITE_KEY ?? null, legal: legalLinks(c.env) });
+    const lang = responseLang(form, c.req.raw);
+    return hostedPage(form, {
+      embed: c.req.query("embed") === "1",
+      turnstileSiteKey: c.env.TURNSTILE_SITE_KEY ?? null,
+      legal: legalLinks(c.env, lang),
+      lang,
+    });
   }
   return htmlPage(405, "Nur für Formulare", "Diese Adresse nimmt Formulare per POST entgegen.", null, { Allow: "POST" });
 });
@@ -80,6 +87,7 @@ ingest.post("/f/:formId", async (c) => {
       track(c.env, "spam", form.id, spam);
       return successResponse({
         json,
+        lang: responseLang(form, req),
         submissionId: randomId(16, "sub_"),
         redirect: resolveRedirect(form, control.next, origin),
         backLink,
@@ -129,6 +137,7 @@ ingest.post("/f/:formId", async (c) => {
       track(c.env, "filtered", form.id, `drop:${filtered.index + 1}`);
       return successResponse({
         json,
+        lang: responseLang(form, req),
         submissionId,
         redirect: resolveRedirect(form, control.next, origin),
         backLink,
@@ -159,6 +168,7 @@ ingest.post("/f/:formId", async (c) => {
 
     return successResponse({
       json,
+      lang: responseLang(form, req),
       submissionId: submission.id,
       redirect: resolveRedirect(form, control.next, origin),
       backLink,
@@ -171,6 +181,6 @@ ingest.post("/f/:formId", async (c) => {
       // Keine Formular-Inhalte loggen, nur den Fehler selbst
       console.error("ingest_failed", err instanceof Error ? err.message : String(err));
     }
-    return errorResponse({ json, error, backLink, headers: corsHeaders(form, origin) });
+    return errorResponse({ json, error, lang: responseLang(form, req), backLink, headers: corsHeaders(form, origin) });
   }
 });
