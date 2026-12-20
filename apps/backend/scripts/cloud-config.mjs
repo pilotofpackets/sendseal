@@ -167,7 +167,11 @@ function str(v) {
 
 /** TOML-String (Basic String) */
 export function q(value) {
-  if (/[\u0000-\u0008\u000b-\u001f\u007f]/.test(value)) throw new CloudConfigError(`Steuerzeichen in Wert: ${JSON.stringify(value)}`);
+  const control = [...value].some((ch) => {
+    const c = ch.charCodeAt(0);
+    return (c < 0x20 && c !== 0x09 && c !== 0x0a) || c === 0x7f;
+  });
+  if (control) throw new CloudConfigError(`Steuerzeichen in Wert: ${JSON.stringify(value)}`);
   return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\t/g, "\\t")}"`;
 }
 
