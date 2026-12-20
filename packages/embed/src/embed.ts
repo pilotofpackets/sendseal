@@ -27,7 +27,7 @@
  *
  * Ereignisse am <form>: "sendseal:success" (detail: { id }) und "sendseal:error" (detail: { error })
  */
-import { ERROR_TEXT, SUCCESS_TEXT, VERSION } from "@sendseal/shared";
+import { ERROR_TEXTS, TEXTS, VERSION, pickLang, type Lang } from "@sendseal/shared";
 import {
   E2eError,
   buildEncryptedBody,
@@ -53,6 +53,16 @@ const crypto: CryptoLoaders = {
   pgp: () => loadPgp(new URL(__PGP_PATH__, bundleBase).toString(), __PGP_INTEGRITY__),
   hpke: () => loadHpke(new URL(__HPKE_PATH__, bundleBase).toString(), __HPKE_INTEGRITY__),
 };
+
+/**
+ * Sprache für Statusmeldungen: data-lang am Formular, dann am Skript-Tag, dann lang des nächsten Elements
+ * (meist <html lang>), sonst die Browsersprache. Alles außer Englisch → Deutsch.
+ */
+function langFor(form: HTMLFormElement): Lang {
+  const explicit = form.dataset.lang || script?.dataset.lang;
+  if (explicit && explicit !== "auto") return pickLang(explicit);
+  return pickLang(form.closest<HTMLElement>("[lang]")?.lang || navigator.language);
+}
 
 function endpointFor(form: HTMLFormElement): string | null {
   const own = form.dataset.sendseal;
@@ -129,7 +139,9 @@ function bind(form: HTMLFormElement): void {
     const buttons = Array.from(form.querySelectorAll<HTMLButtonElement | HTMLInputElement>("button, input[type=submit]"));
     form.setAttribute("aria-busy", "true");
     buttons.forEach((b) => (b.disabled = true));
-    status.textContent = "Wird gesendet …";
+    const lang = langFor(form);
+    const t = TEXTS[lang];
+    status.textContent = t.sending;
     status.dataset.state = "sending";
 
     try {
@@ -138,9 +150,9 @@ function bind(form: HTMLFormElement): void {
       // Dateien vorab prüfen (nur wenn die Angaben vom Server da sind; sonst entscheidet der Server)
       const files = pickedFiles(body);
       if (files.length && "files" in info) checkFiles(files, info.files);
-      if (files.length) status.textContent = "Wird hochgeladen …";
+      if (files.length) status.textContent = t.uploading;
       if (info.e2e !== "off") {
-        status.textContent = "Wird verschlüsselt …";
+        status.textContent = t.encrypting;
         body = await buildEncryptedBody(form, endpoint, info, crypto);
       }
       const res = await fetch(endpoint, {
@@ -151,7 +163,7 @@ function bind(form: HTMLFormElement): void {
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; id?: string; error?: string };
       if (!res.ok || !data.ok) throw new Error(data.error ?? "internal_error");
 
-      status.textContent = form.dataset.successMessage ?? SUCCESS_TEXT;
+      status.textContent = form.dataset.successMessage ?? t.success;
       status.dataset.state = "success";
       form.dispatchEvent(new CustomEvent("sendseal:success", { detail: { id: data.id } }));
       if (!("keepValues" in form.dataset)) form.reset();
@@ -159,11 +171,12 @@ function bind(form: HTMLFormElement): void {
       const redirect = form.dataset.redirect;
       if (redirect) location.assign(redirect);
     } catch (err) {
-      if (!(err instanceof E2eError) && !(err instanceof Error && err.message in ERROR_TEXT)) {
+      const texts = ERROR_TEXTS[lang];
+      if (!(err instanceof E2eError) && !(err instanceof Error && err.message in texts)) {
         console.error("SendSeal:", err);
       }
-      const code = err instanceof Error && err.message in ERROR_TEXT ? err.message : "internal_error";
-      status.textContent = ERROR_TEXT[code] ?? ERROR_TEXT.internal_error ?? "Fehler";
+      const code = err instanceof Error && err.message in texts ? err.message : "internal_error";
+      status.textContent = texts[code] ?? texts.internal_error ?? t.error;
       status.dataset.state = "error";
       form.dispatchEvent(new CustomEvent("sendseal:error", { detail: { error: code } }));
     } finally {
@@ -203,6 +216,8 @@ function uiOptions(d: DOMStringMap, formId: string, prefix = ""): UiOptions {
   set("fingerprint", get("fingerprint"));
   set("turnstile", get("turnstile"));
   set("fields", fields?.split(/[\s,]+/).filter(Boolean));
+  const lang = get("lang") ?? script?.dataset.lang;
+  if (lang === "auto" || lang === "de" || lang === "en") opts.lang = lang;
   return opts;
 }
 
@@ -221,7 +236,7 @@ function initUi(): void {
       if (widgetId && d) {
         void ui.mount({
           ...uiOptions(d, widgetId, "widget"),
-          button: d.widgetButton || "Kontakt",
+          ...(d.widgetButton ? { button: d.widgetButton } : {}),
           position: d.widgetPosition === "left" ? "left" : "right",
         });
       }

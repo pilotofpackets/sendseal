@@ -6,6 +6,10 @@
  * Das eigene Formular (data-sendseal am <form>) nutzt die Gestaltung nicht.
  */
 
+/** Sprache fertiger Formulare: auto = Sprache der Webseite (<html lang>) bzw. des Browsers */
+export const UI_LANGS = ["auto", "de", "en"] as const;
+export type UiLang = (typeof UI_LANGS)[number];
+
 /** Felder, die ein fertiges Formular haben kann (Reihenfolge = Anzeige) */
 export const UI_FIELDS = ["name", "email", "phone", "subject", "message", "file"] as const;
 export type UiField = (typeof UI_FIELDS)[number];
@@ -23,6 +27,8 @@ export interface UiSettings {
   privacyUrl: string;
   /** gehostete Formularseite /f/<id> (Link, QR-Code, iframe) einschalten */
   hostedPage: boolean;
+  /** Sprache der festen Texte (Feldnamen, Statusmeldungen); ab v0.39 */
+  lang: UiLang;
 }
 
 export const DEFAULT_UI: UiSettings = {
@@ -34,6 +40,7 @@ export const DEFAULT_UI: UiSettings = {
   success: "",
   privacyUrl: "",
   hostedPage: false,
+  lang: "auto",
 };
 
 export const UI_LIMITS = { title: 100, intro: 1000, submit: 40, success: 300, privacyUrl: 500 } as const;
@@ -64,6 +71,8 @@ export function parseUiSettings(input: unknown): UiSettings {
   if (privacyUrl && !/^https:\/\/[^\s"'<>]+$/.test(privacyUrl)) throw new UiSettingsError("privacyUrl muss mit https:// beginnen.");
   const hosted = o.hostedPage ?? DEFAULT_UI.hostedPage;
   if (typeof hosted !== "boolean") throw new UiSettingsError("hostedPage muss true oder false sein.");
+  const lang = o.lang ?? DEFAULT_UI.lang;
+  if (typeof lang !== "string" || !(UI_LANGS as readonly string[]).includes(lang)) throw new UiSettingsError(`lang muss ${UI_LANGS.join(", ")} sein.`);
   return {
     title: text("title") || DEFAULT_UI.title,
     intro: text("intro", true),
@@ -73,6 +82,7 @@ export function parseUiSettings(input: unknown): UiSettings {
     success: text("success"),
     privacyUrl,
     hostedPage: hosted,
+    lang: lang as UiLang,
   };
 }
 

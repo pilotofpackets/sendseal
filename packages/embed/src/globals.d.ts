@@ -23,10 +23,14 @@ export interface UiConfig {
   color: string;
   success: string;
   privacyUrl: string;
+  /** aufgelöste Sprache der festen Texte */
+  lang: "de" | "en";
 }
 
 /** Optionen von der Webseite (data-*), überschreiben die Dashboard-Gestaltung */
-export interface UiOptions extends Partial<Omit<UiConfig, "fields">> {
+export interface UiOptions extends Partial<Omit<UiConfig, "fields" | "lang">> {
+  /** data-lang: de, en oder auto (Sprache der Webseite) */
+  lang?: "auto" | "de" | "en";
   formId: string;
   /** Basis-URL der SendSeal-Installation */
   endpoint: string;

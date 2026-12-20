@@ -371,6 +371,7 @@ AJAX, Spam-Schutz und E2E automatisch:
 - Ohne Pinning geht weiterhin `<script src="https://f.sendseal.de/embed.js" defer></script>` (immer die neueste Version). Für E2E-Formulare ist die gepinnte Variante dringend empfohlen.
 - `data-fingerprint` nur bei E2E-Formularen. Den Wert zeigt das Dashboard, bei PGP auch `key:add`. Er schützt davor, dass jemand den Schlüssel austauscht. `embed.js` rechnet den Fingerprint vor dem Verschlüsseln selbst nach.
 - `data-success-message`, `data-redirect` und `data-keep-values` passen das Verhalten an.
+- Sprache der Statusmeldungen („Wird gesendet …“, Fehler): `data-lang="en"` am Formular oder Skript-Tag. Ohne Angabe gilt `lang` der Seite (`<html lang="en">`), sonst die Browsersprache. Unterstützt: Deutsch und Englisch, alles andere fällt auf Deutsch zurück.
 
 ### Fertige Formulare: eingebettet, Pop-up, schwebender Button
 
@@ -390,6 +391,7 @@ Ein `<script>`-Tag (wie oben, ohne Turnstile-Skript) und ein Element:
 
 - Mehrere Varianten auf einer Seite sind kein Problem (z. B. eingebettet auf der Kontaktseite und Pop-up im Menü).
 - Einzelne Werte der Gestaltung lassen sich am Element überschreiben: `data-title`, `data-intro`, `data-submit`, `data-color`, `data-success-message`, `data-privacy-url`, `data-fields="name,email,phone,subject,message,file"`. Am Skript-Tag dieselben mit Präfix `data-widget-…`, dazu `data-widget-position="left"`.
+- Sprache: im Dashboard unter Gestaltung (Automatisch, Deutsch, Englisch), auf der Seite überschreibbar mit `data-lang="en"` (bzw. `data-widget-lang`). „Automatisch“ nimmt `<html lang>` der Seite, sonst die Browsersprache. Übersetzt werden Feldbeschriftungen, Datenschutz-Satz, Status- und Fehlermeldungen sowie Überschrift und Button, solange sie noch auf dem Standard stehen. Eigene Texte bleiben, wie sie sind. Die Formularseite richtet sich bei „Automatisch“ nach der Browsersprache (Accept-Language), ebenso die Danke- und Fehlerseiten ohne JavaScript.
 - E2E: `data-fingerprint` (bzw. `data-widget-fingerprint`) wie oben.
 - Turnstile lädt das Formular selbst. Den Site-Key nimmt es aus `TURNSTILE_SITE_KEY` (Abschnitt 4) oder aus `data-turnstile`.
 - Feldnamen in der Nachricht: `name`, `email`, `telefon`, `betreff`, `nachricht`, `anhang`, mit Datenschutz-Link zusätzlich `datenschutz`.

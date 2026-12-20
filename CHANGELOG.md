@@ -2,6 +2,21 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.39.0] – 2026-12-20
+
+### Hinzugefügt
+- **Mehrsprachige Formulare (Deutsch/Englisch):** neue Einstellung `ui.lang` (`auto`, `de`, `en`) unter Gestaltung im Dashboard, auf der Webseite überschreibbar mit `data-lang` bzw. `data-widget-lang`.
+- „Automatisch“ richtet sich nach `<html lang>` der Webseite, sonst nach der Browsersprache. Die Formularseite und die Danke- und Fehlerseiten ohne JavaScript folgen der Accept-Language.
+- Übersetzt werden Feldbeschriftungen, Datenschutz-Satz, Status- und Fehlermeldungen, Hinweis im Fuß und die Links zu Impressum und Datenschutz. Überschrift und Button nur, solange sie auf dem Standard stehen; eigene Texte bleiben unverändert.
+- Auch beim eigenen Formular mit `embed.js` erscheinen Status- und Fehlermeldungen auf Englisch, wenn die Seite `lang="en"` hat.
+
+### Geändert
+- Texte für Besucher liegen gemeinsam in `@sendseal/shared` (`TEXTS`, `ERROR_TEXTS`). Nachrichten an Empfänger bleiben deutsch.
+- Cache-Schlüssel der Formular-Konfiguration auf `form:v4:` angehoben.
+
+### Update-Hinweis
+- Keine Migration nötig. Vorhandene Formulare stehen auf „Automatisch“. Wer eine rein deutsche Seite mit englischsprachigen Besuchern hat und das nicht möchte, stellt „Deutsch“ ein.
+
 ## [0.38.0] – 2026-12-20
 
 ### Hinzugefügt

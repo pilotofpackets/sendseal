@@ -34,6 +34,7 @@ export interface UiSettings {
   success: string;
   privacyUrl: string;
   hostedPage: boolean;
+  lang: "auto" | "de" | "en";
 }
 
 export interface FormSummary {

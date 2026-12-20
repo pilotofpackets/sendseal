@@ -14,6 +14,7 @@
  *
  * Kein Shadow DOM: Cloudflare Turnstile rendert nicht zuverlässig darin. Alle Klassen haben das Präfix „ssw-“.
  */
+import { DEFAULT_UI, TEXTS, pickLang, type Lang } from "@sendseal/shared";
 import type { UiConfig, UiOptions } from "./globals.js";
 
 const CSS = `
@@ -108,22 +109,32 @@ function serverInfo(endpoint: string, formId: string): Promise<ServerInfo> {
 /** Gestaltung aus dem Dashboard + Überschreibungen von der Webseite */
 async function resolve(opts: UiOptions): Promise<{ cfg: UiConfig; info: ServerInfo }> {
   const info = await serverInfo(opts.endpoint, opts.formId);
-  const ui = info.ui ?? {};
+  const ui = (info.ui ?? {}) as Partial<UiConfig> & { lang?: string };
+  // Sprache: data-lang, dann Dashboard-Einstellung; „auto“ = Sprache der Webseite bzw. des Browsers
+  const setting = opts.lang ?? ui.lang ?? "auto";
+  const lang: Lang = setting === "auto" ? pickLang(document.documentElement.lang || navigator.language) : pickLang(setting);
+  const t = TEXTS[lang];
   const pick = (k: "title" | "intro" | "submit" | "color" | "success" | "privacyUrl", fallback: string): string =>
     opts[k] ?? ui[k] ?? fallback;
+  // Unveränderte deutsche Standardtexte aus dem Dashboard in der gewählten Sprache zeigen
+  const localized = (k: "title" | "submit"): string => {
+    const v = pick(k, t[k]);
+    return !opts[k] && v === DEFAULT_UI[k] ? t[k] : v;
+  };
   const fields = (opts.fields ?? ui.fields ?? ["name", "email", "message"]).filter((f): f is UiConfig["fields"][number] =>
     (FIELDS as readonly string[]).includes(f),
   );
   return {
     info,
     cfg: {
-      title: pick("title", "Schreib uns"),
+      title: localized("title"),
       intro: pick("intro", ""),
       fields: fields.length ? fields : ["name", "email", "message"],
-      submit: pick("submit", "Senden"),
+      submit: localized("submit"),
       color: pick("color", "#9f2a2a"),
       success: pick("success", ""),
       privacyUrl: pick("privacyUrl", ""),
+      lang,
     },
   };
 }
@@ -136,28 +147,29 @@ function label(text: string, input: HTMLElement): HTMLLabelElement {
 
 /** Baut das Formular (ohne Rahmen) und bindet es an embed.js. */
 function buildForm(opts: UiOptions, cfg: UiConfig, info: ServerInfo): { form: HTMLFormElement; renderTurnstile: () => void } {
-  const form = el("form", { class: "ssw-form", "data-sendseal": opts.formId });
+  const t = TEXTS[cfg.lang];
+  const form = el("form", { class: "ssw-form", "data-sendseal": opts.formId, "data-lang": cfg.lang, lang: cfg.lang });
   if (opts.fingerprint) form.dataset.fingerprint = opts.fingerprint;
   if (cfg.success) form.dataset.successMessage = cfg.success;
   const uid = Math.random().toString(36).slice(2, 7);
   for (const f of cfg.fields) {
-    if (f === "name") form.appendChild(label("Name", el("input", { type: "text", name: "name", autocomplete: "name", required: "" })));
-    if (f === "email") form.appendChild(label("E-Mail", el("input", { type: "email", name: "email", autocomplete: "email", required: "" })));
-    if (f === "phone") form.appendChild(label("Telefon", el("input", { type: "tel", name: "telefon", autocomplete: "tel" })));
-    if (f === "subject") form.appendChild(label("Betreff", el("input", { type: "text", name: "betreff" })));
-    if (f === "message") form.appendChild(label("Nachricht", el("textarea", { name: "nachricht", required: "" })));
+    if (f === "name") form.appendChild(label(t.name, el("input", { type: "text", name: "name", autocomplete: "name", required: "" })));
+    if (f === "email") form.appendChild(label(t.email, el("input", { type: "email", name: "email", autocomplete: "email", required: "" })));
+    if (f === "phone") form.appendChild(label(t.phone, el("input", { type: "tel", name: "telefon", autocomplete: "tel" })));
+    if (f === "subject") form.appendChild(label(t.subject, el("input", { type: "text", name: "betreff" })));
+    if (f === "message") form.appendChild(label(t.message, el("textarea", { name: "nachricht", required: "" })));
     // Datei-Feld nur, wenn das Formular Uploads erlaubt
     if (f === "file" && info.files) {
       const input = el("input", { type: "file", name: "anhang", accept: info.files.types.map((t) => `.${t}`).join(",") });
       if (info.files.maxFiles > 1) input.multiple = true;
-      form.appendChild(label(info.files.maxFiles > 1 ? "Anhänge" : "Anhang", input));
+      form.appendChild(label(info.files.maxFiles > 1 ? t.files : t.file, input));
     }
   }
   if (/^https:\/\/[^\s"'<>]+$/.test(cfg.privacyUrl)) {
     const box = el("input", { type: "checkbox", name: "datenschutz", value: "akzeptiert", required: "", id: `ssw-p-${uid}` });
     const l = el("label", { class: "ssw-check", for: `ssw-p-${uid}` });
-    const a = el("a", { href: cfg.privacyUrl, target: "_blank", rel: "noopener noreferrer" }, "Datenschutzerklärung");
-    l.append(box, document.createTextNode("Ich habe die "), a, document.createTextNode(" gelesen und bin einverstanden."));
+    const a = el("a", { href: cfg.privacyUrl, target: "_blank", rel: "noopener noreferrer" }, t.privacyLink);
+    l.append(box, document.createTextNode(t.privacyBefore), a, document.createTextNode(t.privacyAfter));
     form.appendChild(l);
   }
   const sitekey = opts.turnstile ?? info.turnstile ?? null;
@@ -216,13 +228,13 @@ function popup(trigger: HTMLElement, opts: UiOptions): void {
     scope(d, cfg);
     const head = el("div", { class: "ssw-head" });
     head.appendChild(el("h2", {}, cfg.title));
-    const close = el("button", { type: "button", class: "ssw-x", "aria-label": "Schließen" }, "×");
+    const close = el("button", { type: "button", class: "ssw-x", "aria-label": TEXTS[cfg.lang].close }, "×");
     close.addEventListener("click", () => d.close());
     head.appendChild(close);
     d.appendChild(head);
     if (cfg.intro) d.appendChild(el("p", { class: "ssw-intro" }, cfg.intro));
     const built = buildForm(opts, cfg, info);
-    d.append(built.form, el("p", { class: "ssw-note" }, "Sicher übermittelt mit SendSeal"));
+    d.append(built.form, el("p", { class: "ssw-note" }, TEXTS[cfg.lang].note));
     renderTurnstile = built.renderTurnstile;
     // Klick auf den abgedunkelten Hintergrund schließt
     d.addEventListener("click", (e) => {
@@ -264,17 +276,17 @@ async function mount(opts: UiOptions): Promise<void> {
   const panelId = `ssw-panel-${Math.random().toString(36).slice(2, 8)}`;
   const button = el("button", { type: "button", class: "ssw-btn", "aria-expanded": "false", "aria-controls": panelId });
   button.innerHTML = ICON;
-  button.appendChild(el("span", {}, opts.button || "Kontakt"));
+  button.appendChild(el("span", {}, opts.button || TEXTS[cfg.lang].button));
 
   const panel = el("div", { class: "ssw-panel", id: panelId, role: "dialog", "aria-label": cfg.title, hidden: "" });
   const head = el("div", { class: "ssw-head" });
   head.appendChild(el("h2", {}, cfg.title));
-  const close = el("button", { type: "button", class: "ssw-x", "aria-label": "Schließen" }, "×");
+  const close = el("button", { type: "button", class: "ssw-x", "aria-label": TEXTS[cfg.lang].close }, "×");
   head.appendChild(close);
   panel.appendChild(head);
   if (cfg.intro) panel.appendChild(el("p", { class: "ssw-intro" }, cfg.intro));
   const { form, renderTurnstile } = buildForm(opts, cfg, info);
-  panel.append(form, el("p", { class: "ssw-note" }, "Sicher übermittelt mit SendSeal"));
+  panel.append(form, el("p", { class: "ssw-note" }, TEXTS[cfg.lang].note));
   root.append(panel, button);
   document.body.appendChild(root);
 

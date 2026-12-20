@@ -4,6 +4,7 @@ import { describeCondition, globMatch, hiddenFields, parseCondition, readConditi
 import { matchFilter, parseFilters, readFilters } from "../src/filters.ts";
 import { applyTemplate, parseTemplate, readTemplate, templatePlaceholders } from "../src/template.ts";
 import { fileExtension, formatBytes, isAllowedFile, parseFileSettings, readFileSettings } from "../src/files.ts";
+import { ERROR_TEXTS, TEXTS, errorText, langFromAcceptLanguage, pickLang } from "../src/i18n.ts";
 import { DEFAULT_UI, parseUiSettings, readUiSettings } from "../src/ui.ts";
 
 let failed = 0;
@@ -226,9 +227,28 @@ t("Gestaltung: Standardwerte, Feldreihenfolge, Prüfungen", () => {
   assert.throws(() => parseUiSettings({ privacyUrl: 'https://x.de/"><script>' }), /https/);
   assert.throws(() => parseUiSettings({ submit: "x".repeat(41) }), /zu lang/);
   assert.throws(() => parseUiSettings({ hostedPage: "ja" }), /hostedPage/);
+  assert.equal(parseUiSettings({ lang: "en" }).lang, "en");
+  assert.throws(() => parseUiSettings({ lang: "fr" }), /lang/);
   assert.throws(() => parseUiSettings([]), /Objekt/);
   assert.deepEqual(readUiSettings(null), DEFAULT_UI);
   assert.deepEqual(readUiSettings("{kaputt"), DEFAULT_UI);
+});
+
+t("Sprache: pickLang, Accept-Language, Texte", () => {
+  assert.equal(pickLang("en-US"), "en");
+  assert.equal(pickLang("EN"), "en");
+  assert.equal(pickLang("fr"), "de");
+  assert.equal(pickLang(""), "de");
+  assert.equal(pickLang(undefined), "de");
+  assert.equal(langFromAcceptLanguage("en-GB,en;q=0.9,de;q=0.8"), "en");
+  assert.equal(langFromAcceptLanguage("de-DE,de;q=0.9,en;q=0.8"), "de");
+  assert.equal(langFromAcceptLanguage("fr-FR,en;q=0.7,de;q=0.9"), "de");
+  assert.equal(langFromAcceptLanguage("fr-FR,en;q=0.7"), "en");
+  assert.equal(langFromAcceptLanguage(null), "de");
+  assert.deepEqual(Object.keys(TEXTS.en).sort(), Object.keys(TEXTS.de).sort());
+  assert.deepEqual(Object.keys(ERROR_TEXTS.en).sort(), Object.keys(ERROR_TEXTS.de).sort());
+  assert.match(errorText("rate_limited", "en"), /[a-z]/);
+  assert.equal(errorText("gibt_es_nicht", "en"), ERROR_TEXTS.en.internal_error);
 });
 
 if (failed) process.exit(1);
