@@ -17,7 +17,7 @@ Zum Nachschlagen. Daraus sind die Bausteine abgeleitet.
 | Herkunft (Webseite und Seitenpfad), Zeitpunkt | in der Nachricht an den Empfänger | wie die Nachricht beim Empfänger |
 | Land (von Cloudflare aus der IP-Adresse abgeleitet) | nur im Webhook-Kanal | wie beim Empfänger |
 | Datei-Anhänge (falls eingeschaltet) | verschlüsselt in Cloudflare R2 | je Formular eingestellte Frist (1–30 Tage), danach automatisch gelöscht |
-| Statistik | Zähler pro Formular und Ereignis (z. B. „zugestellt"), ohne Inhalte und ohne IP-Adresse | Cloudflare Analytics Engine, [3 Monate] |
+| Statistik | Zähler pro Formular und Ereignis (z. B. „zugestellt"), ohne Inhalte und ohne IP-Adresse | Cloudflare Analytics Engine, [3 Monate]; Tageszähler in der Datenbank 400 Tage |
 | Protokolle | Formular-ID, Nachrichten-ID, Kanal-Typ, Fehlercode; keine Inhalte | Cloudflare Workers Logs, [wenige Tage] |
 | Konfiguration | Formulare, Kanal-Ziele (verschlüsselt), öffentliche Schlüssel, Benutzer des Dashboards | bis zur Löschung im Dashboard |
 
