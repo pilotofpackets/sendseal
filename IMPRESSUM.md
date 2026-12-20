@@ -2,20 +2,22 @@
 
 **Deutsch** · [English](#imprint)
 
+> **Vorlage mit Platzhaltern.** Das Impressum einer SendSeal-Installation (`/impressum`, `/imprint`) enthält die Angaben ihres Betreibers. Sie werden bei der Installation gesetzt: über die Einrichtungsseite des Deploy-Buttons oder `pnpm cli setup`, als Secrets `IMPRINT_NAME`, `IMPRINT_ADDRESS`, `IMPRINT_EMAIL` usw. ([Installation](docs/installation.md)). Die Texte unten (Haftung, Links, Urheberrecht, KI-Nutzung) können für eigene Veröffentlichungen übernommen werden; die Angaben in [eckigen Klammern] sind zu ersetzen.
+
 ## Impressum
 
 ### Angaben gemäß § 5 DDG
 
-**Niklas Temp**  
-Bockeldamm 50  
-59199 Bönen  
-Deutschland
+**[Name oder Firma]**  
+[Straße und Hausnummer]  
+[PLZ Ort]  
+[Land]
 
 ### Kontakt
 
-E-Mail: [kontakt@niklastemp.de](mailto:kontakt@niklastemp.de)  
-Telefon: +49 2383 6139001  
-Fax: +49 2383 6139002
+E-Mail: [E-Mail-Adresse]  
+Telefon: [Telefonnummer, optional]  
+Fax: [Faxnummer, optional]
 
 ### Haftung für Inhalte
 
@@ -43,16 +45,16 @@ Die Nutzung von Inhalten dieses Repositorys zum Training künstlicher Intelligen
 
 ### Information pursuant to § 5 DDG (German Digital Services Act)
 
-**Niklas Temp**  
-Bockeldamm 50  
-59199 Bönen  
-Germany
+**[Name or company]**  
+[Street and number]  
+[Postcode, city]  
+[Country]
 
 ### Contact
 
-Email: [contact@niklastemp.com](mailto:contact@niklastemp.com)  
-Phone: +49 2383 6139001  
-Fax: +49 2383 6139002
+Email: [email address]  
+Phone: [phone number, optional]  
+Fax: [fax number, optional]
 
 ### Liability for Content
 
