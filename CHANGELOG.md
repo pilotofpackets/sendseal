@@ -2,6 +2,18 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.41.0] – 2026-12-20
+
+### Hinzugefügt
+- **Spam-Score pro Formular** (Dashboard → Regelwerk): Punkte für typische Spam-Merkmale. Dazu zählen mehrere Links, Link-Markup, eine Nachricht, die fast nur aus einem Link besteht, Spam-Wörter, Wegwerf-Adressen, Text fast nur in Großbuchstaben und Links im Namensfeld.
+- Ab dem Schwellwert (1–20, Standard 5) wird die Nachricht als Spam markiert („[Spam?]“ im Betreff, Score in der Fußzeile, `meta.spamScore` im Webhook) oder still verworfen.
+- Läuft nach den Filtern, ohne externe Dienste und ohne gespeicherte Daten. Bei E2E zählen nur die unverschlüsselten Felder.
+- Der Probelauf im Regelwerk zeigt Score, Gründe und Ergebnis. API: `spam` in `PATCH /api/forms/:id`, `spamScore` im Ergebnis von `rules/test`.
+
+### Update-Hinweis
+- **Migration `0007_form_spam.sql`** (neue Spalte `forms.spam_settings`). `pnpm --filter @sendseal/backend run deploy` spielt sie automatisch ein; ohne sie zeigt das Dashboard den Hinweis „Datenbank nicht aktuell“.
+- Vorhandene Formulare: Spam-Score aus, Verhalten unverändert.
+
 ## [0.40.0] – 2026-12-20
 
 ### Hinzugefügt
