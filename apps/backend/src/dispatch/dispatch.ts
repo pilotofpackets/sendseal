@@ -31,6 +31,7 @@ import {
 import type { Env } from "../env.js";
 import { buildChannelDeps } from "./deps.js";
 import { track } from "../analytics.js";
+import { channelOk, noteChannelFailure, recordFailure } from "../failures.js";
 
 registerBuiltinAdapters();
 
@@ -71,13 +72,22 @@ export async function dispatch(env: Env, form: FormConfig, submission: Submissio
     routes.map(async (route): Promise<DeliveryReport> => {
       const sub = applyTemplate(readTemplate(route.template), submission);
       const primary = await deliverChannel(route.channel, sub, key, deps, true);
-      if (primary.ok) return report(route.channel, primary);
+      if (primary.ok) {
+        await channelOk(env, route.channel.id);
+        return report(route.channel, primary);
+      }
 
       const fb = route.fallback;
       if (fb && fb.verified && fb.id !== route.channel.id && !seen.has(fb.id)) {
         const fallback = await deliverChannel(fb, sub, key, deps, true);
-        return { ...report(fb, fallback), viaFallback: true };
+        if (fallback.ok) {
+          await channelOk(env, fb.id);
+          await noteChannelFailure(env, route.channel, primary.error ?? "unknown", form.name);
+          return { ...report(fb, fallback), viaFallback: true };
+        }
       }
+      // Ohne Queue: ein schneller Wiederholungsversuch, dann festhalten (ggf. zum erneuten Senden aufbewahrt)
+      await recordFailure(env, { formId: form.id, routeId: route.id, channel: route.channel, submission, error: primary.error ?? "unknown", attempts: primary.retryable ? 2 : 1 });
       return report(route.channel, primary);
     }),
   );

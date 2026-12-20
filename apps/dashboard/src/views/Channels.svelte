@@ -1,6 +1,7 @@
 <script lang="ts">
   import { api, type Channel } from "../lib/api.js";
-  import { CHANNEL_LABEL } from "../lib/format.js";
+  import { CHANNEL_LABEL, formatDate } from "../lib/format.js";
+  import { deliveryErrorText } from "../lib/channels.js";
   import { isAdmin } from "../lib/session.svelte.js";
   import { toast, toastError } from "../lib/toast.svelte.js";
   import ChannelEditor from "../components/ChannelEditor.svelte";
@@ -82,6 +83,13 @@
             <td>
               <strong>{c.label}</strong>
               <div class="faint mono">{c.id}</div>
+              {#if c.health && c.health.failCount > 0}
+                <div class="small health" title={c.health.lastError ? deliveryErrorText(c.health.lastError) : undefined}>
+                  <span class="badge seal">⚠ {c.health.failCount} {c.health.failCount === 1 ? "Fehlschlag" : "Fehlschläge"} in Folge</span>
+                  {#if c.health.lastFailedAt}<span class="faint">zuletzt {formatDate(c.health.lastFailedAt)}</span>{/if}
+                  {#if c.health.alertedAt}<span class="faint">· Alarm gesendet</span>{/if}
+                </div>
+              {/if}
             </td>
             <td><span class="badge">{CHANNEL_LABEL[c.type]}</span></td>
             <td>
@@ -119,6 +127,13 @@
 />
 
 <style>
+  .health {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+    margin-top: 0.25rem;
+  }
   .actions {
     justify-content: flex-end;
     flex-wrap: nowrap;

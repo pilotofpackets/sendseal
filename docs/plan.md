@@ -80,7 +80,7 @@ Umgesetzt und lokal getestet (`wrangler dev`, Headless-Chromium). **Offen:** ers
 | `v0.39.0` | **Mehrsprachige Formulare** (Deutsch/Englisch) | ✅ |
 | `v0.40.0` | **Widget-CSS als Datei** für Webseiten mit strenger CSP | ✅ |
 | `v0.41.0` | **Spam-Score** aus Links, Wegwerf-Adressen und weiteren Merkmalen | ✅ |
-| `v0.42.0` | **Zustellfehler** im Dashboard (erneut senden) und **Alarm**, wenn ein Kanal ausfällt | ⏳ |
+| `v0.42.0` | **Zustellfehler** im Dashboard (erneut senden) und **Alarm**, wenn ein Kanal ausfällt | ✅ |
 | `v0.43.0` | **Statistik in D1** und **Monatsbericht** | ⏳ |
 | `v0.44.0` | **Export/Import** der Einstellungen und **Konfiguration per Datei** | ⏳ |
 | `v0.45.0` | **Update-Hinweis** im Dashboard | ⏳ |

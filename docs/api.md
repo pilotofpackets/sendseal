@@ -186,6 +186,31 @@ Der Server berechnet den Fingerprint selbst und lehnt private Schlüssel ab. Die
 
 **Konfigurationen sind write-only.** Sie werden verschlüsselt gespeichert und nie wieder ausgeliefert. Stattdessen gibt es `hint` (z. B. `du…@sendseal.de`, `hooks.slack.com/…`) und `configOk` (`false`, wenn sie sich nicht mehr entschlüsseln lässt, etwa nach einem Wechsel von `SECRETS_KEY`).
 
+Ab v0.42 zusätzlich `health`: `null`, solange der Kanal nie ausgefallen ist, sonst `{ failCount, lastError, lastFailedAt, lastOkAt, alertedAt }`. `failCount` zählt endgültige Fehlschläge in Folge. Eine erfolgreiche Zustellung (auch eine Testnachricht) setzt ihn auf 0.
+
+## Fehlgeschlagene Zustellungen
+
+| Methode | Pfad | Body |
+|---|---|---|
+| `GET` | `/api/failures` | optional `?formId=`; Admins sehen alle, sonst die der eigenen Formulare; neueste 200 |
+| `POST` | `/api/failures/:id/resend` | aufbewahrte Nachricht erneut an den Kanal (mit der Vorlage der Route) → `{ result: { delivered, error }, failure }` |
+| `DELETE` | `/api/failures/:id` | Eintrag samt aufbewahrter Nachricht löschen |
+
+Ein Eintrag entsteht, wenn ein Kanal eine Nachricht auch nach allen Wiederholungen und dem Ersatzkanal nicht annimmt. Ohne Queue gibt es einen schnellen Wiederholungsversuch. Felder: `id`, `formId`, `formName`, `channel` (`id`, `type`, `label`; `id` ist `null`, wenn der Kanal gelöscht wurde), `submissionId`, `error`, `attempts`, `failedAt`, `resentAt`, `resendable`, `expiresAt`. Inhalte gibt die API nie heraus.
+
+`resend` geht nur, solange die Nachricht aufbewahrt ist (siehe Einstellungen). Fehler: `410 payload_gone`, `409 already_resent`, `409 channel_gone`, `409 channel_unverified`. Nach erfolgreichem Senden wird die aufbewahrte Nachricht sofort gelöscht. Metadaten bleiben 30 Tage, dann löscht der tägliche Cron sie.
+
+## Einstellungen (nur Admins)
+
+| Methode | Pfad | Body |
+|---|---|---|
+| `GET` | `/api/settings` | → `{ settings: { alertChannelId, failureRetentionHours, alertThreshold } }` |
+| `PUT` | `/api/settings` | beliebige der drei Werte |
+| `POST` | `/api/settings/alert-test` | Testalarm → `{ delivered }`; ohne Alarm-Kanal `409 no_alert_channel` |
+
+- `alertChannelId`: bestätigter Kanal für Alarme oder `null`. Alarm geht raus, wenn ein Kanal `alertThreshold` (1–20, Standard 3) Fehlschläge in Folge hat, bei Konfigurationsfehlern (`config_invalid`, `config_decrypt_failed`, `not_configured`) sofort. Höchstens einmal pro Kanal und Tag. Inhalt: Kanalname, Fehler, Anzahl, Formular, Link zum Dashboard – nie die Nachricht selbst.
+- `failureRetentionHours`: 0 (Standard, nichts aufbewahrt) bis 168. Fehlgeschlagene Nachrichten liegen so lange mit `SECRETS_KEY` verschlüsselt in D1, damit man sie erneut senden kann. `0` löscht sofort alle aufbewahrten Nachrichten.
+
 ## Telegram per Deep-Link
 
 | Methode | Pfad | Body |

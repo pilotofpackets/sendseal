@@ -10,7 +10,8 @@ Zum Nachschlagen. Daraus sind die Bausteine abgeleitet.
 
 | Daten | Wo | Wie lange |
 |---|---|---|
-| Formular-Inhalte | nur auf dem Weg zum Ziel-Kanal (Mail, Telegram, …) | Nicht gespeichert. Bei Zustellproblemen verschlüsselt in der Warteschlange, bis zu etwa einer Stunde. |
+| Formular-Inhalte | nur auf dem Weg zum Ziel-Kanal (Mail, Telegram, …) | Nicht gespeichert. Bei Zustellproblemen verschlüsselt in der Warteschlange, bis zu etwa einer Stunde. Nur wenn der Betreiber es einschaltet: nach endgültig fehlgeschlagener Zustellung verschlüsselt in der Datenbank, bis zum erneuten Senden, höchstens [24 Stunden / 3 Tage / 7 Tage]. |
+| Metadaten fehlgeschlagener Zustellungen | Formular, Kanal, Fehlercode, Zeitpunkt, Nachrichten-ID; keine Inhalte | 30 Tage |
 | Formular-Inhalte bei Ende-zu-Ende-Verschlüsselung | im Browser verschlüsselt, nur der Empfänger kann sie lesen | wie oben |
 | IP-Adresse | für die Begrenzung der Anfragen pro Minute, als gekürzter Hashwert zusammen mit der Formular-ID | Zähler laufen nach 60 Sekunden ab. Nicht in der Datenbank. |
 | Herkunft (Webseite und Seitenpfad), Zeitpunkt | in der Nachricht an den Empfänger | wie die Nachricht beim Empfänger |

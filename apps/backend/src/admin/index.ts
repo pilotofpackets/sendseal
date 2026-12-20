@@ -7,6 +7,8 @@
  *   *      /api/users[/:id]                nur Admins
  *   *      /api/telegram/links[/:token]    Telegram per Deep-Link verknüpfen
  *   *      /api/keys[/:id]                 eigene API-Schlüssel für die REST-API (/v1)
+ *   *      /api/failures[/:id]             fehlgeschlagene Zustellungen (+ POST /:id/resend)
+ *   *      /api/settings                   Systemeinstellungen: Alarm-Kanal, Aufbewahrung (nur Admins)
  *
  * Anmeldung über Cloudflare Access (siehe auth.ts), Antworten immer JSON, nie gecacht.
  */
@@ -20,6 +22,8 @@ import { formsApi } from "./forms.js";
 import { ApiError, apiError } from "./http.js";
 import { telegramApi } from "./telegram.js";
 import { usersApi } from "./users.js";
+import { failuresApi } from "./failures.js";
+import { settingsApi } from "./settings.js";
 import { schemaStatus } from "../schema.js";
 
 export const adminApi = new Hono<AdminEnv>();
@@ -64,6 +68,8 @@ adminApi.route("/channels", channelsApi);
 adminApi.route("/users", usersApi);
 adminApi.route("/telegram", telegramApi);
 adminApi.route("/keys", apiKeysApi);
+adminApi.route("/failures", failuresApi);
+adminApi.route("/settings", settingsApi);
 
 adminApi.notFound((c) => apiError(c, 404, "not_found"));
 

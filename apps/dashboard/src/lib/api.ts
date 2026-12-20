@@ -161,6 +161,36 @@ export interface Channel {
   verified: boolean;
   routeCount: number;
   createdAt: string;
+  /** Zustand: aufeinanderfolgende Fehlschläge usw.; null = nie ausgefallen */
+  health: ChannelHealth | null;
+}
+
+export interface ChannelHealth {
+  failCount: number;
+  lastError: string | null;
+  lastFailedAt: string | null;
+  lastOkAt: string | null;
+  alertedAt: string | null;
+}
+
+export interface DeliveryFailure {
+  id: string;
+  formId: string;
+  formName: string;
+  channel: { id: string | null; type: ChannelType; label: string };
+  submissionId: string;
+  error: string;
+  attempts: number;
+  failedAt: string;
+  resentAt: string | null;
+  resendable: boolean;
+  expiresAt: string | null;
+}
+
+export interface SystemSettings {
+  alertChannelId: string | null;
+  failureRetentionHours: number;
+  alertThreshold: number;
 }
 
 export type KeyScope = "read" | "write";
@@ -309,6 +339,18 @@ export const api = {
     create: (input: { name: string; scope: KeyScope; expiresInDays: number | null }) =>
       post<{ key: string; apiKey: ApiKey }>("/keys", input),
     remove: (id: string) => del(`/keys/${id}`),
+  },
+
+  failures: {
+    list: (formId?: string) => get<{ failures: DeliveryFailure[] }>(`/failures${formId ? `?formId=${encodeURIComponent(formId)}` : ""}`).then((r) => r.failures),
+    resend: (id: string) => post<{ result: { delivered: boolean; error: string | null }; failure: DeliveryFailure }>(`/failures/${id}/resend`),
+    remove: (id: string) => del(`/failures/${id}`),
+  },
+
+  settings: {
+    get: () => get<{ settings: SystemSettings }>("/settings").then((r) => r.settings),
+    update: (input: Partial<SystemSettings>) => request<{ settings: SystemSettings }>("PUT", "/settings", input).then((r) => r.settings),
+    alertTest: () => post<{ delivered: boolean }>("/settings/alert-test").then((r) => r.delivered),
   },
 
   users: {

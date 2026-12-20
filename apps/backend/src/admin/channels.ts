@@ -13,6 +13,7 @@ import type { AdminEnv } from "./auth.js";
 import { ApiError, readJson } from "./http.js";
 import { invalidateFormsUsingChannel, isAdmin, NOW_SQL, owned, targetUserId, type AdminContext } from "./scope.js";
 import * as v from "./validate.js";
+import { channelOk } from "../failures.js";
 
 interface ChannelRow {
   id: string;
@@ -39,7 +40,8 @@ channelsApi.get("/", async (c) => {
     : c.env.DB.prepare(`SELECT ${COLUMNS} FROM channels c JOIN users u ON u.id = c.user_id ORDER BY c.created_at`);
   const { results } = await stmt.all<ChannelRow>();
   const key = await secretsKey(c.env);
-  return c.json({ ok: true, channels: await Promise.all(results.map((r) => channelDto(r, key))) });
+  const health = await healthMap(c.env.DB);
+  return c.json({ ok: true, channels: await Promise.all(results.map((r) => channelDto(r, key, health.get(r.id)))) });
 });
 
 channelsApi.post("/", async (c) => {
@@ -120,6 +122,8 @@ channelsApi.post("/:id/test", async (c) => {
     false,
   );
   console.info("channel_test", JSON.stringify({ channel: id, type: row.type, ok: result.ok, error: result.error }));
+  // Test geklappt: Ausfall gilt als behoben
+  if (result.ok) await channelOk(c.env, row.id);
   return c.json({ ok: true, result: { delivered: result.ok, error: result.error ?? null, retryable: result.retryable ?? false } });
 });
 
@@ -139,10 +143,30 @@ async function loadDto(c: AdminContext, id: string) {
     .bind(id)
     .first<ChannelRow>();
   if (!row) throw new ApiError(404, "not_found");
-  return channelDto(row, await secretsKey(c.env));
+  return channelDto(row, await secretsKey(c.env), (await healthMap(c.env.DB, id)).get(id));
 }
 
-async function channelDto(r: ChannelRow, key: CryptoKey) {
+interface HealthRow {
+  channel_id: string;
+  fail_count: number;
+  last_error: string | null;
+  last_failed_at: string | null;
+  last_ok_at: string | null;
+  alerted_at: string | null;
+}
+
+/** Zustand der Kanäle (ab v0.42); leer, solange die Migration fehlt */
+async function healthMap(db: D1Database, id?: string): Promise<Map<string, HealthRow>> {
+  try {
+    const stmt = id ? db.prepare("SELECT * FROM channel_health WHERE channel_id = ?1").bind(id) : db.prepare("SELECT * FROM channel_health");
+    const { results } = await stmt.all<HealthRow>();
+    return new Map(results.map((h) => [h.channel_id, h]));
+  } catch {
+    return new Map();
+  }
+}
+
+async function channelDto(r: ChannelRow, key: CryptoKey, h?: HealthRow) {
   let hint: string | null = null;
   let configOk = true;
   try {
@@ -161,6 +185,9 @@ async function channelDto(r: ChannelRow, key: CryptoKey) {
     verified: r.verified_at !== null,
     routeCount: r.route_count ?? 0,
     createdAt: r.created_at,
+    health: h
+      ? { failCount: h.fail_count, lastError: h.last_error, lastFailedAt: h.last_failed_at, lastOkAt: h.last_ok_at, alertedAt: h.alerted_at }
+      : null,
   };
 }
 

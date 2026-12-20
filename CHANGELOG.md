@@ -2,6 +2,23 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.42.0] – 2026-12-20
+
+### Hinzugefügt
+- **Fehlgeschlagene Zustellungen** (Dashboard → Zustellung, API `/api/failures`): Nachrichten, die ein Kanal nach allen Wiederholungen und dem Ersatzkanal nicht angenommen hat. Angezeigt werden Formular, Kanal, Fehler, Versuche und Zeitpunkt, nie Inhalte. Einträge lassen sich entfernen.
+- **Erneut senden:** Nur wenn ein Admin die Aufbewahrung einschaltet (24 Stunden bis 7 Tage, Standard aus). Die Nachricht liegt dann mit `SECRETS_KEY` verschlüsselt in D1 und wird nach dem erneuten Senden bzw. nach Ablauf gelöscht (täglicher Cron).
+- **Kanal-Alarm:** Ein Alarm-Kanal meldet, wenn ein Kanal ausfällt. Das passiert ab einer einstellbaren Zahl von Fehlschlägen in Folge (Standard 3), bei Konfigurationsfehlern sofort, höchstens einmal pro Tag und Kanal. Der Alarm enthält nur Metadaten. Dazu gibt es einen „Testalarm senden“.
+- **Kanal-Zustand:** `health` in `/api/channels`. Die Kanal-Liste zeigt Fehlschläge in Folge und ob ein Alarm verschickt wurde. Eine erfolgreiche Zustellung oder ein Test setzt den Zustand zurück.
+- Einstellungen für Admins: `GET/PUT /api/settings`, `POST /api/settings/alert-test`.
+
+### Geändert
+- Endgültig fehlgeschlagene Jobs gehen nicht mehr in die Dead-Letter-Queue, sondern werden festgehalten. Die DLQ bleibt für unerwartete Abbrüche und hält diese ebenfalls fest.
+
+### Update-Hinweis
+- **Migration `0008_delivery_failures.sql`** (Tabellen `delivery_failures`, `channel_health`, `settings`). `pnpm --filter @sendseal/backend run deploy` spielt sie automatisch ein.
+- Ohne Einstellungen ändert sich für Besucher nichts. Aufbewahrung ist aus, Alarm ebenfalls.
+- Wer die Aufbewahrung einschaltet, ergänzt die Datenschutzerklärung (Baustein in `docs/datenschutz.md`).
+
 ## [0.41.0] – 2026-12-20
 
 ### Hinzugefügt
