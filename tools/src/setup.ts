@@ -83,7 +83,8 @@ export async function setup(flags: Flags): Promise<void> {
     toml = setVar(toml, "BOOTSTRAP_ADMIN_EMAIL", admin.toLowerCase());
   }
 
-  const domain = str(flags.domain) ?? (await ask("  Eigene Domain für den Worker (leer: nur workers.dev)", undefined, interactive));
+  const currentDomain = /^https:\/\/([^/]+)/.exec(getVar(toml, "PUBLIC_BASE_URL") ?? "")?.[1];
+  const domain = str(flags.domain) ?? (await ask("  Eigene Domain für den Worker (leer: nur workers.dev)", currentDomain, interactive));
   if (domain) {
     if (!isHostname(domain)) throw new Error("--domain: Hostname ohne https://, z. B. f.example.de");
     toml = setCustomDomain(toml, domain);
