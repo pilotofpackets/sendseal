@@ -51,7 +51,10 @@ export interface Env {
   UPDATE_CHECK?: string;
   /** Secret (optional): Token des eigenen Telegram-Bots (von @BotFather) */
   TELEGRAM_BOT_TOKEN?: string;
-  /** Impressum (/impressum, /imprint): Name bzw. Firma – ohne diesen Wert gibt es keine Impressumsseite */
+  /**
+   * Impressum (/impressum, /imprint) – ab v0.47 als Worker-Secrets je Installation (pnpm cli imprint),
+   * nicht in wrangler.toml. Name bzw. Firma; ohne diesen Wert gibt es keine Impressumsseite.
+   */
   IMPRINT_NAME?: string;
   /** Impressum: Anschrift, Zeilen mit \n getrennt */
   IMPRINT_ADDRESS?: string;
@@ -62,6 +65,8 @@ export interface Env {
   IMPRINT_EMAIL_EN?: string;
   IMPRINT_PHONE?: string;
   IMPRINT_FAX?: string;
+  /** "off": bewusst ohne Impressum (z. B. weil SendSeal keine eigenen Seiten zeigt); sonst verlangt der Deploy die Angaben */
+  IMPRINT?: string;
   /** optional: Link zur Datenschutzerklärung (https://…), PRIVACY_URL_EN für Englisch */
   PRIVACY_URL?: string;
   PRIVACY_URL_EN?: string;

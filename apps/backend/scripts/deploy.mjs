@@ -7,6 +7,8 @@
  *   Erstinstallation:       1. deploy – legt D1, KV und Queues automatisch an (Wrangler-Provisioning)
  *                           2. Migrationen
  *
+ * Vorher: Ohne Impressum (Worker-Secrets IMPRINT_*, siehe checkImprint) oder IMPRINT = "off" bricht der Deploy ab.
+ *
  * Umgebungsvariablen:
  *   SENDSEAL_SECRETS_FILE  JSON-Datei mit Secrets, die mit dieser Version hochgeladen werden (--secrets-file).
  *                          Ergänzend: vorhandene Secrets bleiben erhalten. Wird von „pnpm cli setup" benutzt.
@@ -15,7 +17,7 @@
  * --dry-run zeigt nur die Schritte und baut das Worker-Bundle, ohne etwas hochzuladen.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -64,6 +66,34 @@ function databaseExists() {
   console.error(`✘ Konnte die D1-Datenbank nicht prüfen:\n${res.out.trim()}`);
   console.error("\nAngemeldet? pnpm --filter @sendseal/backend exec wrangler login");
   process.exit(1);
+}
+
+/**
+ * Impressum ist Pflicht: Die Angaben gehören jeder Installation (Worker-Secrets IMPRINT_*, pnpm cli setup/imprint),
+ * im Repository ist keins vorbelegt. Bewusst ohne: IMPRINT = "off" in wrangler.toml.
+ */
+function checkImprint() {
+  const toml = readFileSync(resolve(BACKEND, "wrangler.toml"), "utf8");
+  if (/^\s*IMPRINT\s*=\s*"off"/m.test(toml)) return true;
+  if (/^\s*IMPRINT_NAME\s*=\s*"[^"]+"/m.test(toml)) return true; // eigene Wahl: als Variable eingetragen
+  const file = process.env.SENDSEAL_SECRETS_FILE;
+  if (file && existsSync(file) && JSON.parse(readFileSync(file, "utf8")).IMPRINT_NAME) return true;
+  if (dryRun) return false; // ohne Verbindung zu Cloudflare nicht prüfbar
+  const res = wrangler(["secret", "list", "--format", "json"], { capture: true });
+  return res.ok && /"name"\s*:\s*"IMPRINT_NAME"/.test(res.out);
+}
+
+if (!checkImprint()) {
+  const msg = [
+    "Für diese Installation ist kein Impressum hinterlegt.",
+    "  Angeben:           pnpm cli imprint        (oder pnpm cli setup)",
+    '  Bewusst ohne:      IMPRINT = "off" in apps/backend/wrangler.toml',
+  ].join("\n");
+  if (!dryRun) {
+    console.error(`✘ ${msg}`);
+    process.exit(1);
+  }
+  console.warn(`⚠ ${msg}\n  (dry-run: geht trotzdem weiter)`);
 }
 
 const deployArgs = ["deploy"];

@@ -31,15 +31,11 @@ MAIL_FROM = "formular@sendseal.de"
 # ACCESS_TEAM_DOMAIN = "meinteam.cloudflareaccess.com"
 # ACCESS_AUD = "<Application Audience (AUD) Tag>"
 # BOOTSTRAP_ADMIN_EMAIL = "du@sendseal.de"
-# Impressum unter /impressum (Deutsch) und /imprint (Englisch). Ohne IMPRINT_NAME gibt es keine Seite.
-# Eigene Installation: mit eigenen Angaben ersetzen (pnpm cli setup fragt danach).
-IMPRINT_NAME = "Niklas Temp"
-IMPRINT_ADDRESS = "Bockeldamm 50\n59199 Bönen"
-IMPRINT_COUNTRY = "DE"
-IMPRINT_EMAIL = "kontakt@niklastemp.de"
-IMPRINT_EMAIL_EN = "contact@niklastemp.com"
-IMPRINT_PHONE = "+49 2383 6139001"
-IMPRINT_FAX = "+49 2383 6139002"
+# Impressum unter /impressum (Deutsch) und /imprint (Englisch): Die Angaben gehören jeder Installation selbst
+# und stehen deshalb NICHT hier, sondern als Worker-Secrets im eigenen Cloudflare-Konto (IMPRINT_NAME,
+# IMPRINT_ADDRESS, IMPRINT_EMAIL, …). pnpm cli setup fragt sie ab, ändern mit: pnpm cli imprint
+# Der Deploy bricht ohne Impressum ab. Bewusst ohne (SendSeal zeigt dann keine Impressumsseite):
+# IMPRINT = "off"
 # Link zur Datenschutzerklärung (https://…), PRIVACY_URL_EN für Englisch
 # PRIVACY_URL = "https://sendseal.de/datenschutz"
 # Telegram: Benutzername des eigenen Bots (optional, spart einen API-Aufruf)

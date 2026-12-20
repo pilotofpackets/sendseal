@@ -1,8 +1,9 @@
 /**
  * Impressum der Installation: GET /impressum (Deutsch, maßgeblich) und GET /imprint (Englisch, Übersetzung).
  *
- * Die Angaben kommen aus Variablen in wrangler.toml (IMPRINT_*), damit jede Installation ihr eigenes
- * Impressum hat. Ohne IMPRINT_NAME gibt es keine Seite (404); gehostete Seiten verlinken dann auch keins.
+ * Die Angaben (IMPRINT_*) gehören jeder Installation selbst: pnpm cli setup bzw. pnpm cli imprint legt sie als
+ * Worker-Secrets an, sie stehen nicht im Repository. Ohne IMPRINT_NAME oder mit IMPRINT = "off" gibt es keine
+ * Seite (404); gehostete Seiten verlinken dann auch keins.
  */
 import { Hono } from "hono";
 import type { AppEnv, Env } from "./env.js";
@@ -79,7 +80,7 @@ const T = {
 
 /** Pfad des Impressums in der gewünschten Sprache, null ohne Angaben. */
 export function imprintPath(env: Env, lang: LegalLang = "de"): string | null {
-  if (!env.IMPRINT_NAME?.trim()) return null;
+  if (!env.IMPRINT_NAME?.trim() || env.IMPRINT?.trim() === "off") return null;
   return lang === "en" ? "/imprint" : "/impressum";
 }
 
@@ -105,7 +106,7 @@ function line(label: string, value: string, href?: string): string {
 
 export function imprintPage(env: Env, lang: LegalLang): Response | null {
   const name = env.IMPRINT_NAME?.trim();
-  if (!name) return null;
+  if (!name || !imprintPath(env)) return null;
   const t = T[lang];
   const address = (env.IMPRINT_ADDRESS ?? "")
     .split(/\n|\\n/)
