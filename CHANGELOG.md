@@ -2,6 +2,21 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.44.0] – 2026-12-20
+
+### Hinzugefügt
+- **Konfiguration als Datei:** Formulare (mit Routen, Filtern, Spam-Score, Gestaltung und öffentlichen Schlüsseln), Kanäle und Systemeinstellungen als JSON exportieren und wieder einspielen. Die IDs bleiben erhalten, eingebundene Formulare laufen nach einem Umzug weiter. Einsendungen stehen nie in der Datei.
+- **Dashboard → Sicherung:** Export mit verschlüsselten Zugangsdaten (gleicher `SECRETS_KEY`) oder ganz ohne (z. B. für Git). Import mit Probelauf: zuerst wird angezeigt, was neu angelegt und was überschrieben wird.
+- **CLI:** `config:export --user E [--secrets encrypted|plain|none] [--out datei]` und `config:apply --user E --file datei [--dry-run] [--remote]`. Klartext-Export (für einen Umzug mit neuem Schlüssel) gibt es nur hier, die Datei bekommt die Rechte 600.
+- **API:** `GET /api/config/export`, `POST /api/config/import` (`dryRun`). Der Import läuft als ein D1-Batch: entweder alles oder nichts. Fehler nennen den Pfad in der Datei.
+
+### Geändert
+- Die Prüfung öffentlicher Schlüssel (PGP und Web) liegt jetzt in `@sendseal/shared`, damit Worker und CLI dieselbe nutzen.
+
+### Hinweis
+- Import-Regel: Upsert nach ID, es wird nichts gelöscht, was nicht in der Datei steht. Für Formulare aus der Datei gelten Routen und Schlüssel danach genau wie in der Datei.
+- Auf dem Workers-Free-Plan erlaubt ein Aufruf nur etwa 50 Datenbank-Abfragen. Große Importe daher mit der CLI einspielen.
+
 ## [0.43.0] – 2026-12-20
 
 ### Hinzugefügt
