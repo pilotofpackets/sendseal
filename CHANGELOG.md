@@ -2,6 +2,12 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.50.1] – 2026-12-20
+
+### Geändert
+
+- `IMPRESSUM.md` ist jetzt eine Vorlage mit Platzhaltern, ohne persönliche Angaben. Das Impressum einer Installation wird bei der Installation gesetzt (Einrichtungsseite des Deploy-Buttons oder `pnpm cli setup`).
+
 ## [0.50.0] – 2026-12-20
 
 ### Dokumentation
@@ -198,7 +204,7 @@ Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://kee
 ## [0.36.0] – 2026-12-20
 
 ### Hinzugefügt
-- **Impressum** unter `/impressum` (Deutsch, maßgeblich) und `/imprint` (Englisch, mit Übersetzungshinweis). Angaben aus `IMPRINT_NAME`, `IMPRINT_ADDRESS`, `IMPRINT_COUNTRY`, `IMPRINT_EMAIL` (`IMPRINT_EMAIL_EN`), `IMPRINT_PHONE`, `IMPRINT_FAX` in `wrangler.toml`. Texte wie auf niklastemp.de (Haftung, Links, Urheberrecht, KI-Nutzung), Rechtsgrundlagen auf das DDG aktualisiert.
+- **Impressum** unter `/impressum` (Deutsch, maßgeblich) und `/imprint` (Englisch, mit Übersetzungshinweis). Angaben aus `IMPRINT_NAME`, `IMPRINT_ADDRESS`, `IMPRINT_COUNTRY`, `IMPRINT_EMAIL` (`IMPRINT_EMAIL_EN`), `IMPRINT_PHONE`, `IMPRINT_FAX` in `wrangler.toml`. Texte zu Haftung, Links, Urheberrecht und KI-Nutzung, Rechtsgrundlagen auf das DDG aktualisiert.
 - Die Formularseite `/f/<id>` verlinkt Impressum und optional die Datenschutzerklärung (`PRIVACY_URL`, `PRIVACY_URL_EN`) in der Fußzeile, die Startseite `/` nennt beide Adressen.
 - `pnpm cli setup` fragt die Impressumsangaben ab (`--imprint-name`, `--imprint-address`, `--imprint-email`, `--imprint-phone`).
 - `IMPRESSUM.md` im Repository, Deutsch und Englisch.

@@ -129,4 +129,4 @@ Noch nicht festgelegt.
 
 ## Impressum
 
-[Impressum · Imprint](IMPRESSUM.md)
+[Impressum · Imprint](IMPRESSUM.md): Vorlage mit Platzhaltern. Das Impressum einer Installation wird bei der Installation gesetzt.
