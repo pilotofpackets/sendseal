@@ -3,7 +3,8 @@
 //   releases/v<VERSION>/embed.js   exakt die Datei, deren Hash Webseiten per SRI festschreiben
 //   releases/pgp-<hash>.js         openpgp-Bundle (nur neu, wenn es sich ändert)
 //   releases/hpke-<hash>.js        HPKE-Bundle für den Web-Modus (dito)
-//   releases/widget-<hash>.js      Kontakt-Widget (dito)
+//   releases/widget-<hash>.js      fertige Formulare (dito)
+//   releases/widget-<hash>.css     deren CSS (dito)
 //   releases/manifest.json         alle Versionen mit integrity-Werten
 //
 // Aufruf nach jedem Versionssprung:  pnpm --filter @sendseal/embed release
@@ -32,7 +33,7 @@ if (existsSync(embedPath)) {
   console.info(`veröffentlicht: ${embedPath}`);
 }
 
-for (const [file, bytes] of [[out.pgpFile, out.pgp], [out.hpkeFile, out.hpke], [out.widgetFile, out.widget]]) {
+for (const [file, bytes] of [[out.pgpFile, out.pgp], [out.hpkeFile, out.hpke], [out.widgetFile, out.widget], [out.cssFile, out.css]]) {
   const path = `releases/${file}`;
   if (!existsSync(path)) {
     writeFileSync(path, bytes);
@@ -47,6 +48,7 @@ manifest.versions[version] = {
   pgp: { path: `/v/${out.pgpFile}`, integrity: out.pgpIntegrity },
   hpke: { path: `/v/${out.hpkeFile}`, integrity: out.hpkeIntegrity },
   widget: { path: `/v/${out.widgetFile}`, integrity: out.widgetIntegrity },
+  "widget.css": { path: `/v/${out.cssFile}`, integrity: out.cssIntegrity },
 };
 const semver = (v) => v.split(".").map(Number);
 const newer = (a, b) => { const [x, y] = [semver(a), semver(b)]; for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };

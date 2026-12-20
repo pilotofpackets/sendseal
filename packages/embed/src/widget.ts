@@ -17,42 +17,6 @@
 import { DEFAULT_UI, TEXTS, pickLang, type Lang } from "@sendseal/shared";
 import type { UiConfig, UiOptions } from "./globals.js";
 
-const CSS = `
-.ssw-scope{--ssw-accent:#9f2a2a;--ssw-bg:#fffdf8;--ssw-ink:#1f1c17;--ssw-muted:#6b645a;--ssw-line:#e4ddd0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ssw-ink)}
-@media (prefers-color-scheme:dark){.ssw-scope{--ssw-bg:#1d1b18;--ssw-ink:#f1ece3;--ssw-muted:#a69f94;--ssw-line:#3a362f}}
-.ssw-scope *{box-sizing:border-box}
-.ssw-root{position:fixed;bottom:20px;z-index:2147483000}
-.ssw-root.ssw-right{right:20px}.ssw-root.ssw-left{left:20px}
-.ssw-btn{display:inline-flex;align-items:center;gap:.5em;border:0;border-radius:999px;padding:.8em 1.2em;background:var(--ssw-accent);color:#fff;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 8px 24px #0000002e}
-.ssw-scope :focus-visible{outline:3px solid color-mix(in srgb,var(--ssw-accent) 45%,transparent);outline-offset:2px}
-.ssw-panel{position:absolute;bottom:64px;width:min(360px,calc(100vw - 40px));max-height:min(640px,calc(100vh - 110px));overflow:auto;background:var(--ssw-bg);border:1px solid var(--ssw-line);border-radius:14px;box-shadow:0 18px 50px #00000040;padding:18px}
-.ssw-right .ssw-panel{right:0}.ssw-left .ssw-panel{left:0}
-.ssw-panel[hidden]{display:none}
-.ssw-inline{background:var(--ssw-bg);border:1px solid var(--ssw-line);border-radius:14px;padding:20px;max-width:34rem}
-.ssw-inline.ssw-hosted{max-width:none}
-.ssw-inline>h2{font-size:1.2em;margin:0 0 12px}
-.ssw-dialog{border:1px solid var(--ssw-line);border-radius:14px;padding:20px;width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 48px);background:var(--ssw-bg);color:var(--ssw-ink);box-shadow:0 18px 50px #00000059}
-.ssw-dialog::backdrop{background:#0000008c}
-.ssw-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px}
-.ssw-head h2{font-size:1.1em;margin:0}
-.ssw-intro{margin:0 0 14px;color:var(--ssw-muted);white-space:pre-line}
-.ssw-x{border:0;background:none;color:var(--ssw-muted);font-size:1.4em;line-height:1;cursor:pointer;padding:4px}
-.ssw-form label{display:block;margin:0 0 10px;font-size:.88em;font-weight:600}
-.ssw-form input:not([type=checkbox]),.ssw-form textarea{display:block;width:100%;margin-top:4px;padding:.6em .7em;border:1px solid var(--ssw-line);border-radius:8px;background:transparent;color:inherit;font:inherit;font-weight:400}
-.ssw-form input[type=file]{padding:.45em}
-.ssw-form textarea{min-height:110px;resize:vertical}
-.ssw-form .ssw-check{display:flex;gap:.55em;align-items:flex-start;font-weight:400}
-.ssw-form .ssw-check input{margin-top:.25em;accent-color:var(--ssw-accent)}
-.ssw-form .ssw-check a{color:var(--ssw-accent)}
-.ssw-send{width:100%;justify-content:center;border-radius:8px;box-shadow:none;margin-top:4px}
-.ssw-send:disabled{opacity:.6;cursor:progress}
-.ssw-form [data-sendseal-status]{margin:10px 0 0;font-size:.9em;color:var(--ssw-muted)}
-.ssw-form [data-sendseal-status][data-state=success]{color:#2f7a3e}
-.ssw-form [data-sendseal-status][data-state=error]{color:var(--ssw-accent)}
-.ssw-note{margin:10px 0 0;font-size:.78em;color:var(--ssw-muted)}
-.ssw-ts{margin:8px 0}
-@media (prefers-reduced-motion:no-preference){.ssw-panel,.ssw-dialog[open]{animation:ssw-in .16s ease-out}@keyframes ssw-in{from{opacity:0;transform:translateY(8px)}}}
-`;
 
 const ICON =
   '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"/></svg>';
@@ -67,9 +31,19 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string,
   return e;
 }
 
-function injectCss(): void {
-  if (document.getElementById("ssw-css")) return;
-  document.head.appendChild(el("style", { id: "ssw-css" }, CSS));
+/**
+ * CSS einfügen. Standard ist ein <style>-Element (braucht style-src 'unsafe-inline').
+ * data-css="link": <link> auf die unveränderliche CSS-Datei mit SRI – CSP braucht nur style-src <SendSeal-Domain>.
+ * data-css="none": nichts einfügen, die Seite bindet widget.css selbst ein (z. B. von der eigenen Domain).
+ */
+function injectCss(opts: UiOptions): void {
+  if (opts.css === "none" || document.getElementById("ssw-css")) return;
+  if (opts.css === "link") {
+    const href = new URL(__WIDGET_CSS_PATH__, opts.assetBase || opts.endpoint + "/").toString();
+    document.head.appendChild(el("link", { id: "ssw-css", rel: "stylesheet", href, integrity: __WIDGET_CSS_INTEGRITY__, crossorigin: "anonymous" }));
+    return;
+  }
+  document.head.appendChild(el("style", { id: "ssw-css" }, __WIDGET_CSS__));
 }
 
 let turnstileLoading: Promise<void> | null = null;
@@ -203,7 +177,7 @@ function scope(node: HTMLElement, cfg: UiConfig): void {
 async function inline(container: HTMLElement, opts: UiOptions): Promise<void> {
   if (container.dataset.sendsealMounted) return;
   container.dataset.sendsealMounted = "1";
-  injectCss();
+  injectCss(opts);
   const { cfg, info } = await resolve(opts);
   const card = el("div", { class: `ssw-inline${opts.hosted ? " ssw-hosted" : ""}` });
   scope(card, cfg);
@@ -219,7 +193,7 @@ async function inline(container: HTMLElement, opts: UiOptions): Promise<void> {
 function popup(trigger: HTMLElement, opts: UiOptions): void {
   if (trigger.dataset.sendsealMounted) return;
   trigger.dataset.sendsealMounted = "1";
-  injectCss();
+  injectCss(opts);
   let dialog: HTMLDialogElement | null = null;
   let renderTurnstile = () => {};
   const build = async () => {
@@ -268,7 +242,7 @@ function popup(trigger: HTMLElement, opts: UiOptions): void {
 /** Schwebender Button unten rechts/links mit Formular im Panel */
 async function mount(opts: UiOptions): Promise<void> {
   if (document.querySelector(".ssw-root")) return;
-  injectCss();
+  injectCss(opts);
   const { cfg, info } = await resolve(opts);
   const root = el("div", { class: `ssw-root ssw-${opts.position === "left" ? "left" : "right"}` });
   scope(root, cfg);
