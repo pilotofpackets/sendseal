@@ -12,28 +12,9 @@
   import Failures from "./views/Failures.svelte";
   import Stats from "./views/Stats.svelte";
   import Backup from "./views/Backup.svelte";
-  import { api, type UpdateStatus } from "./lib/api.js";
+  import UpdateNotice from "./components/UpdateNotice.svelte";
 
   loadSession();
-
-  // Update-Hinweis für Admins; „Später“ blendet ihn bis zur nächsten neuen Version aus
-  const DISMISS_KEY = "sendseal.update.dismissed";
-  let update = $state<UpdateStatus | null>(null);
-  let dismissed = $state(localStorage.getItem(DISMISS_KEY));
-  let updateLoaded = false;
-  $effect(() => {
-    if (session.current.status !== "ready" || !isAdmin() || updateLoaded) return;
-    updateLoaded = true;
-    api.update().then(
-      (u) => (update = u),
-      () => {}, // still: ohne Verbindung eben kein Hinweis
-    );
-  });
-  function dismissUpdate() {
-    if (!update?.latest) return;
-    localStorage.setItem(DISMISS_KEY, update.latest);
-    dismissed = update.latest;
-  }
 
   const nav = $derived([
     { path: "/forms", label: "Formulare" },
@@ -90,16 +71,7 @@
         </div>
       {/if}
 
-      {#if update?.newer && update.latest !== dismissed}
-        <div class="notice info update" role="status">
-          <div>
-            <strong>SendSeal v{update.latest} ist verfügbar</strong> (hier läuft v{update.current}).
-            {#if update.changelogUrl}<a href={update.changelogUrl} target="_blank" rel="noopener noreferrer">Was ist neu?</a>{/if}
-            Aktualisieren: <code>git pull && pnpm install && pnpm --filter @sendseal/backend run deploy</code> – Migrationen spielt der Deploy mit ein.
-          </div>
-          <button class="btn ghost sm" onclick={dismissUpdate}>Später</button>
-        </div>
-      {/if}
+      <UpdateNotice />
 
       {#if section === "forms" && router.segments[1]}
         {#key router.segments[1]}
@@ -218,12 +190,6 @@
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
-  }
-  .update {
-    display: flex;
-    gap: 1rem;
-    align-items: flex-start;
-    justify-content: space-between;
   }
   footer {
     margin-top: auto;

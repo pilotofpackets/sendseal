@@ -25,6 +25,22 @@ export interface UpdateStatus {
   error: string | null;
 }
 
+export interface InstallAttempt {
+  version: string;
+  at: string;
+  by: "cron" | "admin";
+  buildUuid: string | null;
+  error: string | null;
+}
+
+/** Automatische Updates per Deploy Hook (ab Server v0.49.0) */
+export interface AutoUpdateInfo {
+  configured: boolean;
+  invalid: boolean;
+  enabled: boolean;
+  last: InstallAttempt | null;
+}
+
 export interface ConfigImportResult {
   dryRun: boolean;
   applied: boolean;
@@ -403,7 +419,8 @@ export const api = {
   },
 
   /** nur Admins; null = Update-Prüfung abgeschaltet */
-  update: () => get<{ update: UpdateStatus | null }>("/update").then((r) => r.update),
+  update: () => get<{ update: UpdateStatus | null; autoUpdate?: AutoUpdateInfo }>("/update"),
+  installUpdate: () => post<{ attempt: InstallAttempt }>("/update/install").then((r) => r.attempt),
 
   config: {
     /** Konfiguration als Datei (die Antwort ist die Datei selbst, kein { ok }) */
