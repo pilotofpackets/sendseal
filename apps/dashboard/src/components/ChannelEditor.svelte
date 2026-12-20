@@ -1,9 +1,10 @@
 <script lang="ts">
   import { api, type Channel, type ChannelType, type TelegramLink as Link } from "../lib/api.js";
-  import { CHANNEL_SPECS, buildConfig, randomSecret } from "../lib/channels.js";
+  import { CHANNEL_SPECS, buildConfig } from "../lib/channels.js";
   import { CHANNEL_LABEL } from "../lib/format.js";
   import { isAdmin, me } from "../lib/session.svelte.js";
   import { toast, toastError } from "../lib/toast.svelte.js";
+  import ChannelConfigFields from "./ChannelConfigFields.svelte";
   import Modal from "./Modal.svelte";
   import OwnerSelect from "./OwnerSelect.svelte";
   import TelegramLink from "./TelegramLink.svelte";
@@ -42,13 +43,6 @@
     error = null;
     link = null;
     tgMode = "link";
-  });
-
-  // Auswahlfelder mit dem ersten Wert vorbelegen
-  $effect(() => {
-    for (const f of CHANNEL_SPECS[type].fields) {
-      if (f.input === "select" && !values[f.key] && f.options?.length) values[f.key] = f.options[0]!.value;
-    }
   });
 
   async function submit(e: SubmitEvent) {
@@ -147,30 +141,7 @@
       {/if}
     {:else if replaceConfig}
       <p class="faint small">{spec.help}</p>
-      {#each spec.fields as f (f.key)}
-        <label class="field">
-          <span class="field-label">{f.label}</span>
-          {#if f.input === "secret" && f.key === "secret"}
-            <div class="row nowrap">
-              <input type="text" class="mono" bind:value={values[f.key]} required={f.required} minlength="16" spellcheck="false" />
-              <button type="button" class="btn sm" onclick={() => (values[f.key] = randomSecret())}>Erzeugen</button>
-            </div>
-          {:else if f.input === "secret"}
-            <input type="url" class="mono" bind:value={values[f.key]} required={f.required} placeholder={f.placeholder} spellcheck="false" />
-          {:else if f.input === "select"}
-            <select bind:value={values[f.key]} required={f.required}>
-              {#each f.options ?? [] as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
-            </select>
-          {:else if f.input === "password"}
-            <input type="password" bind:value={values[f.key]} required={f.required} autocomplete="new-password" spellcheck="false" />
-          {:else if f.input === "number"}
-            <input type="text" inputmode="numeric" pattern="-?[0-9]+" bind:value={values[f.key]} required={f.required} placeholder={f.placeholder} />
-          {:else}
-            <input type={f.input} bind:value={values[f.key]} required={f.required} placeholder={f.placeholder} spellcheck="false" />
-          {/if}
-          {#if f.hint}<span class="field-hint">{f.hint}</span>{/if}
-        </label>
-      {/each}
+      <ChannelConfigFields {type} bind:values />
       <p class="faint small">🔒 Wird verschlüsselt gespeichert und nie wieder im Klartext angezeigt.</p>
     {/if}
 
@@ -218,8 +189,5 @@
   }
   .type:has(input:focus-visible) {
     outline: 3px solid var(--focus);
-  }
-  .nowrap {
-    flex-wrap: nowrap;
   }
 </style>

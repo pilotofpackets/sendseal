@@ -447,6 +447,11 @@ export interface ImportContext {
   allowSettings: boolean;
   /** R2-Bucket für Datei-Uploads vorhanden? false = Hinweis bei Formularen mit Uploads */
   filesAvailable?: boolean;
+  /**
+   * Probelauf: Neue Kanäle ohne lesbare Zugangsdaten nicht ablehnen, sondern in missingConfig melden,
+   * damit das Dashboard danach fragen kann. Beim echten Import bleibt es ein Fehler.
+   */
+  collectMissingConfig?: boolean;
   /** Klartext-Konfiguration eines Kanals prüfen (Adapter.parseConfig); wirft bei Fehlern */
   parseChannelConfig: (type: ChannelType, raw: unknown) => unknown;
   encrypt: (config: unknown, channelId: string) => Promise<string>;
@@ -460,8 +465,18 @@ export interface SqlStatement {
   params: SqlParam[];
 }
 
+/** Kanal, für den beim Import Zugangsdaten fehlen */
+export interface MissingConfig {
+  id: string;
+  type: ChannelType;
+  label: string;
+  /** none: Datei ohne Zugangsdaten; other_key: mit einem anderen SECRETS_KEY verschlüsselt */
+  reason: "none" | "other_key";
+}
+
 export interface ImportPlan {
   statements: SqlStatement[];
+  missingConfig: MissingConfig[];
   summary: {
     channels: { created: string[]; updated: string[] };
     forms: { created: string[]; updated: string[] };
@@ -491,6 +506,7 @@ export async function planImport(file: ConfigFile, ctx: ImportContext): Promise<
   const existingForms = new Map(ctx.existing.forms.map((f) => [f.id, f.user_id]));
   const existingChannels = new Map(ctx.existing.channels.map((c) => [c.id, c]));
   const existingKeys = new Map(ctx.existing.keys.map((k) => [k.id, k.form_id]));
+  const missingConfig: MissingConfig[] = [];
 
   // Kanäle
   for (const [i, ch] of file.channels.entries()) {
@@ -498,6 +514,7 @@ export async function planImport(file: ConfigFile, ctx: ImportContext): Promise<
     const old = existingChannels.get(ch.id);
     if (old && old.user_id !== ctx.userId) fail(p, "die ID gehört einem anderen Benutzer");
     let encrypted: string | null = null;
+    let otherKey = false;
     if (ch.config !== undefined) {
       encrypted = await ctx.encrypt(checkConfig(ctx, ch.type, ch.config, p), ch.id);
     } else if (ch.configEncrypted !== undefined) {
@@ -505,18 +522,33 @@ export async function planImport(file: ConfigFile, ctx: ImportContext): Promise<
       try {
         plain = await ctx.decrypt(ch.configEncrypted, ch.id);
       } catch {
-        fail(p, "configEncrypted lässt sich nicht entschlüsseln – anderer SECRETS_KEY? Dann mit Klartext-config importieren.");
+        otherKey = true;
       }
-      checkConfig(ctx, ch.type, plain, p);
-      encrypted = ch.configEncrypted;
+      if (!otherKey) {
+        checkConfig(ctx, ch.type, plain, p);
+        encrypted = ch.configEncrypted;
+      }
     }
     if (old) {
       if (old.type !== ch.type && encrypted === null) fail(p, `Typ ${old.type} → ${ch.type} geht nur mit neuer config`);
+      if (otherKey) warnings.push(`${ch.id}: Zugangsdaten mit einem anderen SECRETS_KEY verschlüsselt – die vorhandenen bleiben erhalten.`);
       if (encrypted === null) add("UPDATE channels SET label = ?1 WHERE id = ?2", ch.label, ch.id);
       else add("UPDATE channels SET type = ?1, label = ?2, config_encrypted = ?3 WHERE id = ?4", ch.type, ch.label, encrypted, ch.id);
       summary.channels.updated.push(ch.id);
     } else {
-      if (encrypted === null) fail(p, "neuer Kanal braucht config (Export ohne Geheimnisse lässt sich nur auf bestehende Kanäle anwenden)");
+      if (encrypted === null) {
+        if (ctx.collectMissingConfig) {
+          missingConfig.push({ id: ch.id, type: ch.type, label: ch.label, reason: otherKey ? "other_key" : "none" });
+          summary.channels.created.push(ch.id);
+          continue;
+        }
+        fail(
+          p,
+          otherKey
+            ? "Zugangsdaten mit einem anderen SECRETS_KEY verschlüsselt – im Dashboard beim Import neu eingeben oder als Klartext-config ergänzen"
+            : "neuer Kanal ohne Zugangsdaten – im Dashboard beim Import eingeben oder config in der Datei ergänzen",
+        );
+      }
       // wie beim Anlegen über Dashboard/CLI: Ziele gehören dem Betreiber selbst
       add(
         `INSERT INTO channels (id, user_id, type, label, config_encrypted, verified_at) VALUES (?1, ?2, ?3, ?4, ?5, ${NOW})`,
@@ -649,7 +681,7 @@ export async function planImport(file: ConfigFile, ctx: ImportContext): Promise<
     }
   }
 
-  return { statements: st, summary, warnings, formIds: file.forms.map((f) => f.id) };
+  return { statements: st, missingConfig, summary, warnings, formIds: file.forms.map((f) => f.id) };
 }
 
 function checkConfig(ctx: ImportContext, type: ChannelType, raw: unknown, path: string): unknown {

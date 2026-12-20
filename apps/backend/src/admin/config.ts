@@ -93,6 +93,7 @@ configApi.post("/import", async (c) => {
       userId,
       allowSettings: isAdmin(c.get("user")),
       filesAvailable: Boolean(c.env.FILES),
+      collectMissingConfig: dryRun,
       existing: {
         forms: forms!.results as { id: string; user_id: string }[],
         channels: channels!.results as { id: string; user_id: string; type: string }[],
@@ -120,5 +121,14 @@ configApi.post("/import", async (c) => {
     "config_import",
     JSON.stringify({ user: userId, dryRun, statements: plan.statements.length, forms: plan.formIds.length, settings: plan.summary.settings }),
   );
-  return c.json({ ok: true, dryRun, applied: !dryRun, summary: plan.summary, warnings: plan.warnings, statements: plan.statements.length });
+  return c.json({
+    ok: true,
+    dryRun,
+    applied: !dryRun,
+    summary: plan.summary,
+    /** nur im Probelauf: Kanäle, deren Zugangsdaten vor dem Übernehmen eingegeben werden müssen */
+    missingConfig: plan.missingConfig,
+    warnings: plan.warnings,
+    statements: plan.statements.length,
+  });
 });

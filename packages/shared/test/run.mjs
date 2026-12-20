@@ -395,10 +395,19 @@ await at("Import-Plan: Geheimnisse verschlüsselt, ohne oder mit falschem Schlü
   const plan = await planImport(parseConfigFile(enc), ctxOf());
   assert.ok(plan.statements[0].params.includes(enc.channels[0].configEncrypted));
   enc.channels[0].configEncrypted = "enc(anderer:{})";
-  await assert.rejects(() => planImport(parseConfigFile(enc), ctxOf()), /nicht entschlüsseln/);
+  await assert.rejects(() => planImport(parseConfigFile(enc), ctxOf()), /anderen SECRETS_KEY/);
+  const other = await planImport(parseConfigFile(enc), { ...ctxOf(), collectMissingConfig: true });
+  assert.deepEqual(other.missingConfig, [{ id: "ch_neu00001", type: "webhook", label: "Hook", reason: "other_key" }]);
+  const kept = await planImport(parseConfigFile(enc), ctxOf({ channels: [{ id: "ch_neu00001", user_id: "u_me", type: "webhook" }] }));
+  assert.match(kept.warnings.join(" "), /vorhandenen bleiben erhalten/);
   const none = fileOf();
   delete none.channels[0].config;
-  await assert.rejects(() => planImport(parseConfigFile(none), ctxOf()), /neuer Kanal braucht config/);
+  await assert.rejects(() => planImport(parseConfigFile(none), ctxOf()), /ohne Zugangsdaten/);
+  // Probelauf: fehlende Zugangsdaten melden statt abbrechen, Routen darauf bleiben gültig
+  const ask = await planImport(parseConfigFile(none), { ...ctxOf(), collectMissingConfig: true });
+  assert.deepEqual(ask.missingConfig, [{ id: "ch_neu00001", type: "webhook", label: "Hook", reason: "none" }]);
+  assert.equal(ask.summary.routes, 1);
+  assert.ok(!ask.statements.some((x) => x.sql.startsWith("INSERT INTO channels")));
   const keep = await planImport(parseConfigFile(none), ctxOf({ channels: [{ id: "ch_neu00001", user_id: "u_me", type: "webhook" }] }));
   assert.equal(keep.statements[0].sql, "UPDATE channels SET label = ?1 WHERE id = ?2");
   const badCfg = fileOf();

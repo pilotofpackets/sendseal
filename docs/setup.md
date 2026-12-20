@@ -551,7 +551,7 @@ Datenschutz: Anhänge sind personenbezogene Daten. Die Aufbewahrungsdauer gehör
 
 Ab v0.44 lassen sich Formulare, Kanäle, Routen, Filter, Gestaltung, öffentliche Schlüssel und die Systemeinstellungen als JSON-Datei sichern und wieder einspielen. Die IDs bleiben dabei erhalten, eingebundene Formulare laufen nach einem Umzug also unverändert weiter. Einsendungen stehen nie in der Datei.
 
-**Im Dashboard:** *Sicherung* → Exportieren (Zugangsdaten der Kanäle verschlüsselt oder ohne) bzw. Importieren mit Probelauf.
+**Im Dashboard:** *Sicherung* → Exportieren (Zugangsdaten der Kanäle verschlüsselt oder ohne) bzw. Importieren mit Probelauf. Fehlen in der Datei Zugangsdaten für neue Kanäle, etwa nach einem Export ohne Zugangsdaten oder beim Umzug auf eine Installation mit anderem `SECRETS_KEY`, fragt der Probelauf sie pro Kanal ab.
 
 **Mit der CLI:**
 

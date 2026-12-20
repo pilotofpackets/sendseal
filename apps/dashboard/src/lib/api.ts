@@ -35,6 +35,8 @@ export interface ConfigImportResult {
     routes: number;
     settings: boolean;
   };
+  /** nur im Probelauf: Kanäle ohne (lesbare) Zugangsdaten */
+  missingConfig: { id: string; type: ChannelType; label: string; reason: "none" | "other_key" }[];
   warnings: string[];
   statements: number;
 }
