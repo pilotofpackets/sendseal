@@ -74,7 +74,7 @@ Umgesetzt und lokal getestet (`wrangler dev`, Headless-Chromium). **Offen:** ers
 
 | Version | Inhalt | Status |
 |---|---|---|
-| `v0.36.0` | **Impressum** auf Deutsch und Englisch (`/impressum`, `/imprint`, Repository) | ⏳ |
+| `v0.36.0` | **Impressum** auf Deutsch und Englisch (`/impressum`, `/imprint`, Repository) | ✅ |
 | `v0.37.0` | **Kanäle Signal und ntfy** | ⏳ |
 | `v0.38.0` | **Mehrere Empfänger und CC** für E-Mail und SMTP | ⏳ |
 | `v0.39.0` | **Mehrsprachige Formulare** (Deutsch/Englisch) | ⏳ |

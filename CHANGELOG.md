@@ -2,6 +2,17 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.36.0] – 2026-12-20
+
+### Hinzugefügt
+- **Impressum** unter `/impressum` (Deutsch, maßgeblich) und `/imprint` (Englisch, mit Übersetzungshinweis). Angaben aus `IMPRINT_NAME`, `IMPRINT_ADDRESS`, `IMPRINT_COUNTRY`, `IMPRINT_EMAIL` (`IMPRINT_EMAIL_EN`), `IMPRINT_PHONE`, `IMPRINT_FAX` in `wrangler.toml`. Texte wie auf niklastemp.de (Haftung, Links, Urheberrecht, KI-Nutzung), Rechtsgrundlagen auf das DDG aktualisiert.
+- Die Formularseite `/f/<id>` verlinkt Impressum und optional die Datenschutzerklärung (`PRIVACY_URL`, `PRIVACY_URL_EN`) in der Fußzeile, die Startseite `/` nennt beide Adressen.
+- `pnpm cli setup` fragt die Impressumsangaben ab (`--imprint-name`, `--imprint-address`, `--imprint-email`, `--imprint-phone`).
+- `IMPRESSUM.md` im Repository, Deutsch und Englisch.
+
+### Update-Hinweis
+- Keine Migration nötig. **Eigene Installationen** (Forks) ersetzen die `IMPRINT_*`-Angaben in `wrangler.toml` durch die eigenen oder entfernen `IMPRINT_NAME`.
+
 ## [0.35.0] – 2026-12-19
 
 ### Hinzugefügt
