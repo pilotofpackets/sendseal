@@ -2,6 +2,16 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.45.0] – 2026-12-20
+
+### Hinzugefügt
+- **Update-Hinweis im Dashboard:** Admins sehen, wenn eine neuere SendSeal-Version erschienen ist, mit Link zum Changelog und dem Befehl zum Aktualisieren. „Später“ blendet den Hinweis bis zur nächsten Version aus. API: `GET /api/update`.
+- **`pnpm cli status`** zeigt ebenfalls, ob es eine neuere Version gibt.
+- **Variable `UPDATE_CHECK`:** `off`, ein eigener Fork (`owner/repo`) oder eine eigene https-Quelle mit `{ "latest": "x.y.z" }`.
+
+### Geändert
+- Der tägliche Cron fragt die neueste Version ab und legt sie in KV ab, das Dashboard liest nur von dort. Quelle ist `manifest.json` im Hauptzweig über `raw.githubusercontent.com`, nicht die GitHub-API: deren Limit ohne Token gilt pro IP, und Worker teilen sich IPs. Fehler wie ein privates Repository oder keine Verbindung bleiben still.
+
 ## [0.44.0] – 2026-12-20
 
 ### Hinzugefügt

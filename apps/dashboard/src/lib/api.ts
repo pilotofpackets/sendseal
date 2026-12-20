@@ -16,6 +16,15 @@ export interface Me {
   schema?: { state: "ok" | "behind" | "ahead" | "unknown"; current: string | null; expected: string };
 }
 
+export interface UpdateStatus {
+  current: string;
+  latest: string | null;
+  newer: boolean;
+  changelogUrl: string | null;
+  checkedAt: string | null;
+  error: string | null;
+}
+
 export interface ConfigImportResult {
   dryRun: boolean;
   applied: boolean;
@@ -390,6 +399,9 @@ export const api = {
   stats: {
     get: (days: number, formId?: string) => get<{ stats: Stats }>(`/stats?days=${days}${formId ? `&formId=${encodeURIComponent(formId)}` : ""}`).then((r) => r.stats),
   },
+
+  /** nur Admins; null = Update-Prüfung abgeschaltet */
+  update: () => get<{ update: UpdateStatus | null }>("/update").then((r) => r.update),
 
   config: {
     /** Konfiguration als Datei (die Antwort ist die Datei selbst, kein { ok }) */

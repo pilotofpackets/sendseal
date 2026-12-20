@@ -47,6 +47,8 @@ export interface Env {
   TURNSTILE_SECRET?: string;
   /** optional: Benutzername des Bots (ohne @) – spart den getMe-Aufruf für Deep-Links */
   TELEGRAM_BOT_USERNAME?: string;
+  /** Update-Hinweis (ab v0.45): "off", "owner/repo" (Standard: das SendSeal-Repository) oder https-URL zu { "latest": "x.y.z" } */
+  UPDATE_CHECK?: string;
   /** Secret (optional): Token des eigenen Telegram-Bots (von @BotFather) */
   TELEGRAM_BOT_TOKEN?: string;
   /** Impressum (/impressum, /imprint): Name bzw. Firma – ohne diesen Wert gibt es keine Impressumsseite */

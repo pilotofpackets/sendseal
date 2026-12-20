@@ -18,6 +18,7 @@ import {
   encryptJson,
   EXISTING_SQL,
   EXPORT_SQL,
+  compareVersions,
   generateSecretsKey,
   importSecretsKey,
   inlineSql,
@@ -26,6 +27,7 @@ import {
   randomId,
   referencedIds,
   SECRETS_MODES,
+  updateSource,
   VERSION,
   type ChannelType,
   type ExistingRows,
@@ -34,6 +36,7 @@ import {
 } from "@sendseal/shared";
 import { d1, d1File, invalidateForm, q, wranglerExec, type Target } from "./wrangler.js";
 import { setup } from "./setup.js";
+import { getVar } from "./toml.js";
 
 registerBuiltinAdapters();
 
@@ -126,8 +129,10 @@ Kanal-Konfigurationen:
     await setup(f);
   },
 
-  status(_f, t) {
-    console.log(`SendSeal v${VERSION} (Code in diesem Ordner)\n`);
+  async status(_f, t) {
+    console.log(`SendSeal v${VERSION} (Code in diesem Ordner)`);
+    await printUpdate();
+    console.log("");
     const res = wranglerExec(["d1", "migrations", "list", "DB", t.remote ? "--remote" : "--local"]);
     // eslint-disable-next-line no-control-regex -- ANSI-Farbcodes aus der Wrangler-Ausgabe entfernen
     const out = res.out.replace(/\u001b\[[0-9;]*m/g, "");
@@ -408,6 +413,26 @@ ${scriptTag}
 ${scriptTag.replace("></script>", ` data-widget="${id}" data-widget-title="Schreib uns"${f["strict-csp"] ? ' data-css="link"' : ""}></script>`)}`);
   },
 };
+
+/** Neuere Version im Repository? (gleiche Quelle wie der Hinweis im Dashboard, still bei Fehlern) */
+async function printUpdate(): Promise<void> {
+  const toml = new URL("../../apps/backend/wrangler.toml", import.meta.url);
+  const source = updateSource(existsSync(toml) ? getVar(readFileSync(toml, "utf8"), "UPDATE_CHECK") : undefined);
+  if (!source) return;
+  try {
+    const res = await fetch(source.manifestUrl, { signal: AbortSignal.timeout(4000) });
+    const latest = res.ok ? ((await res.json()) as { latest?: string }).latest : undefined;
+    if (typeof latest !== "string") return;
+    if (compareVersions(latest, VERSION) > 0) {
+      console.log(`Neue Version verfügbar: v${latest}${source.changelogUrl ? ` (${source.changelogUrl})` : ""}`);
+      console.log("Aktualisieren: git pull && pnpm install && pnpm --filter @sendseal/backend run deploy");
+    } else {
+      console.log("Neueste Version: ja");
+    }
+  } catch {
+    // offline oder privates Repository – kein Hinweis
+  }
+}
 
 /** Ist in apps/backend/wrangler.toml ein R2-Bucket FILES eingetragen (nicht auskommentiert)? */
 function filesBinding(): boolean {

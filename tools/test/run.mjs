@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { compareSchema } from "../../apps/backend/src/schema.ts";
 import { emptyCounts, lastDays, monthName, monthRange, previousMonth, reportFields } from "../../apps/backend/src/report.ts";
+import { fetchLatest } from "../../apps/backend/src/update.ts";
+import { compareVersions, parseVersion, updateSource } from "../../packages/shared/src/version.ts";
 import { enableR2, getVar, isHostname, setCustomDomain, setVar, tomlString } from "../src/toml.ts";
 
 let passed = 0;
@@ -117,5 +119,34 @@ test("Statistik: Zeiträume und Monatsbericht", () => {
   const many = { ...stats, forms: Array.from({ length: 18 }, (_, i) => ({ formId: `f${i}`, formName: `F${i}`, ...emptyCounts() })) };
   assert.equal(reportFields(many, 0)["Weitere Formulare"], "3");
 });
+
+test("Versionen vergleichen und Update-Quelle", () => {
+  assert.deepEqual(parseVersion("v0.45.0"), [0, 45, 0]);
+  assert.equal(parseVersion("0.45"), null);
+  assert.ok(compareVersions("0.45.0", "0.44.9") > 0);
+  assert.ok(compareVersions("0.9.0", "0.10.0") < 0);
+  assert.equal(compareVersions("v1.0.0", "1.0.0"), 0);
+  assert.ok(compareVersions("kaputt", "0.0.1") < 0);
+  assert.match(updateSource(undefined).manifestUrl, /^https:\/\/raw\.githubusercontent\.com\/pilotofpackets\/contact-mail-services\/main\//);
+  assert.equal(updateSource("off"), null);
+  assert.equal(updateSource(""), null);
+  assert.equal(updateSource("ich/fork").changelogUrl, "https://github.com/ich/fork/blob/main/CHANGELOG.md");
+  assert.equal(updateSource("https://example.de/m.json").changelogUrl, null);
+  assert.ok(updateSource("http://127.0.0.1:8080/m.json"));
+  assert.equal(updateSource("http://example.de/m.json"), null);
+  assert.equal(updateSource("javascript:alert(1)"), null);
+});
+
+const fakeFetch = (status, body) => async () => new Response(typeof body === "string" ? body : JSON.stringify(body), { status });
+assert.deepEqual(
+  { ...(await fetchLatest("https://x", fakeFetch(200, { latest: "0.99.0" }))), checkedAt: 0 },
+  { latest: "0.99.0", checkedAt: 0, error: null },
+);
+assert.equal((await fetchLatest("https://x", fakeFetch(404, "Not Found"))).error, "http_404");
+assert.equal((await fetchLatest("https://x", fakeFetch(200, { latest: "neu" }))).error, "invalid_manifest");
+assert.equal((await fetchLatest("https://x", fakeFetch(200, "<html>"))).error, "invalid_manifest");
+assert.equal((await fetchLatest("https://x", async () => { throw new TypeError("offline"); })).error, "network_error");
+passed++;
+console.log("ok - Update-Prüfung: Antworten und Fehler");
 
 console.log(`\n${passed} Tests bestanden`);

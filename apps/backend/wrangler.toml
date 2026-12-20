@@ -44,6 +44,9 @@ IMPRINT_FAX = "+49 2383 6139002"
 # PRIVACY_URL = "https://sendseal.de/datenschutz"
 # Telegram: Benutzername des eigenen Bots (optional, spart einen API-Aufruf)
 # TELEGRAM_BOT_USERNAME = "DeinSendSealBot"
+# Update-Hinweis im Dashboard: täglich die neueste Version nachsehen (Standard: das SendSeal-Repository).
+# "off" schaltet ab, "owner/repo" für einen eigenen Fork (docs/setup.md, Abschnitt 14)
+# UPDATE_CHECK = "off"
 
 # D1-Datenbank, KV und Queues legt der erste „pnpm run deploy" automatisch an (Wrangler-Provisioning,
 # ohne IDs in dieser Datei). Wer eine vorhandene Datenbank nutzen will, trägt database_id bzw. id ein.
