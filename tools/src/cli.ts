@@ -35,8 +35,10 @@ import {
   type SecretsMode,
 } from "@sendseal/shared";
 import { d1, d1File, invalidateForm, q, wranglerExec, type Target } from "./wrangler.js";
-import { setup } from "./setup.js";
-import { getVar } from "./toml.js";
+import { deleteSecret, existingSecrets, setup } from "./setup.js";
+import { collectImprint, describeImprint, imprintToDelete } from "./imprint.js";
+import { createInterface } from "node:readline/promises";
+import { getVar, setVar, unsetVar } from "./toml.js";
 
 registerBuiltinAdapters();
 
@@ -89,8 +91,13 @@ Allgemein:  --remote  echte D1 auf Cloudflare statt lokal
 Einrichtung im eigenen Cloudflare-Konto (Erstinstallation, gefahrlos wiederholbar):
   setup        [--mail-from A] [--admin E] [--domain f.example.de] [--files]
                [--access-team T.cloudflareaccess.com --access-aud AUD]
-               [--imprint-name N --imprint-address "Straße 1|12345 Ort" --imprint-email E --imprint-phone P]
+               [--imprint-name N --imprint-address "Straße 1|12345 Ort" --imprint-email E [--imprint-phone P …] | --no-imprint]
                [--dry-run] [--no-deploy] [--yes]   ohne Flags: fragt nach
+
+  imprint      Impressum der Installation ändern (Worker-Secrets, nicht im Repository)
+               [--imprint-name … --imprint-address … --imprint-email … --imprint-country DE
+                --imprint-email-en … --imprint-phone … --imprint-fax …]   ohne Flags: fragt nach
+               --off   bewusst ohne Impressum (IMPRINT = "off", danach deployen)
 
   status                              Version und offene Datenbank-Migrationen (mit --remote: Cloudflare)
   secrets-key                         neuen SECRETS_KEY erzeugen
@@ -208,6 +215,44 @@ Kanal-Konfigurationen:
     );
     console.log(`Kanal angelegt: ${id}`);
     if (type === "email") console.log("Hinweis: Die Adresse muss in Cloudflare Email Routing als Destination Address bestätigt sein.");
+  },
+
+  async imprint(f) {
+    const toml = new URL("../../apps/backend/wrangler.toml", import.meta.url);
+    if (f.off === true) {
+      writeFileSync(toml, setVar(readFileSync(toml, "utf8"), "IMPRINT", "off"));
+      console.log('IMPRINT = "off" in apps/backend/wrangler.toml gesetzt. Wirksam nach: pnpm --filter @sendseal/backend run deploy');
+      return;
+    }
+    const secrets = existingSecrets();
+    if (secrets === null) throw new Error("Der Worker existiert noch nicht (oder Wrangler ist nicht angemeldet). Erst: pnpm cli setup");
+    const interactive = process.stdin.isTTY === true && f.yes !== true;
+    const rl = interactive ? createInterface({ input: process.stdin, output: process.stdout }) : null;
+    let imprint;
+    try {
+      const ask = rl ? async (q: string, d: string | undefined) => (await rl.question(`${q}${d ? ` [${d}]` : ""}: `)).trim() || d : null;
+      if (secrets.includes("IMPRINT_NAME")) console.log("Ein Impressum ist hinterlegt. Secrets lassen sich nicht auslesen – bitte alle Angaben neu eingeben.");
+      imprint = await collectImprint(f, ask, {}, "--off");
+    } finally {
+      rl?.close();
+    }
+    const dir = mkdtempSync(join(tmpdir(), "sendseal-"));
+    try {
+      const file = join(dir, "imprint.json");
+      writeFileSync(file, JSON.stringify(imprint), { mode: 0o600 });
+      const res = wranglerExec(["secret", "bulk", file]);
+      if (!res.ok) throw new Error(`Hochladen fehlgeschlagen:\n${res.out.trim()}`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    for (const k of imprintToDelete(imprint, secrets)) deleteSecret(k);
+    // falls vorher abgeschaltet: wieder einschalten
+    const text = readFileSync(toml, "utf8");
+    if (getVar(text, "IMPRINT") === "off") {
+      writeFileSync(toml, unsetVar(text, "IMPRINT"));
+      console.log('IMPRINT = "off" aus wrangler.toml entfernt – nach dem nächsten Deploy ist die Seite wieder da.');
+    }
+    console.log(`Impressum gespeichert: ${describeImprint(imprint)}\nSofort sichtbar unter /impressum und /imprint.`);
   },
 
   async "config:export"(f, t) {

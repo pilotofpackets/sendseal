@@ -85,4 +85,4 @@ Umgesetzt und lokal getestet (`wrangler dev`, Headless-Chromium). **Offen:** ers
 | `v0.44.0` | **Export/Import** der Einstellungen und **Konfiguration per Datei** | ✅ |
 | `v0.45.0` | **Update-Hinweis** im Dashboard | ✅ |
 | `v0.46.0` | Import fragt **fehlende Zugangsdaten** ab, eigene **Dateiauswahl** im Dashboard | ✅ |
-| `v0.47.0` | **Impressum-Angaben pro Installation**: keine Vorbelegung, bei der Einrichtung Pflicht | ⏳ |
+| `v0.47.0` | **Impressum-Angaben pro Installation**: keine Vorbelegung, bei der Einrichtung Pflicht | ✅ |

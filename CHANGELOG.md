@@ -2,6 +2,19 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.47.0] – 2026-12-20
+
+### Geändert
+- **Impressum gehört der Installation:** In der Vorlage `wrangler.toml` ist kein Impressum mehr vorbelegt. Die Angaben liegen als Worker-Secrets im eigenen Cloudflare-Konto und stehen nie im Repository.
+- **`pnpm cli setup`** fragt Name oder Firma, Anschrift und E-Mail als Pflichtangaben ab (Land, englische E-Mail, Telefon und Fax optional) und lädt sie mit dem Deploy hoch. Ohne Terminal: `--imprint-name`, `--imprint-address`, `--imprint-email` usw., oder `--no-imprint`.
+- **Der Deploy bricht ohne Impressum ab.** Wer bewusst keins braucht, setzt `IMPRINT = "off"`. Dann zeigt SendSeal auch keine Impressumsseite.
+
+### Hinzugefügt
+- **`pnpm cli imprint`:** Impressum ändern, ohne neu zu deployen. Leer gelassene optionale Felder werden auch online entfernt. `--off` schaltet das Impressum bewusst ab.
+
+### Update-Hinweis
+- Wer die Impressums-Angaben bisher in `wrangler.toml` stehen hatte: einmal `pnpm cli setup` ausführen. Die Werte werden als Vorschlag übernommen, als Secrets gespeichert und aus `wrangler.toml` entfernt. Variable und Secret mit gleichem Namen vertragen sich nicht.
+
 ## [0.46.0] – 2026-12-20
 
 ### Hinzugefügt

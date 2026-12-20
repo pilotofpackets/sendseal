@@ -2,6 +2,12 @@
 # Pflicht: SECRETS_KEY verschlüsselt alle Kanal-Ziele. Neuen Schlüssel erzeugen:
 #   pnpm cli secrets-key
 SECRETS_KEY=
+# Impressum der Installation (/impressum, /imprint). Pflicht beim Deploy, außer IMPRINT = "off" in wrangler.toml.
+# Online setzt sie pnpm cli setup bzw. pnpm cli imprint als Worker-Secrets; lokal hier eintragen (Anschrift: Zeilen mit \n).
+IMPRINT_NAME=
+IMPRINT_ADDRESS=
+IMPRINT_EMAIL=
+# optional: IMPRINT_COUNTRY (Standard DE), IMPRINT_EMAIL_EN, IMPRINT_PHONE, IMPRINT_FAX
 # Optional: nur für Turnstile bzw. den Telegram-Kanal
 TURNSTILE_SECRET=
 TELEGRAM_BOT_TOKEN=

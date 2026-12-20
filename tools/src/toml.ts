@@ -66,6 +66,15 @@ export function setVar(text: string, key: string, value: string): string {
   return ls.join("\n");
 }
 
+/** Entfernt eine aktive Zeile KEY = … aus [vars] (auskommentierte bleiben). */
+export function unsetVar(text: string, key: string): string {
+  const ls = lines(text);
+  const r = sectionRange(ls, "vars");
+  if (!r) return text;
+  const active = new RegExp(`^\\s*${escapeRe(key)}\\s*=`);
+  return ls.filter((l, i) => !(i > r.start && i < r.end && active.test(l))).join("\n");
+}
+
 /** Hostname einer eigenen (Sub-)Domain, z. B. f.example.de. */
 export function isHostname(host: string): boolean {
   return host.length <= 253 && /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(host);

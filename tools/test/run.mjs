@@ -5,7 +5,8 @@ import { compareSchema } from "../../apps/backend/src/schema.ts";
 import { emptyCounts, lastDays, monthName, monthRange, previousMonth, reportFields } from "../../apps/backend/src/report.ts";
 import { fetchLatest } from "../../apps/backend/src/update.ts";
 import { compareVersions, parseVersion, updateSource } from "../../packages/shared/src/version.ts";
-import { enableR2, getVar, isHostname, setCustomDomain, setVar, tomlString } from "../src/toml.ts";
+import { enableR2, getVar, isHostname, setCustomDomain, setVar, tomlString, unsetVar } from "../src/toml.ts";
+import { collectImprint, imprintErrors, imprintToDelete, normalizeAddress } from "../src/imprint.ts";
 
 let passed = 0;
 function test(name, fn) {
@@ -120,6 +121,28 @@ test("Statistik: Zeiträume und Monatsbericht", () => {
   assert.equal(reportFields(many, 0)["Weitere Formulare"], "3");
 });
 
+test("Vorlage wrangler.toml enthält kein Impressum", () => {
+  for (const k of ["IMPRINT_NAME", "IMPRINT_ADDRESS", "IMPRINT_EMAIL", "IMPRINT_PHONE", "IMPRINT_FAX"]) assert.equal(getVar(real, k), undefined, k);
+  assert.equal(getVar(real, "IMPRINT"), undefined);
+});
+
+test("unsetVar entfernt nur aktive Zeilen in [vars]", () => {
+  const t = unsetVar(setVar(mini, "IMPRINT_NAME", "X GmbH"), "IMPRINT_NAME");
+  assert.equal(getVar(t, "IMPRINT_NAME"), undefined);
+  assert.match(unsetVar(mini, "B"), /# B = "alt"/);
+  assert.equal(unsetVar(mini, "A").includes('A = "1"'), false);
+});
+
+test("Impressum: Anschrift, Prüfung, zu löschende Felder", () => {
+  assert.equal(normalizeAddress(" Weg 1 | 12345 Ort |"), "Weg 1\n12345 Ort");
+  assert.equal(normalizeAddress("Weg 1\\n12345 Ort"), "Weg 1\n12345 Ort");
+  const ok = { IMPRINT_NAME: "Kunde GmbH", IMPRINT_ADDRESS: "Weg 1\n12345 Ort", IMPRINT_EMAIL: "info@kunde.de" };
+  assert.deepEqual(imprintErrors(ok), {});
+  assert.deepEqual(Object.keys(imprintErrors({ ...ok, IMPRINT_ADDRESS: "nur eine Zeile", IMPRINT_COUNTRY: "Deutschland" })).sort(), ["IMPRINT_ADDRESS", "IMPRINT_COUNTRY"]);
+  assert.ok(imprintErrors({}).IMPRINT_NAME && imprintErrors({}).IMPRINT_EMAIL);
+  assert.deepEqual(imprintToDelete(ok, ["IMPRINT_NAME", "IMPRINT_FAX", "SECRETS_KEY"]), ["IMPRINT_FAX"]);
+});
+
 test("Versionen vergleichen und Update-Quelle", () => {
   assert.deepEqual(parseVersion("v0.45.0"), [0, 45, 0]);
   assert.equal(parseVersion("0.45"), null);
@@ -148,5 +171,24 @@ assert.equal((await fetchLatest("https://x", fakeFetch(200, "<html>"))).error, "
 assert.equal((await fetchLatest("https://x", async () => { throw new TypeError("offline"); })).error, "network_error");
 passed++;
 console.log("ok - Update-Prüfung: Antworten und Fehler");
+
+{
+  const flags = { "imprint-name": "Kunde GmbH", "imprint-address": "Weg 1|12345 Ort", "imprint-email": "info@kunde.de", "imprint-country": "at" };
+  assert.deepEqual(await collectImprint(flags, null), {
+    IMPRINT_NAME: "Kunde GmbH", IMPRINT_ADDRESS: "Weg 1\n12345 Ort", IMPRINT_COUNTRY: "AT", IMPRINT_EMAIL: "info@kunde.de",
+  });
+  await assert.rejects(() => collectImprint({ "imprint-name": "X" }, null), /Anschrift.*--imprint-address.*--no-imprint/);
+  // interaktiv: ungültige Eingabe wird neu erfragt, Vorschläge aus alten Variablen werden übernommen
+  const answers = ["", "nur eine Zeile", "Weg 2 | 54321 Stadt", "", "info@x.de", "", "", ""];
+  const asked = [];
+  const ask = async (q, d) => { asked.push(q); const a = answers.shift(); return a || d; };
+  const got = await collectImprint({}, ask, { IMPRINT_NAME: "Alt GmbH" });
+  assert.equal(got.IMPRINT_NAME, "Alt GmbH");
+  assert.equal(got.IMPRINT_ADDRESS, "Weg 2\n54321 Stadt");
+  assert.equal(got.IMPRINT_COUNTRY, "DE");
+  assert.equal(asked.filter((q) => q.includes("Anschrift")).length, 2);
+  passed++;
+  console.log("ok - Impressum abfragen (Flags und interaktiv)");
+}
 
 console.log(`\n${passed} Tests bestanden`);

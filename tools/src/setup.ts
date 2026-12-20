@@ -3,9 +3,11 @@
  *
  * 1. Wrangler-Anmeldung prüfen
  * 2. Einstellungen in apps/backend/wrangler.toml schreiben (MAIL_FROM, Admin, Domain, Access, R2)
- * 3. SECRETS_KEY erzeugen – nur, wenn der Worker noch keinen hat (ein neuer Schlüssel würde alle
+ * 3. Impressum der Installation abfragen (Pflicht, außer --no-imprint) – wird als Worker-Secret gespeichert,
+ *    nicht in wrangler.toml, damit im Repository niemandes Angaben vorbelegt sind
+ * 4. SECRETS_KEY erzeugen – nur, wenn der Worker noch keinen hat (ein neuer Schlüssel würde alle
  *    gespeicherten Kanal-Ziele unlesbar machen)
- * 4. pnpm run deploy: legt D1, KV und Queues an, lädt den Worker samt Secret hoch, spielt Migrationen ein
+ * 5. pnpm run deploy: legt D1, KV und Queues an, lädt den Worker samt Secrets hoch, spielt Migrationen ein
  *
  * Der Schlüssel wird einmal angezeigt und nur über eine temporäre Datei (0600) an Wrangler übergeben,
  * die danach sofort gelöscht wird.
@@ -16,7 +18,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { generateSecretsKey } from "@sendseal/shared";
-import { enableR2, getVar, isHostname, setCustomDomain, setVar } from "./toml.js";
+import { collectImprint, describeImprint, hasImprintFlags, IMPRINT_FIELDS, imprintToDelete, type Imprint } from "./imprint.js";
+import { enableR2, getVar, isHostname, setCustomDomain, setVar, unsetVar } from "./toml.js";
 import { BACKEND_DIR, wranglerExec } from "./wrangler.js";
 
 type Flags = Record<string, string | true>;
@@ -39,7 +42,7 @@ async function ask(question: string, fallback: string | undefined, interactive: 
 }
 
 /** Namen der vorhandenen Secrets; null, wenn der Worker (noch) nicht existiert. */
-function existingSecrets(): string[] | null {
+export function existingSecrets(): string[] | null {
   const res = wranglerExec(["secret", "list", "--format", "json"]);
   if (!res.ok) return null;
   try {
@@ -51,7 +54,7 @@ function existingSecrets(): string[] | null {
 }
 
 function step(n: number, text: string): void {
-  console.log(`\n[${n}/4] ${text}`);
+  console.log(`\n[${n}/5] ${text}`);
 }
 
 export async function setup(flags: Flags): Promise<void> {
@@ -87,24 +90,6 @@ export async function setup(flags: Flags): Promise<void> {
     toml = setVar(toml, "PUBLIC_BASE_URL", `https://${domain.toLowerCase()}`);
   }
 
-  // Impressum (/impressum, /imprint): die Vorlage enthält die Angaben des Repo-Betreibers – sichtbar machen
-  const imprintName = str(flags["imprint-name"]) ?? (await ask("  Impressum: Name oder Firma", getVar(toml, "IMPRINT_NAME"), interactive));
-  if (imprintName) {
-    toml = setVar(toml, "IMPRINT_NAME", imprintName);
-    const fields: [string, string, string][] = [
-      ["imprint-address", "IMPRINT_ADDRESS", "  Impressum: Anschrift (Zeilen mit | trennen)"],
-      ["imprint-email", "IMPRINT_EMAIL", "  Impressum: E-Mail"],
-      ["imprint-phone", "IMPRINT_PHONE", "  Impressum: Telefon (leer lassen: keins)"],
-    ];
-    for (const [flag, key, question] of fields) {
-      const current = getVar(toml, key);
-      const shown = key === "IMPRINT_ADDRESS" ? current?.split("\n").join(" | ") : current;
-      const value = str(flags[flag]) ?? (await ask(question, shown, interactive));
-      if (value) toml = setVar(toml, key, key === "IMPRINT_ADDRESS" ? value.split("|").map((l) => l.trim()).filter(Boolean).join("\n") : value);
-    }
-    console.log(`  Impressum: ${getVar(toml, "IMPRINT_NAME")}, ${(getVar(toml, "IMPRINT_ADDRESS") ?? "").split("\n").join(", ")}`);
-  }
-
   const team = str(flags["access-team"]);
   const aud = str(flags["access-aud"]);
   if (team || aud) {
@@ -115,6 +100,39 @@ export async function setup(flags: Flags): Promise<void> {
   }
   if (flags.files === true) toml = enableR2(toml);
 
+  // Impressum: aus früheren Versionen noch als Variable eingetragen? Dann als Vorschlag übernehmen und entfernen,
+  // sonst kollidiert die Variable mit dem gleichnamigen Secret.
+  const legacy: Imprint = {};
+  for (const f of IMPRINT_FIELDS) {
+    const v = getVar(toml, f.key);
+    if (v) legacy[f.key] = v;
+    toml = unsetVar(toml, f.key);
+  }
+
+  step(3, "Impressum (/impressum, /imprint)");
+  const secrets = existingSecrets();
+  let imprint: Imprint | null = null;
+  if (flags["no-imprint"] === true) {
+    toml = setVar(toml, "IMPRINT", "off");
+    console.log('  bewusst ohne Impressum (IMPRINT = "off") – SendSeal zeigt dann keine Impressumsseite');
+  } else {
+    const offBefore = getVar(toml, "IMPRINT") === "off";
+    const online = secrets?.includes("IMPRINT_NAME") ?? false;
+    let change = hasImprintFlags(flags) || Object.keys(legacy).length > 0 || (!online && !offBefore);
+    if (!change && interactive) {
+      const answer = await ask(online ? "  Impressum ist hinterlegt. Ändern? (j/N)" : '  Impressum ist abgeschaltet (IMPRINT = "off"). Jetzt angeben? (j/N)', undefined, true);
+      change = /^j|^y/i.test(answer ?? "");
+    }
+    if (change) {
+      console.log("  Pflicht für Webseiten in Deutschland (§ 5 DDG). Gezeigt unter /impressum und /imprint, gespeichert als Secret im eigenen Cloudflare-Konto.");
+      imprint = await collectImprint(flags, interactive ? (q, d) => ask(q, d, true) : null, legacy);
+      toml = unsetVar(toml, "IMPRINT");
+      console.log(`  Impressum: ${describeImprint(imprint)}`);
+    } else {
+      console.log(online ? "  vorhanden – bleibt unverändert (ändern: pnpm cli imprint)" : '  abgeschaltet (IMPRINT = "off")');
+    }
+  }
+
   if (toml === before) console.log("  keine Änderungen");
   else if (dryRun) console.log("  (dry-run) würde wrangler.toml ändern:\n" + changedLines(before, toml));
   else {
@@ -122,8 +140,7 @@ export async function setup(flags: Flags): Promise<void> {
     console.log("  gespeichert:\n" + changedLines(before, toml));
   }
 
-  step(3, "SECRETS_KEY");
-  const secrets = existingSecrets();
+  step(4, "SECRETS_KEY");
   let key: string | undefined;
   if (secrets?.includes("SECRETS_KEY")) {
     console.log("  vorhanden – bleibt unverändert (ein neuer Schlüssel würde alle Kanal-Ziele unlesbar machen)");
@@ -132,23 +149,28 @@ export async function setup(flags: Flags): Promise<void> {
     console.log(secrets === null ? "  Worker existiert noch nicht – neuer Schlüssel wird erzeugt" : "  fehlt – neuer Schlüssel wird erzeugt");
   }
 
-  step(4, dryRun ? "Deploy (dry-run)" : "Deploy: Ressourcen, Worker, Migrationen");
+  // Secrets, die mit diesem Deploy hochgeladen werden
+  const upload: Record<string, string> = { ...(key ? { SECRETS_KEY: key } : {}), ...(imprint ?? {}) };
+  const names = Object.keys(upload);
+
+  step(5, dryRun ? "Deploy (dry-run)" : "Deploy: Ressourcen, Worker, Migrationen");
   if (dryRun) {
-    console.log("  (dry-run) pnpm --filter @sendseal/backend run deploy" + (key ? "  mit SECRETS_KEY per --secrets-file" : ""));
+    console.log("  (dry-run) pnpm --filter @sendseal/backend run deploy" + (names.length ? `  mit ${names.join(", ")} per --secrets-file` : ""));
     return;
   }
   if (flags["no-deploy"] === true) {
     console.log("  übersprungen (--no-deploy). Später: pnpm --filter @sendseal/backend run deploy");
+    if (imprint) console.log("  Hinweis: Das Impressum wird erst mit dem Deploy hochgeladen – setup ohne --no-deploy erneut ausführen oder pnpm cli imprint.");
     if (key) printKey(key, false);
     return;
   }
   if (key) printKey(key, true);
-  const dir = key ? mkdtempSync(join(tmpdir(), "sendseal-")) : undefined;
+  const dir = names.length ? mkdtempSync(join(tmpdir(), "sendseal-")) : undefined;
   try {
     const env: Record<string, string> = {};
-    if (dir && key) {
+    if (dir) {
       const file = join(dir, "secrets.json");
-      writeFileSync(file, JSON.stringify({ SECRETS_KEY: key }), { mode: 0o600 });
+      writeFileSync(file, JSON.stringify(upload), { mode: 0o600 });
       env.SENDSEAL_SECRETS_FILE = file;
     }
     const res = spawnSync("pnpm", ["--filter", "@sendseal/backend", "run", "deploy"], {
@@ -160,16 +182,23 @@ export async function setup(flags: Flags): Promise<void> {
   } finally {
     if (dir) rmSync(dir, { recursive: true, force: true });
   }
+  // geleerte optionale Felder (z. B. Fax) auch online entfernen
+  if (imprint && secrets) for (const k of imprintToDelete(imprint, secrets)) deleteSecret(k);
   nextSteps(mailFrom, admin?.toLowerCase(), domain, Boolean(team));
+}
+
+/** Löscht ein Worker-Secret (ohne Rückfrage). */
+export function deleteSecret(name: string): void {
+  const res = wranglerExec(["secret", "delete", name], { env: { CI: "true" } });
+  console.log(res.ok ? `  ${name} entfernt` : `  ${name} konnte nicht entfernt werden: ${res.out.trim().split("\n").at(-1)}`);
 }
 
 function changedLines(a: string, b: string): string {
   const old = new Set(a.split("\n"));
-  return b
-    .split("\n")
-    .filter((l) => !old.has(l))
-    .map((l) => `    + ${l}`)
-    .join("\n");
+  const now = new Set(b.split("\n"));
+  const removed = a.split("\n").filter((l) => l.trim() && !now.has(l)).map((l) => `    - ${l}`);
+  const added = b.split("\n").filter((l) => !old.has(l)).map((l) => `    + ${l}`);
+  return [...removed, ...added].join("\n");
 }
 
 function printKey(key: string, uploading: boolean): void {
