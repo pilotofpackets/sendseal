@@ -233,7 +233,7 @@ Ab v0.44. Dieselbe Datei verarbeitet auch die CLI (`config:export`, `config:appl
 | Methode | Pfad | Body / Antwort |
 |---|---|---|
 | `GET` | `/api/config/export?secrets=encrypted` | die Datei selbst (`Content-Disposition: attachment`); `secrets=none` ohne Zugangsdaten; Admins: `&user=<id>` |
-| `POST` | `/api/config/import` | `{ file, dryRun?: true, userId? }` → `{ dryRun, applied, summary, warnings, statements }` |
+| `POST` | `/api/config/import` | `{ file, dryRun?: true, userId? }` → `{ dryRun, applied, summary, missingConfig, warnings, statements }` |
 
 ```json
 { "sendseal": "config", "version": 1, "exportedAt": "…", "app": "0.44.0",
@@ -246,7 +246,7 @@ Ab v0.44. Dieselbe Datei verarbeitet auch die CLI (`config:export`, `config:appl
   "settings": { "alertChannelId": null, "reportChannelId": null, "failureRetentionHours": 0, "alertThreshold": 3 } }
 ```
 
-- **Kanäle:** `config` (Klartext, wird geprüft und verschlüsselt), `configEncrypted` (nur mit demselben `SECRETS_KEY` lesbar) oder keins von beiden: dann bleibt die Konfiguration eines vorhandenen Kanals erhalten, ein neuer Kanal wird abgelehnt. Die API exportiert nie Klartext, das kann nur die CLI.
+- **Kanäle:** `config` (Klartext, wird geprüft und verschlüsselt), `configEncrypted` (nur mit demselben `SECRETS_KEY` lesbar) oder keins von beiden: dann bleibt die Konfiguration eines vorhandenen Kanals erhalten. Für neue Kanäle ohne lesbare Zugangsdaten (Export ohne Zugangsdaten oder mit einem anderen `SECRETS_KEY`) meldet der Probelauf `missingConfig: [{ id, type, label, reason: "none" | "other_key" }]`. Das Dashboard fragt sie dann ab und schickt sie als `config` mit. Ohne sie lehnt der echte Import ab. Die API exportiert nie Klartext, das kann nur die CLI.
 - **Import = Upsert nach ID:** neue Objekte werden angelegt, vorhandene überschrieben, nichts anderes gelöscht. Routen und Schlüssel eines Formulars aus der Datei gelten danach genau so, wie sie in der Datei stehen. Schlüssel-IDs (= `kid`) bleiben erhalten, außer sie sind schon an ein anderes Formular vergeben.
 - **Besitz:** Alles gehört danach dem angemeldeten Benutzer (Admins: `userId`). IDs eines anderen Benutzers → Fehler. `settings` übernimmt nur ein Admin.
 - **Atomar:** ein D1-Batch, entweder alles oder nichts. Fehler: `400 invalid_config_file` mit Pfad, z. B. `forms[0] (abc…).routes[1]: Kanal ch_… nicht gefunden`. Höchstens 2 MB.
