@@ -7,6 +7,8 @@ import { fileExtension, formatBytes, isAllowedFile, parseFileSettings, readFileS
 import { describeSpam, isDisposableDomain, parseSpamSettings, readSpamSettings, spamScore } from "../src/spam.ts";
 import { ERROR_TEXTS, TEXTS, errorText, langFromAcceptLanguage, pickLang } from "../src/i18n.ts";
 import { DEFAULT_UI, parseUiSettings, readUiSettings } from "../src/ui.ts";
+import { buildConfigFile, inlineSql, parseConfigFile, planImport, referencedIds } from "../src/config-file.ts";
+import { parseHpkePublicKey } from "../src/keys.ts";
 
 let failed = 0;
 const t = (name, fn) => {
@@ -282,6 +284,161 @@ t("Spam-Score", () => {
   assert.throws(() => parseSpamSettings({ threshold: 0 }), /threshold/);
   assert.throws(() => parseSpamSettings({ threshold: 2.5 }), /threshold/);
   assert.deepEqual(readSpamSettings("{kaputt"), { mode: "off", threshold: 5 });
+});
+
+// ---------- Konfiguration als Datei (async) ----------
+
+const at = async (name, fn) => {
+  try {
+    await fn();
+    console.log("  ✓", name);
+  } catch (e) {
+    failed++;
+    console.log("  ✗", name, "\n   ", e.message);
+  }
+};
+const HPKE_KEY = "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA"; // 32 Byte 1..32, base64url
+const fileOf = (extra = {}) => ({
+  sendseal: "config",
+  version: 1,
+  channels: [{ id: "ch_neu00001", type: "webhook", label: "Hook", config: { url: "https://hook.example/x" } }],
+  forms: [
+    {
+      id: "form00000001",
+      name: "Kontakt",
+      allowedOrigins: ["https://example.com/"],
+      e2eMode: "hpke",
+      e2ePlainFields: ["email"],
+      keys: [{ id: "k_alt0000001", alg: "hpke-x25519-aes256gcm", publicKey: HPKE_KEY, label: "Laptop" }],
+      routes: [{ channel: "ch_neu00001", condition: { match: "all", rules: [{ field: "email", op: "contains", value: "@" }] } }],
+    },
+  ],
+  ...extra,
+});
+const ctxOf = (existing = {}) => ({
+  userId: "u_me",
+  allowSettings: true,
+  existing: { forms: [], channels: [], keys: [], ...existing },
+  parseChannelConfig: (type, raw) => {
+    if (!raw.url) throw new Error("url fehlt");
+    return raw;
+  },
+  encrypt: async (cfg, id) => `enc(${id}:${JSON.stringify(cfg)})`,
+  decrypt: async (enc, id) => {
+    if (!enc.startsWith(`enc(${id}:`)) throw new Error("falscher Schlüssel");
+    return JSON.parse(enc.slice(`enc(${id}:`.length, -1));
+  },
+});
+
+console.log("@sendseal/shared – Konfiguration als Datei");
+
+await at("Web-Schlüssel: Fingerprint und Ablehnung", async () => {
+  const k = await parseHpkePublicKey(HPKE_KEY);
+  assert.match(k.fingerprint, /^[0-9A-F]{64}$/);
+  await assert.rejects(() => parseHpkePublicKey("kurz"), /Web-Schlüssel/);
+});
+
+await at("Datei prüfen: normalisiert und lehnt Fehler mit Pfad ab", async () => {
+  const f = parseConfigFile(fileOf());
+  assert.deepEqual(f.forms[0].allowedOrigins, ["https://example.com"]);
+  assert.equal(f.forms[0].isActive, true);
+  assert.equal(f.forms[0].keys[0].active, true);
+  assert.throws(() => parseConfigFile({ sendseal: "x", version: 1 }), /keine SendSeal-Konfiguration/);
+  assert.throws(() => parseConfigFile({ ...fileOf(), version: 2 }), /version/);
+  const bad = fileOf();
+  bad.forms[0].routes[0].condition.rules[0].field = "nachricht";
+  assert.throws(() => parseConfigFile(bad), /forms\[0\]\.routes\[0\]\.condition: nachricht bei E2E verschlüsselt/);
+  const noKey = fileOf();
+  noKey.forms[0].keys = [];
+  assert.throws(() => parseConfigFile(noKey), /braucht einen aktiven passenden Schlüssel/);
+  const dup = fileOf();
+  dup.forms[0].routes.push({ channel: "ch_neu00001" });
+  assert.throws(() => parseConfigFile(dup), /schon verbunden/);
+  assert.throws(() => parseConfigFile({ ...fileOf(), settings: { alertThreshold: 99 } }), /settings.alertThreshold/);
+});
+
+await at("Import-Plan: neu anlegen, IDs behalten, Konfiguration verschlüsseln", async () => {
+  const file = parseConfigFile(fileOf());
+  assert.deepEqual(referencedIds(file), { forms: ["form00000001"], channels: ["ch_neu00001"], keys: ["k_alt0000001"] });
+  const plan = await planImport(file, ctxOf());
+  assert.deepEqual(plan.summary.channels.created, ["ch_neu00001"]);
+  assert.deepEqual(plan.summary.forms.created, ["form00000001"]);
+  assert.equal(plan.summary.keys, 1);
+  assert.equal(plan.summary.routes, 1);
+  const sql = plan.statements.map(inlineSql).join("\n");
+  assert.match(sql, /INSERT INTO channels .*'ch_neu00001', 'u_me', 'webhook', 'Hook', 'enc\(ch_neu00001:/);
+  assert.match(sql, /INSERT INTO form_keys .*'k_alt0000001', 'form00000001', 'hpke-x25519-aes256gcm'/);
+  assert.match(sql, /'\["https:\/\/example.com"\]'/);
+  assert.ok(!sql.includes("?1"));
+});
+
+await at("Import-Plan: vorhandene Objekte aktualisieren, fremde ablehnen", async () => {
+  const file = parseConfigFile(fileOf());
+  const mine = { forms: [{ id: "form00000001", user_id: "u_me" }], channels: [{ id: "ch_neu00001", user_id: "u_me", type: "webhook" }], keys: [{ id: "k_alt0000001", form_id: "form00000001" }] };
+  const plan = await planImport(file, ctxOf(mine));
+  assert.deepEqual(plan.summary.forms.updated, ["form00000001"]);
+  assert.deepEqual(plan.summary.channels.updated, ["ch_neu00001"]);
+  const sql = plan.statements.map((s) => s.sql).join("\n");
+  assert.match(sql, /DELETE FROM form_keys WHERE form_id/);
+  assert.match(sql, /DELETE FROM form_routes WHERE form_id/);
+  // Schlüssel-ID bleibt, weil sie zum selben Formular gehört
+  assert.ok(plan.statements.some((s) => s.params.includes("k_alt0000001")));
+  await assert.rejects(() => planImport(file, ctxOf({ forms: [{ id: "form00000001", user_id: "u_other" }] })), /anderen Benutzer/);
+  // Schlüssel-ID eines anderen Formulars → neue ID
+  const other = await planImport(file, ctxOf({ keys: [{ id: "k_alt0000001", form_id: "fremd" }] }));
+  assert.ok(!other.statements.some((s) => s.params.includes("k_alt0000001")));
+});
+
+await at("Import-Plan: Geheimnisse verschlüsselt, ohne oder mit falschem Schlüssel", async () => {
+  const enc = fileOf();
+  enc.channels[0] = { id: "ch_neu00001", type: "webhook", label: "Hook", configEncrypted: 'enc(ch_neu00001:{"url":"https://a.example"})' };
+  const plan = await planImport(parseConfigFile(enc), ctxOf());
+  assert.ok(plan.statements[0].params.includes(enc.channels[0].configEncrypted));
+  enc.channels[0].configEncrypted = "enc(anderer:{})";
+  await assert.rejects(() => planImport(parseConfigFile(enc), ctxOf()), /nicht entschlüsseln/);
+  const none = fileOf();
+  delete none.channels[0].config;
+  await assert.rejects(() => planImport(parseConfigFile(none), ctxOf()), /neuer Kanal braucht config/);
+  const keep = await planImport(parseConfigFile(none), ctxOf({ channels: [{ id: "ch_neu00001", user_id: "u_me", type: "webhook" }] }));
+  assert.equal(keep.statements[0].sql, "UPDATE channels SET label = ?1 WHERE id = ?2");
+  const badCfg = fileOf();
+  badCfg.channels[0].config = { nope: 1 };
+  await assert.rejects(() => planImport(parseConfigFile(badCfg), ctxOf()), /config: url fehlt/);
+});
+
+await at("Import-Plan: Routen nur zu eigenen Kanälen, Einstellungen nur mit Erlaubnis", async () => {
+  const f = fileOf({ settings: { alertChannelId: "ch_neu00001", failureRetentionHours: 24, alertThreshold: 2 } });
+  f.forms[0].routes.push({ channel: "ch_fremd0001" });
+  await assert.rejects(() => planImport(parseConfigFile(f), ctxOf({ channels: [{ id: "ch_fremd0001", user_id: "u_other", type: "email" }] })), /ch_fremd0001 nicht gefunden/);
+  f.forms[0].routes.pop();
+  const plan = await planImport(parseConfigFile(f), ctxOf());
+  assert.equal(plan.summary.settings, true);
+  assert.match(plan.statements.map(inlineSql).join("\n"), /'failureRetentionHours', '24'/);
+  const user = await planImport(parseConfigFile(f), { ...ctxOf(), allowSettings: false });
+  assert.equal(user.summary.settings, false);
+  assert.match(user.warnings.join(" "), /settings übersprungen/);
+});
+
+await at("Export → Import ergibt dieselbe Konfiguration", async () => {
+  const rows = {
+    channels: [{ id: "ch_neu00001", type: "webhook", label: "Hook", config_encrypted: 'enc(ch_neu00001:{"url":"https://a.example"})' }],
+    forms: [{ id: "form00000001", name: "Kontakt", is_active: 1, redirect_url: null, allowed_origins: '["https://example.com"]', turnstile_required: 0, e2e_mode: "off", e2e_plain_fields: "[]", file_settings: null, ui_settings: null, filters: null, spam_settings: '{"mode":"mark","threshold":4}' }],
+    keys: [],
+    routes: [{ form_id: "form00000001", channel_id: "ch_neu00001", fallback_channel_id: null, condition: null, template: null, position: 0 }],
+    settings: [{ key: "alertThreshold", value: "5" }],
+  };
+  const encFile = await buildConfigFile(rows, { secrets: "encrypted", app: "0.44.0", now: new Date(0) });
+  assert.equal(encFile.exportedAt, "1970-01-01T00:00:00.000Z");
+  assert.equal(encFile.channels[0].configEncrypted, rows.channels[0].config_encrypted);
+  assert.deepEqual(encFile.settings, { alertChannelId: null, reportChannelId: null, failureRetentionHours: 0, alertThreshold: 5 });
+  const back = parseConfigFile(JSON.parse(JSON.stringify(encFile)));
+  assert.deepEqual(back.forms[0].spam, { mode: "mark", threshold: 4 });
+  const plain = await buildConfigFile(rows, { secrets: "plain", decrypt: ctxOf().decrypt });
+  assert.deepEqual(plain.channels[0].config, { url: "https://a.example" });
+  const none = await buildConfigFile({ ...rows, settings: null }, { secrets: "none" });
+  assert.equal(none.channels[0].config, undefined);
+  assert.equal(none.settings, undefined);
+  await assert.rejects(() => buildConfigFile(rows, { secrets: "plain" }), /SECRETS_KEY/);
 });
 
 if (failed) process.exit(1);
