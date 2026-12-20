@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { dotStuff, sendSmtp } from "../src/smtp.ts";
 import { smtpAdapter } from "../src/adapters/smtp.ts";
+import { emailAdapter } from "../src/adapters/email.ts";
 import { ntfyAdapter } from "../src/adapters/ntfy.ts";
 import { signalAdapter } from "../src/adapters/signal.ts";
 
@@ -123,9 +124,15 @@ t("Fehler: falsches Passwort, Empfänger abgelehnt, 4xx, kein STARTTLS, Zeitübe
   assert.equal(await code(fakeServer({ starttls: true }), mail({ to: "a@b.de>\r\nRCPT TO:<x@y.de" })), "smtp_config/perm");
 });
 
+const err0 = (cfg) => { try { smtpAdapter.parseConfig(cfg); return "ok"; } catch (e) { return e.message; } };
 t("Konfiguration: Ports, Verschlüsselung, interne Hosts, Pflichtfelder", () => {
   const base = { host: "smtp.example.com", from: "f@example.com", to: "t@example.com" };
-  assert.deepEqual(smtpAdapter.parseConfig({ ...base }), { ...base, port: 587, security: "starttls" });
+  assert.deepEqual(smtpAdapter.parseConfig({ ...base }), { ...base, to: ["t@example.com"], port: 587, security: "starttls" });
+  const multi = smtpAdapter.parseConfig({ ...base, to: "a@example.com; b@example.com\nA@example.com", cc: ["c@example.com"] });
+  assert.deepEqual(multi.to, ["a@example.com", "b@example.com"], "Liste, ohne Doppelte");
+  assert.deepEqual(multi.cc, ["c@example.com"]);
+  assert.match(err0({ ...base, to: "a@example.com, kaputt" }), /kaputt/);
+  assert.match(err0({ ...base, to: Array.from({ length: 11 }, (_, i) => `a${i}@example.com`) }), /höchstens 10/);
   assert.equal(smtpAdapter.parseConfig({ ...base, security: "tls" }).port, 465);
   assert.equal(smtpAdapter.parseConfig({ ...base, port: "2525" }).port, 2525);
   const err = (cfg) => { try { smtpAdapter.parseConfig(cfg); return "ok"; } catch (e) { return e.message; } };
@@ -150,6 +157,31 @@ t("Adapter: unverschlüsselt nur mit allowInsecureSmtp, Fehler ohne Retry bei Ab
   assert.match(s.state.data, /^Reply-To: <e@example\.com>/m);
   const r = await smtpAdapter.send(sub, cfg, { fetch, timeoutMs: 2000, smtpConnect: fakeServer({ rejectRcpt: true }).connect, allowInsecureSmtp: true });
   assert.deepEqual(r, { ok: false, retryable: false, error: "smtp_rejected_recipient" });
+});
+
+t("SMTP: mehrere Empfänger und Cc – ein RCPT pro Adresse, Kopfzeilen To/Cc", async () => {
+  const sub = { id: "sub_3", formId: "f", formName: "Kontakt", fields: { name: "Erika" }, subject: null, replyTo: null, envelope: null, meta: { receivedAt: "2026-12-20T10:00:00Z", origin: null, country: null } };
+  const cfg = smtpAdapter.parseConfig({ host: "localhost", security: "none", port: 2525, from: "f@example.com", to: "a@example.com, b@example.com", cc: "c@example.com" });
+  const s = fakeServer();
+  assert.deepEqual(await smtpAdapter.send(sub, cfg, { fetch, timeoutMs: 2000, smtpConnect: s.connect, allowInsecureSmtp: true }), { ok: true });
+  assert.deepEqual(s.state.log.filter((l) => l.startsWith("RCPT")), ["RCPT TO:<a@example.com>", "RCPT TO:<b@example.com>", "RCPT TO:<c@example.com>"]);
+  assert.match(s.state.data, /^To: <a@example\.com>, <b@example\.com>$/m);
+  assert.match(s.state.data, /^Cc: <c@example\.com>$/m);
+});
+
+t("E-Mail (Email Routing): jeder Empfänger einzeln, teilweise zugestellt ohne Retry", async () => {
+  const sub = { id: "sub_4", formId: "f", formName: "Kontakt", fields: { name: "Erika" }, subject: null, replyTo: null, envelope: null, meta: { receivedAt: "2026-12-20T10:00:00Z", origin: null, country: null } };
+  const cfg = emailAdapter.parseConfig({ to: ["a@example.com", "b@example.com"], cc: "c@example.com" });
+  assert.deepEqual(emailAdapter.parseConfig({ to: "alt@example.com" }), { to: ["alt@example.com"] }, "alte Konfiguration mit einer Adresse");
+  const sent = [];
+  const ok = await emailAdapter.send(sub, cfg, { fetch, timeoutMs: 1000, mailFrom: "f@example.com", sendRawEmail: async (_f, to, raw) => sent.push([to, raw]) });
+  assert.deepEqual(ok, { ok: true });
+  assert.deepEqual(sent.map((x) => x[0]), ["a@example.com", "b@example.com", "c@example.com"]);
+  assert.match(sent[0][1], /^Cc: <c@example\.com>$/m);
+  const partial = await emailAdapter.send(sub, cfg, { fetch, timeoutMs: 1000, mailFrom: "f@example.com", sendRawEmail: async (_f, to) => { if (to === "b@example.com") throw new Error("destination address not verified"); } });
+  assert.deepEqual(partial, { ok: false, retryable: false, error: "email_partial" });
+  const none = await emailAdapter.send(sub, cfg, { fetch, timeoutMs: 1000, mailFrom: "f@example.com", sendRawEmail: async () => { throw new Error("temporarily unavailable"); } });
+  assert.deepEqual(none, { ok: false, retryable: true, error: "email_send_failed" });
 });
 
 // ---- ntfy und Signal ----
