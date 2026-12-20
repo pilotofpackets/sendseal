@@ -29,7 +29,7 @@ Zwei Zugänge zu denselben Funktionen, beide auf derselben Domain wie der Formul
 
 ## Allgemein
 
-`GET /api/me`: angemeldeter Benutzer, Version und was eingerichtet ist. Ab v0.34 zusätzlich `schema`: der Stand der Datenbank-Migrationen, z. B. `{ "state": "behind", "current": "0005_form_ui.sql", "expected": "0006_form_filters.sql" }`. `state` ist `ok`, `behind` (Update ohne Migrationen deployt), `ahead` (ältere Version deployt) oder `unknown` (Tabelle `d1_migrations` fehlt). Das Dashboard zeigt Admins dann einen Hinweis.
+`GET /api/me`: angemeldeter Benutzer, Version und was eingerichtet ist. Ab v0.34 zusätzlich `schema`: der Stand der Datenbank-Migrationen, z. B. `{ "state": "behind", "current": "0005_form_ui.sql", "expected": "0007_form_spam.sql" }`. `state` ist `ok`, `behind` (Update ohne Migrationen deployt), `ahead` (ältere Version deployt) oder `unknown` (Tabelle `d1_migrations` fehlt). Das Dashboard zeigt Admins dann einen Hinweis.
 
 ```json
 { "ok": true, "user": { "id": "u_…", "email": "du@sendseal.de", "role": "admin" },
@@ -45,7 +45,7 @@ Zwei Zugänge zu denselben Funktionen, beide auf derselben Domain wie der Formul
 | `GET` | `/api/forms` | Admins: alle (Filter `?user=<id>`), sonst die eigenen |
 | `POST` | `/api/forms` | `name`, optional `allowedOrigins[]`, `redirectUrl`, `turnstileRequired`, `userId` (nur Admins) |
 | `GET` | `/api/forms/:id` | Formular mit `routes`, `keys`, `warnings` |
-| `PATCH` | `/api/forms/:id` | beliebige von `name`, `isActive`, `redirectUrl`, `allowedOrigins[]`, `turnstileRequired`, `e2eMode` (`off`/`pgp`/`hpke`), `e2ePlainFields[]`, `files` (Datei-Uploads, siehe unten; `null` = aus), `ui` (Gestaltung, siehe unten), `filters[]` (siehe unten) |
+| `PATCH` | `/api/forms/:id` | beliebige von `name`, `isActive`, `redirectUrl`, `allowedOrigins[]`, `turnstileRequired`, `e2eMode` (`off`/`pgp`/`hpke`), `e2ePlainFields[]`, `files` (Datei-Uploads, siehe unten; `null` = aus), `ui` (Gestaltung, siehe unten), `filters[]` (siehe unten), `spam` (Spam-Score, siehe unten) |
 | `DELETE` | `/api/forms/:id` | |
 
 `warnings` zeigt, was für eine zuverlässige Zustellung fehlt: `no_routes`, `turnstile_secret_missing`, `mailer_missing`, `telegram_token_missing`, `all_origins_allowed`, `routes_may_miss` (alle Routen haben eine Bedingung), `condition_field_encrypted` (Bedingung oder Filter prüft ein bei E2E verschlüsseltes Feld und greift nicht), `files_bucket_missing` (Uploads an, aber kein R2-Bucket), `ui_file_without_uploads` (Gestaltung zeigt ein Datei-Feld, Uploads sind aus), `turnstile_site_key_missing` (Formularseite an, Turnstile verlangt, aber `TURNSTILE_SITE_KEY` fehlt).
@@ -136,9 +136,27 @@ Filter laufen vor den Routen und entscheiden über die ganze Einsendung. Die ers
 - Bedingungen wie bei Routen, aber ohne „sonst“. Ungültig: `400 invalid_filters`.
 - Die Antwort enthält pro Filter zusätzlich `conditionText`, `actionText` und `hiddenFields`.
 
+### Spam-Score
+
+`{ "spam": { "mode": "mark", "threshold": 5 } }` mit `mode` `off` (Standard), `mark` (wie Filter-Aktion `spam`, im Webhook zusätzlich `meta.spamScore`) oder `drop` (still verwerfen, gezählt als `spam`). `threshold`: ganze Zahl von 1 bis 20. Ungültig: `400 invalid_spam`.
+
+Der Score läuft nach den Filtern und nur, wenn kein Filter gegriffen hat. Punkte:
+
+| Merkmal | Punkte |
+|---|---|
+| Links im Text | 1 Link +1, 2 Links +2, ab 3 Links +4 |
+| Link-Markup (`[url=…]`, `<a href=…>`) | +3 |
+| Längster Text ist fast nur ein Link | +2 |
+| Spam-Wörter (z. B. „SEO services“, „backlinks“, „casino“, „crypto“), ganze Wörter | +2 je Wort, höchstens +6 |
+| Wegwerf-Adresse (z. B. mailinator.com, yopmail.com) als Antwortadresse oder im Text | +3 |
+| Mindestens 20 Buchstaben, davon über 70 % groß | +2 |
+| Link im Namensfeld | +3 |
+
+Bei E2E zählen nur die unverschlüsselten Felder und die Antwortadresse.
+
 ### Regeln ausprobieren
 
-`POST /api/forms/:id/rules/test` mit `{ "fields": { "betreff": "Rechnung" }, "page": "/jobs/x", "origin": "https://example.com", "country": "DE" }` (alles optional). Nichts wird zugestellt. Antwort: `filter` (greifender Filter oder `null`), `spam`, `routes[]` mit `matched` und `delivered` (unbestätigte Kanäle werden nie beliefert) und `ignoredFields` (bei E2E verschlüsselte Felder, die der Server nicht sehen würde).
+`POST /api/forms/:id/rules/test` mit `{ "fields": { "betreff": "Rechnung" }, "page": "/jobs/x", "origin": "https://example.com", "country": "DE" }` (alles optional). Nichts wird zugestellt. Antwort: `filter` (greifender Filter oder `null`), `spam`, `spamScore` (`score`, `threshold`, `mode`, `verdict`: `mark`/`drop`/`null`, `reasons[]` mit `code`, `text`, `points`, `detail`), `routes[]` mit `matched` und `delivered` (unbestätigte Kanäle werden nie beliefert) und `ignoredFields` (bei E2E verschlüsselte Felder, die der Server nicht sehen würde).
 
 ### Öffentliche Schlüssel (E2E)
 
