@@ -601,7 +601,24 @@ Format und API: [api.md → Konfiguration als Datei](api.md#konfiguration-als-da
 
 ## 14. Updates
 
-Admins sehen im Dashboard einen Hinweis, sobald eine neuere SendSeal-Version erschienen ist (ab v0.45). `pnpm cli status` zeigt dasselbe. Aktualisieren:
+Admins sehen im Dashboard einen Hinweis, sobald eine neuere SendSeal-Version erschienen ist (ab v0.45). `pnpm cli status` zeigt dasselbe.
+
+### Automatisch (Installation ohne Rechner)
+
+Ab v0.49 installiert SendSeal neue Versionen selbst, wenn es über den Deploy-Button eingerichtet wurde (Workers Builds) und einen **Deploy Hook** kennt:
+
+1. Cloudflare-Dashboard → *Workers & Pages* → den Worker auswählen → *Einstellungen* → *Build* → *Deploy Hooks*. Einen Hook anlegen, z. B. mit dem Namen `sendseal-update` und dem Zweig `main`, und die Adresse kopieren.
+2. Beim selben Worker unter *Einstellungen* → *Variablen und Geheimnisse* ein **Secret** `UPDATE_DEPLOY_HOOK` mit dieser Adresse anlegen. Die Adresse startet Builds ohne weitere Anmeldung, deshalb gehört sie nicht ins Repository.
+
+Danach prüft der tägliche Cron (03:17 UTC) auf neue Versionen und startet bei Bedarf einen Build. Der Build holt die neue Version und spielt die Datenbank-Migrationen ein. Je Version gibt es höchstens alle 20 Stunden einen Versuch. Im Dashboard zeigt der Update-Hinweis den Stand und bietet **Jetzt installieren** an.
+
+`AUTO_UPDATE = "off"` (in `wrangler.jsonc` oder als Variable im Dashboard) schaltet das nächtliche Update ab. Der Knopf im Dashboard funktioniert weiter. Ohne Deploy Hook startet man einen Build im Cloudflare-Dashboard beim Worker von Hand.
+
+Automatische Updates heißen: Neuer Code aus dem Repository läuft ohne Prüfung im eigenen Konto. Wer vorher prüfen will, lässt `AUTO_UPDATE = "off"` oder nutzt einen eigenen, geprüften Fork (`UPDATE_CHECK` und Build-Variable `SENDSEAL_REPO`).
+
+### Mit Rechner
+
+
 
 ```bash
 git pull && pnpm install && pnpm --filter @sendseal/backend run deploy
@@ -611,7 +628,7 @@ Der Deploy spielt neue Datenbank-Migrationen automatisch ein. Was sich geändert
 
 So funktioniert die Prüfung: Der tägliche Cron lädt `packages/embed/releases/manifest.json` aus dem Hauptzweig des Repositorys (über `raw.githubusercontent.com`, ohne Token) und merkt sich die Versionsnummer in KV. Dabei wird nichts über die Installation übertragen außer der Anfrage selbst (Cloudflare-IP, User-Agent mit der laufenden Version). Ist das Repository privat oder nicht erreichbar, bleibt der Hinweis einfach aus.
 
-Einstellen über die Variable `UPDATE_CHECK` in `apps/backend/wrangler.toml`:
+Einstellen über die Variable `UPDATE_CHECK` in `apps/backend/wrangler.toml` (ohne Rechner: in `wrangler.jsonc` im eigenen Repository):
 
 | Wert | Wirkung |
 |---|---|

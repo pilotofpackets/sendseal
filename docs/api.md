@@ -256,6 +256,10 @@ Ab v0.44. Dieselbe Datei verarbeitet auch die CLI (`config:export`, `config:appl
 
 `GET /api/update` (ab v0.45) → `{ update: { current, latest, newer, changelogUrl, checkedAt, error } }` oder `{ update: null }`, wenn die Prüfung mit `UPDATE_CHECK = "off"` abgeschaltet ist. Das Ergebnis stammt aus KV (täglicher Cron, höchstens 12 Stunden alt). `error` ist z. B. `http_404` (privates Repository) oder `network_error`. Dann ist `newer` immer `false`.
 
+Ab v0.49 enthält die Antwort zusätzlich `autoUpdate: { configured, invalid, enabled, last }` für automatische Updates per Deploy Hook ([setup.md, Abschnitt 14](setup.md#automatisch-installation-ohne-rechner)). `configured` heißt: Das Secret `UPDATE_DEPLOY_HOOK` ist eine Deploy-Hook-Adresse von Workers Builds. `invalid` heißt: Es ist gesetzt, aber keine solche Adresse. `enabled` heißt: Der Cron installiert nachts selbst, außer bei `AUTO_UPDATE = "off"`. `last` ist der letzte Versuch `{ version, at, by: "cron" | "admin", buildUuid, error }` oder `null`.
+
+`POST /api/update/install` startet den Build für die neueste Version sofort → `{ attempt }`. Fehler: `409 already_current` (es läuft schon die neueste Version), `409 no_deploy_hook` (kein Deploy Hook hinterlegt), `502 deploy_hook_failed`.
+
 ## Telegram per Deep-Link
 
 | Methode | Pfad | Body |
