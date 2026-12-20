@@ -2,6 +2,16 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.47.1] – 2026-12-20
+
+### Dokumentation
+
+- [Installation](docs/installation.md) neu: von Grund auf, also vom leeren Rechner und ohne Cloudflare-Konto bis zum Livegang. Mit Werkzeugen (Node, pnpm), Domain zu Cloudflare umziehen, workers.dev-Subdomain, Impressum im Setup, Livegang-Checkliste, Betrieb (Updates, Sicherung) und einem Abschnitt zur Übergabe an Kunden. Die Fehlertabelle ist erweitert.
+
+### Geändert
+
+- `pnpm cli setup` schlägt beim erneuten Aufruf die bereits eingetragene eigene Domain vor, statt „leer: nur workers.dev“ anzuzeigen.
+
 ## [0.47.0] – 2026-12-20
 
 ### Geändert
