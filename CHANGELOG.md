@@ -2,6 +2,12 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.50.1] – 2026-12-20
+
+### Geändert
+
+- `IMPRESSUM.md` ist jetzt eine Vorlage mit Platzhaltern, ohne persönliche Angaben. Das Impressum einer Installation wird bei der Installation gesetzt (Einrichtungsseite des Deploy-Buttons oder `pnpm cli setup`).
+
 ## [0.50.0] – 2026-12-20
 
 ### Dokumentation

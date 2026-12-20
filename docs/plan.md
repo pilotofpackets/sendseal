@@ -90,3 +90,4 @@ Umgesetzt und lokal getestet (`wrangler dev`, Headless-Chromium). **Offen:** ers
 | `v0.48.0` | **Installation ohne Rechner**: Deploy-Button mit `deploy/`-Vorlage, Workers Builds holt bei jedem Build die neueste Version | ✅ |
 | `v0.49.0` | **Automatische Updates** per Deploy Hook | ✅ |
 | `v0.50.0` | **Anleitung ohne Rechner** als Hauptweg | ✅ |
+| `v0.50.1` | **Impressum im Repository als Vorlage** mit Platzhaltern | ✅ |
