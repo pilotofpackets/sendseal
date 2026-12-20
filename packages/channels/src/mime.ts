@@ -6,7 +6,8 @@ import { randomId, utf8 } from "@sendseal/shared";
 
 export interface MimeMail {
   from: { address: string; name?: string };
-  to: string;
+  to: string | string[];
+  cc?: string[];
   replyTo?: string | null;
   subject: string;
   text: string;
@@ -19,8 +20,9 @@ export function buildMime(mail: MimeMail): string {
   const domain = mail.from.address.split("@")[1] ?? "localhost";
   const headers: string[] = [
     `From: ${formatAddress(mail.from.address, mail.from.name)}`,
-    `To: <${header(mail.to)}>`,
+    `To: ${addressHeader(mail.to)}`,
   ];
+  if (mail.cc?.length) headers.push(`Cc: ${addressHeader(mail.cc)}`);
   if (mail.replyTo) headers.push(`Reply-To: <${header(mail.replyTo)}>`);
   headers.push(
     `Subject: ${encodeWord(header(mail.subject))}`,
@@ -51,6 +53,10 @@ export function buildMime(mail: MimeMail): string {
     "",
   ];
   return headers.join("\r\n") + "\r\n\r\n" + parts.join("\r\n");
+}
+
+function addressHeader(list: string | string[]): string {
+  return (Array.isArray(list) ? list : [list]).map((a) => `<${header(a)}>`).join(", ");
 }
 
 function partHeaders(type: string): string[] {

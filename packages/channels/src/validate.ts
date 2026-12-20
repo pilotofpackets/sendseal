@@ -33,3 +33,29 @@ export function requireHttpsUrl(obj: Record<string, unknown>, key: string, hosts
   if (hosts && !hosts.test(u.hostname)) throw new ConfigError(`"${key}" zeigt auf einen unerwarteten Host`);
   return u.toString();
 }
+
+const EMAIL = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]{2,}$/;
+
+/**
+ * E-Mail-Adressen als Liste: Text mit Komma, Semikolon oder Zeilenumbruch getrennt, oder ein Array.
+ * Doppelte Adressen fallen weg (ohne Groß-/Kleinschreibung).
+ */
+export function addressList(obj: Record<string, unknown>, key: string, opts: { max: number; required: boolean }): string[] {
+  const raw = obj[key];
+  const parts = Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split(/[,;\n]+/) : raw === undefined || raw === null ? [] : null;
+  if (parts === null) throw new ConfigError(`"${key}" muss eine Adresse oder eine Liste sein`);
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const p of parts) {
+    if (typeof p !== "string") throw new ConfigError(`"${key}" enthält einen ungültigen Eintrag`);
+    const a = p.trim();
+    if (!a) continue;
+    if (!EMAIL.test(a)) throw new ConfigError(`"${key}": „${a.slice(0, 60)}“ ist keine gültige E-Mail-Adresse`);
+    if (seen.has(a.toLowerCase())) continue;
+    seen.add(a.toLowerCase());
+    out.push(a);
+  }
+  if (opts.required && out.length === 0) throw new ConfigError(`"${key}" fehlt`);
+  if (out.length > opts.max) throw new ConfigError(`"${key}": höchstens ${opts.max} Adressen`);
+  return out;
+}

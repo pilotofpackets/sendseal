@@ -20,8 +20,11 @@ export interface ChannelSpec {
 
 export const CHANNEL_SPECS: Record<ChannelType, ChannelSpec> = {
   email: {
-    fields: [{ key: "to", label: "Empfänger-Adresse", input: "email", placeholder: "du@sendseal.de", required: true }],
-    help: "Die Adresse muss in Cloudflare Email Routing als Destination Address bestätigt sein (Bestätigungs-Mail von Cloudflare).",
+    fields: [
+      { key: "to", label: "Empfänger", input: "text", placeholder: "du@sendseal.de, kollegin@sendseal.de", required: true, hint: "Eine oder mehrere Adressen, mit Komma getrennt (höchstens 10)." },
+      { key: "cc", label: "Kopie an (CC, optional)", input: "text", placeholder: "chef@sendseal.de", required: false, hint: "Steht für alle sichtbar in der Mail, höchstens 10." },
+    ],
+    help: "Jede Adresse (auch in CC) muss in Cloudflare Email Routing als Destination Address bestätigt sein (Bestätigungs-Mail von Cloudflare).",
   },
   telegram: {
     fields: [
@@ -66,7 +69,8 @@ export const CHANNEL_SPECS: Record<ChannelType, ChannelSpec> = {
       { key: "username", label: "Benutzername (optional)", input: "text", placeholder: "formular@example.com", required: false },
       { key: "password", label: "Passwort", input: "password", required: false, hint: "Nur nötig mit Benutzername. Am besten ein App-Passwort nur für SendSeal." },
       { key: "from", label: "Absender-Adresse", input: "email", placeholder: "formular@example.com", required: true, hint: "Muss der Server für dieses Konto erlauben (SPF/DKIM der Domain)." },
-      { key: "to", label: "Empfänger-Adresse", input: "email", placeholder: "du@example.com", required: true },
+      { key: "to", label: "Empfänger", input: "text", placeholder: "du@example.com, team@example.com", required: true, hint: "Eine oder mehrere Adressen, mit Komma getrennt (höchstens 10)." },
+      { key: "cc", label: "Kopie an (CC, optional)", input: "text", placeholder: "chef@example.com", required: false },
     ],
     help: "Versand über einen eigenen Mailserver statt Cloudflare Email Routing – optional. Nur verschlüsselte Verbindungen; Zugangsdaten werden verschlüsselt gespeichert.",
   },
@@ -130,6 +134,7 @@ export function deliveryErrorText(code: string | null): string {
   if (code === "config_invalid") return "Gespeicherte Konfiguration ist ungültig – bitte neu eintragen.";
   if (code === "config_decrypt_failed") return "Konfiguration lässt sich nicht entschlüsseln (SECRETS_KEY gewechselt?) – bitte neu eintragen.";
   if (code === "email_send_failed") return "E-Mail abgelehnt – ist die Adresse in Email Routing bestätigt?";
+  if (code === "email_partial") return "Nur an einen Teil der Empfänger zugestellt – sind alle Adressen in Email Routing bestätigt?";
   if (code === "smtp_auth_failed") return "SMTP-Anmeldung fehlgeschlagen – Benutzername und Passwort prüfen.";
   if (code === "smtp_rejected_recipient") return "Der Mailserver nimmt diesen Empfänger nicht an.";
   if (code === "smtp_no_starttls") return "Der Mailserver bietet kein STARTTLS an – „TLS/SSL“ und Port 465 versuchen.";

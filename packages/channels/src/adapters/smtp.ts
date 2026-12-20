@@ -11,8 +11,8 @@ import { sendSmtp, SmtpError, type SmtpSecurity } from "../smtp.js";
 import { isBlockedHost } from "../ssrf.js";
 import type { ChannelAdapter } from "../types.js";
 import { ConfigError } from "../types.js";
-import { asObject, optionalString, requireString } from "../validate.js";
-import { renderHtml } from "./email.js";
+import { addressList, asObject, optionalString, requireString } from "../validate.js";
+import { MAX_CC, MAX_TO, renderHtml } from "./email.js";
 
 export interface SmtpConfig {
   host: string;
@@ -21,7 +21,8 @@ export interface SmtpConfig {
   username?: string;
   password?: string;
   from: string;
-  to: string;
+  to: string[];
+  cc?: string[];
 }
 
 const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/;
@@ -54,7 +55,11 @@ export const smtpAdapter: ChannelAdapter<SmtpConfig> = {
       security,
       ...(username ? { username, password } : {}),
       from: requireString(obj, "from", EMAIL),
-      to: requireString(obj, "to", EMAIL),
+      to: addressList(obj, "to", { max: MAX_TO, required: true }),
+      ...(() => {
+        const cc = addressList(obj, "cc", { max: MAX_CC, required: false });
+        return cc.length ? { cc } : {};
+      })(),
     };
   },
 
@@ -67,6 +72,7 @@ export const smtpAdapter: ChannelAdapter<SmtpConfig> = {
     const raw = buildMime({
       from: { address: cfg.from, name: `SendSeal · ${sub.formName}` },
       to: cfg.to,
+      ...(cfg.cc ? { cc: cfg.cc } : {}),
       replyTo: sub.replyTo,
       subject: title(sub),
       text: pgp ? [sub.envelope!.ct, ...(sub.files?.length ? ["", ...attachmentLines(sub)] : [])].join("\n") + "\n" : plainText(sub),
@@ -76,7 +82,7 @@ export const smtpAdapter: ChannelAdapter<SmtpConfig> = {
     try {
       await sendSmtp(
         deps.smtpConnect,
-        { ...cfg, helo: cfg.from.split("@")[1] ?? "localhost", data: raw },
+        { ...cfg, to: [...cfg.to, ...(cfg.cc ?? [])], helo: cfg.from.split("@")[1] ?? "localhost", data: raw },
         deps.timeoutMs,
       );
       return { ok: true };

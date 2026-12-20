@@ -26,7 +26,8 @@ export interface SmtpEnvelope {
   username?: string;
   password?: string;
   from: string;
-  to: string;
+  /** alle Empfänger (To und Cc) – jeder bekommt ein RCPT TO */
+  to: string | string[];
   /** Name für EHLO (Domain des Absenders) */
   helo: string;
   /** fertige MIME-Nachricht mit CRLF */
@@ -180,7 +181,7 @@ export async function sendSmtp(connect: SmtpConnect, mail: SmtpEnvelope, timeout
       }
     }
     await c.cmd(`MAIL FROM:<${addr(mail.from)}>`, [250], "mail");
-    await c.cmd(`RCPT TO:<${addr(mail.to)}>`, [250, 251], "rcpt");
+    for (const rcpt of Array.isArray(mail.to) ? mail.to : [mail.to]) await c.cmd(`RCPT TO:<${addr(rcpt)}>`, [250, 251], "rcpt");
     await c.cmd("DATA", [354], "data");
     await c.write(dotStuff(mail.data));
     expectReply(await c.reply(), [250], "data");

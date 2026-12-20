@@ -7,20 +7,25 @@ import { buildMime } from "../mime.js";
 import { E2E_NOTICE, OPEN_LABEL, attachmentLines, attachments, escapeHtml, footer, openUrl, plainText, renderFields, title } from "../render.js";
 import type { ChannelAdapter } from "../types.js";
 import { ConfigError } from "../types.js";
-import { asObject, requireString } from "../validate.js";
+import { addressList, asObject } from "../validate.js";
 
 export interface EmailConfig {
-  to: string;
+  /** Empfänger (bis v0.37 eine einzelne Adresse als Text – wird weiter gelesen) */
+  to: string[];
+  cc?: string[];
 }
 
-const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/;
+export const MAX_TO = 10;
+export const MAX_CC = 10;
 
 export const emailAdapter: ChannelAdapter<EmailConfig> = {
   type: "email",
 
   parseConfig(raw) {
     const obj = asObject(raw);
-    return { to: requireString(obj, "to", EMAIL) };
+    const to = addressList(obj, "to", { max: MAX_TO, required: true });
+    const cc = addressList(obj, "cc", { max: MAX_CC, required: false });
+    return { to, ...(cc.length ? { cc } : {}) };
   },
 
   async send(sub, cfg, deps) {
@@ -32,6 +37,7 @@ export const emailAdapter: ChannelAdapter<EmailConfig> = {
     const raw = buildMime({
       from: { address: deps.mailFrom, name: `SendSeal · ${sub.formName}` },
       to: cfg.to,
+      ...(cfg.cc ? { cc: cfg.cc } : {}),
       replyTo: sub.replyTo,
       subject: title(sub),
       // Anhang-Links stehen außerhalb des PGP-Blocks (die Dateien selbst sind einzeln PGP-verschlüsselt)
@@ -39,14 +45,24 @@ export const emailAdapter: ChannelAdapter<EmailConfig> = {
       ...(pgp ? {} : { html: renderHtml(sub) }),
       messageIdLocal: sub.id,
     });
-    try {
-      await deps.sendRawEmail(deps.mailFrom, cfg.to, raw);
-      return { ok: true };
-    } catch (err) {
-      // z. B. Empfänger nicht bestätigt → Konfigurationsfehler, kein Retry
-      const msg = err instanceof Error ? err.message : "";
-      return { ok: false, retryable: !/destination|verified|not allowed/i.test(msg), error: "email_send_failed" };
+    // send_email stellt an genau einen Empfänger zu: dieselbe Nachricht (mit allen To/Cc im Kopf) an jeden einzeln
+    const recipients = [...cfg.to, ...(cfg.cc ?? [])];
+    let delivered = 0;
+    let retryable = true;
+    for (const rcpt of recipients) {
+      try {
+        await deps.sendRawEmail(deps.mailFrom, rcpt, raw);
+        delivered++;
+      } catch (err) {
+        // z. B. Empfänger nicht bestätigt → Konfigurationsfehler, kein Retry
+        const msg = err instanceof Error ? err.message : "";
+        if (/destination|verified|not allowed/i.test(msg)) retryable = false;
+      }
     }
+    if (delivered === recipients.length) return { ok: true };
+    // Teilweise zugestellt: nicht wiederholen, sonst bekämen die übrigen die Nachricht doppelt
+    if (delivered > 0) return { ok: false, retryable: false, error: "email_partial" };
+    return { ok: false, retryable, error: "email_send_failed" };
   },
 };
 

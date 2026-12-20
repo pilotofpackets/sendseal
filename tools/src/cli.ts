@@ -83,14 +83,14 @@ Einrichtung im eigenen Cloudflare-Konto (Erstinstallation, gefahrlos wiederholba
   snippet      --form ID [--base https://f.sendseal.de]
 
 Kanal-Konfigurationen:
-  email     {"to":"du@sendseal.de"}                     (Adresse in Email Routing bestätigen!)
+  email     {"to":"du@sendseal.de"}  oder  {"to":["a@…","b@…"],"cc":["c@…"]}   (alle in Email Routing bestätigen!)
   telegram  {"chatId":"123456789"}                      (optional "threadId")
   slack     {"webhookUrl":"https://hooks.slack.com/services/…"}
   teams     {"webhookUrl":"https://….logic.azure.com/workflows/…"}
   discord   {"webhookUrl":"https://discord.com/api/webhooks/…"}
   webhook   {"url":"https://…","secret":"mind. 16 Zeichen"}
   smtp      {"host":"smtp.example.de","security":"starttls","username":"…","password":"…",
-             "from":"formular@example.de","to":"du@example.de"}   (security: tls|starttls, Port 465/587)
+             "from":"formular@example.de","to":"du@example.de"}   (security: tls|starttls, Port 465/587; "to"/"cc" auch als Liste)
   ntfy      {"topic":"sendseal-k7Qp2x…","priority":4}          (optional "server", "token")
   signal    {"apiUrl":"https://signal.example.de","number":"+49151…","recipients":["+49170…"]}`);
   },

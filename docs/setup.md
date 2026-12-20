@@ -212,7 +212,7 @@ pnpm --silent cli help
 
 | Kanal | Was du brauchst | `--config` |
 |---|---|---|
-| E-Mail | bestätigte Destination Address in Email Routing | `{"to":"du@sendseal.de"}` |
+| E-Mail | bestätigte Destination Address in Email Routing, für jede Adresse | `{"to":"du@sendseal.de"}` oder `{"to":["du@sendseal.de","team@sendseal.de"],"cc":["chef@sendseal.de"]}` |
 | Telegram | Bot bei **@BotFather** anlegen und Token speichern (`wrangler secret put TELEGRAM_BOT_TOKEN`). **Am einfachsten im Dashboard:** Neuer Kanal → Telegram → *Per Link verbinden* (siehe unten). Ohne Dashboard: dem Bot schreiben, dann Chat-ID mit `TELEGRAM_BOT_TOKEN=… pnpm --silent cli telegram:chat-id` holen | `{"chatId":"123456789"}` |
 | Slack | Slack-App → **Incoming Webhooks** → Webhook für einen Kanal | `{"webhookUrl":"https://hooks.slack.com/services/…"}` |
 | Teams | Kanal → **Workflows** → Vorlage „Post to a channel when a webhook request is received" → URL kopieren | `{"webhookUrl":"https://….logic.azure.com/…"}` |
@@ -237,6 +237,8 @@ pnpm --silent cli help
 1. signal-cli-rest-api starten und eine Rufnummer registrieren oder als verknüpftes Gerät hinzufügen (Anleitung im Projekt).
 2. Die API **nur per HTTPS und mit Zugangsschutz** erreichbar machen, sonst kann jeder über sie Nachrichten verschicken. Am einfachsten: Cloudflare Tunnel und eine Access-Anwendung mit **Service Token**. Client-ID und Secret kommen in den Kanal (`accessClientId`, `accessClientSecret`). Alternativ ein Reverse-Proxy, der ein Bearer-Token prüft (`token`).
 3. Im Kanal die Rufnummer der Brücke (`number`) und die Empfänger eintragen: Rufnummern im Format `+49…` oder Gruppen-IDs (`group.…`, liefert `GET /v1/groups/<nummer>` der Brücke).
+
+**Mehrere Empfänger und CC** (E-Mail und SMTP): `to` und `cc` nehmen bis zu 10 Adressen, als Liste oder mit Komma getrennt. Alle stehen sichtbar im Kopf der Mail. Über Email Routing geht die Nachricht an jede Adresse einzeln, also muss jede bestätigt sein. Klappt es nur bei einem Teil, wird nicht wiederholt (sonst bekämen die anderen sie doppelt), der Fehler heißt dann `email_partial`. Bei SMTP lehnt der Server die ganze Nachricht ab, sobald er einen Empfänger nicht annimmt.
 
 Ein Kanal kann mehreren Formularen zugeordnet werden. Ein Formular kann an mehrere Kanäle gehen. Mit `route:add … --fallback <KANAL_ID>` springt ein Ersatzkanal ein, wenn die Zustellung fehlschlägt.
 
