@@ -9,3 +9,4 @@ export * from "./filters.js";
 export * from "./template.js";
 export * from "./files.js";
 export * from "./ui.js";
+export * from "./spam.js";

@@ -1,6 +1,7 @@
 /** Gemeinsame Typen für Backend, Kanäle und Tools. */
 import type { FileSettings, SubmissionFile } from "./files.js";
 import type { FormFilter } from "./filters.js";
+import type { SpamSettings } from "./spam.js";
 import type { UiSettings } from "./ui.js";
 
 export const CHANNEL_TYPES = ["email", "telegram", "slack", "teams", "discord", "webhook", "smtp", "signal", "ntfy"] as const;
@@ -52,6 +53,8 @@ export interface FormConfig {
   ui: UiSettings;
   /** Filter vor den Routen (verwerfen / als Spam markieren), ab v0.31 */
   filters: FormFilter[];
+  /** Spam-Score (markieren / verwerfen ab Schwellwert), ab v0.41 */
+  spam: SpamSettings;
   routes: RouteConfig[];
   keys: FormKey[];
 }
@@ -83,6 +86,8 @@ export interface Submission {
     country: string | null;
     /** von einem Filter als Spam markiert, ab v0.31 */
     spam?: boolean;
+    /** Punkte des Spam-Scores, wenn er gegriffen hat (ab v0.41) */
+    spamScore?: number;
   };
 }
 
@@ -111,6 +116,6 @@ export interface DeliveryResult {
 /**
  * KV-Schlüsselpräfix für gecachte Form-Konfigurationen (Backend und CLI).
  * Hochzählen, sobald sich FormConfig ändert: alte Einträge ohne neue Felder werden dann nicht mehr gelesen
- * und laufen über ihre TTL aus. v2: files (v0.29), ui (v0.30); v3: filters (v0.31); v4: ui.lang (v0.39).
+ * und laufen über ihre TTL aus. v2: files (v0.29), ui (v0.30); v3: filters (v0.31); v4: ui.lang (v0.39); v5: spam (v0.41).
  */
-export const FORM_CACHE_PREFIX = "form:v4:";
+export const FORM_CACHE_PREFIX = "form:v5:";

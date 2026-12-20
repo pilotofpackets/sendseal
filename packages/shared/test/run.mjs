@@ -4,6 +4,7 @@ import { describeCondition, globMatch, hiddenFields, parseCondition, readConditi
 import { matchFilter, parseFilters, readFilters } from "../src/filters.ts";
 import { applyTemplate, parseTemplate, readTemplate, templatePlaceholders } from "../src/template.ts";
 import { fileExtension, formatBytes, isAllowedFile, parseFileSettings, readFileSettings } from "../src/files.ts";
+import { describeSpam, isDisposableDomain, parseSpamSettings, readSpamSettings, spamScore } from "../src/spam.ts";
 import { ERROR_TEXTS, TEXTS, errorText, langFromAcceptLanguage, pickLang } from "../src/i18n.ts";
 import { DEFAULT_UI, parseUiSettings, readUiSettings } from "../src/ui.ts";
 
@@ -249,6 +250,38 @@ t("Sprache: pickLang, Accept-Language, Texte", () => {
   assert.deepEqual(Object.keys(ERROR_TEXTS.en).sort(), Object.keys(ERROR_TEXTS.de).sort());
   assert.match(errorText("rate_limited", "en"), /[a-z]/);
   assert.equal(errorText("gibt_es_nicht", "en"), ERROR_TEXTS.en.internal_error);
+});
+
+t("Spam-Score", () => {
+  const plain = (fields, replyTo = null) => ({ fields, envelope: null, replyTo, subject: null });
+  const codes = (r) => r.reasons.map((x) => x.code).sort().join(",");
+  // normale Anfrage: 0 Punkte, ein Link zur eigenen Seite: 1
+  assert.equal(spamScore(plain({ name: "Erika Muster", email: "erika@example.de", nachricht: "Hallo, wann habt ihr geöffnet? Danke!" })).score, 0);
+  assert.equal(spamScore(plain({ nachricht: "Unsere Seite: https://example.de – gern Rückruf zum Angebot." })).score, 1);
+  // typischer Werbe-Spam
+  const s = spamScore(plain({ name: "SEO", email: "x@mailinator.com", message: "We offer SEO services and backlinks! https://a.example https://b.example https://c.example" }, "x@mailinator.com"));
+  assert.equal(codes(s), "disposable_email,keywords,links");
+  assert.equal(s.score, 4 + 4 + 3);
+  assert.match(describeSpam(s), /Links im Text \(3\) \+4/);
+  // nur ein Link, BBCode, Großbuchstaben, Link im Namen
+  assert.equal(codes(spamScore(plain({ nachricht: "https://spam.example/x" }))), "links,only_link");
+  assert.ok(spamScore(plain({ nachricht: "[url=https://x.example]hier[/url]" })).reasons.some((r) => r.code === "link_markup"));
+  assert.ok(spamScore(plain({ nachricht: "KAUFEN SIE JETZT UNSERE TOLLEN PRODUKTE SOFORT" })).reasons.some((r) => r.code === "shouting"));
+  assert.ok(spamScore(plain({ name: "best-deals.example/shop", nachricht: "hi" })).reasons.some((r) => r.code === "link_in_name"));
+  // Wörter nur als ganze Wörter: „Casinostraße“ ist kein Treffer, „Krypto“ ebenso nicht
+  assert.equal(spamScore(plain({ nachricht: "Wir wohnen in der Casinostraße 3" })).score, 0);
+  // E2E: nur unverschlüsselte Felder zählen
+  const e2e = { fields: {}, replyTo: null, subject: null, envelope: { v: 1, alg: "pgp", kid: "k", ct: "viagra casino", plain: { email: "a@yopmail.com" } } };
+  assert.equal(codes(spamScore(e2e)), "disposable_email");
+  assert.ok(isDisposableDomain("sub.mailinator.com"));
+  assert.ok(!isDisposableDomain("notmailinator.com"));
+  // Einstellungen
+  assert.deepEqual(parseSpamSettings(undefined), { mode: "off", threshold: 5 });
+  assert.deepEqual(parseSpamSettings({ mode: "drop", threshold: 8 }), { mode: "drop", threshold: 8 });
+  assert.throws(() => parseSpamSettings({ mode: "loeschen" }), /spam.mode/);
+  assert.throws(() => parseSpamSettings({ threshold: 0 }), /threshold/);
+  assert.throws(() => parseSpamSettings({ threshold: 2.5 }), /threshold/);
+  assert.deepEqual(readSpamSettings("{kaputt"), { mode: "off", threshold: 5 });
 });
 
 if (failed) process.exit(1);
