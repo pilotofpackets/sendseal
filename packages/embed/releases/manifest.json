@@ -1,5 +1,5 @@
 {
-  "latest": "0.38.0",
+  "latest": "0.39.0",
   "versions": {
     "0.22.0": {
       "embed.js": {
@@ -277,6 +277,24 @@
       "widget": {
         "path": "/v/widget-4e2e726e62e7.js",
         "integrity": "sha384-vUG03MRcy821tu4ysrPzchAxFRBs+2Mj7aBhBtgm4edmFGA89S6Vr5INUNSkQC+7"
+      }
+    },
+    "0.39.0": {
+      "embed.js": {
+        "path": "/v/0.39.0/embed.js",
+        "integrity": "sha384-0vag6T05m9zU5/yF7nOcMMdDiYLdHZGJMXR87NVUxobQWCwDoPrtSCY4qnwtoGbS"
+      },
+      "pgp": {
+        "path": "/v/pgp-6d15f21a5ca8.js",
+        "integrity": "sha384-8McD1vKmd8azQvHfTP0KhnVpDj4FqAoaSki6HoMBrRBYo91Ibb5CZrTPqT9nQF4h"
+      },
+      "hpke": {
+        "path": "/v/hpke-9cecb6be8395.js",
+        "integrity": "sha384-3pwu2BB/UcyptztJG3BMruxuBUmQW0EiDRnzGSayuNKrGhrSJ73/PUcEKt5rQKkJ"
+      },
+      "widget": {
+        "path": "/v/widget-fdc237074e3b.js",
+        "integrity": "sha384-hVpIZgwvo0RnpRtTOWW7u2jeh59fTIW1JVfO7V6RQuempvXCuJ7wCto3xmfArjk9"
       }
     }
   }
