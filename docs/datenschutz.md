@@ -68,6 +68,8 @@ Nur die Kanäle übernehmen, die tatsächlich verbunden sind.
 | Slack | > in den Chat-Dienst Slack (Slack Technologies, LLC bzw. Salesforce; für Kunden in der EU: Slack Technologies Limited, Dublin, Irland). |
 | Microsoft Teams | > in Microsoft Teams (Microsoft Ireland Operations Limited, Dublin, Irland). |
 | Discord | > in den Chat-Dienst Discord (Discord Inc., San Francisco, USA). |
+| ntfy | > als Push-Nachricht über den Dienst ntfy ([ntfy.sh, betrieben von Philipp C. Heckel, USA] bzw. [eigener Server]). |
+| Signal | > als Nachricht im Messenger Signal (Signal Technology Foundation, USA) über eine von uns betriebene Schnittstelle. |
 | Webhook | > an ein von uns betriebenes System ([Name, z. B. CRM / Ticketsystem]). |
 
 > Rechtsgrundlage ist dieselbe wie für das Kontaktformular. Mit den Anbietern bestehen, soweit erforderlich, Verträge zur Auftragsverarbeitung.
