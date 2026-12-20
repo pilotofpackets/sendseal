@@ -92,7 +92,13 @@ pnpm --filter @sendseal/backend dev
 
 ## Installieren
 
-Im eigenen Cloudflare-Konto, ein Befehl (fragt Absender, Admin und Domain ab, legt D1, KV, Queues und den Schlüssel an, deployt und spielt die Migrationen ein):
+**Ohne Rechner, ganz im Browser:** Der Button legt im eigenen GitHub-Konto ein Repository mit den Einstellungen an. Cloudflare Workers Builds deployt daraus bei jedem Build die neueste SendSeal-Version, mit Datenbank, Cache, Warteschlangen und Migrationen. Mit einem Deploy Hook installiert SendSeal neue Versionen danach selbst.
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/pilotofpackets/contact-mail-services/tree/main/deploy)
+
+Der Button setzt ein öffentliches Repository voraus ([so funktioniert es](docs/setup.md#ohne-rechner-deploy-button-und-workers-builds)).
+
+**Mit Rechner:** ein Befehl im eigenen Cloudflare-Konto. Er fragt Absender, Admin, Domain und Impressum ab, legt alles an und deployt:
 
 ```bash
 pnpm install && pnpm --filter @sendseal/backend exec wrangler login && pnpm cli setup
@@ -100,15 +106,11 @@ pnpm install && pnpm --filter @sendseal/backend exec wrangler login && pnpm cli 
 
 Updates: `git pull && pnpm install && pnpm --filter @sendseal/backend run deploy` (Migrationen laufen automatisch mit).
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/pilotofpackets/contact-mail-services/tree/main/deploy)
-
-Ohne eigenen Rechner: Der Button richtet alles im eigenen Cloudflare- und GitHub-Konto ein. Jeder Build holt die neueste Version ([so funktioniert es](docs/setup.md#ohne-rechner-deploy-button-und-workers-builds)). Er setzt ein öffentliches Repository voraus.
-
-Schritt für Schritt, mit Email Routing und Login: **[docs/installation.md](docs/installation.md)**. Alle Details: [docs/setup.md](docs/setup.md). Formulare, Kanäle, Schlüssel und Benutzer verwaltest du im **Dashboard** unter `/admin/` (hinter Cloudflare Access) oder mit dem CLI (`pnpm --silent cli help`). Für Skripte gibt es die REST-API unter `/v1` mit API-Schlüsseln.
+Schritt für Schritt, ohne Rechner, mit Email Routing, Login und automatischen Updates: **[docs/installation.md](docs/installation.md)**. Alle Details: [docs/setup.md](docs/setup.md). Formulare, Kanäle, Schlüssel und Benutzer verwaltest du im **Dashboard** unter `/admin/` (hinter Cloudflare Access) oder mit dem CLI (`pnpm --silent cli help`). Für Skripte gibt es die REST-API unter `/v1` mit API-Schlüsseln.
 
 ## Dokumentation
 
-- [Installation](docs/installation.md): der rote Faden für eine neue Installation, mit Email Routing auf einer Subdomain und Fehlerbehebung
+- [Installation](docs/installation.md): der rote Faden für eine neue Installation ohne Rechner (Deploy-Button), mit Email Routing, Access, automatischen Updates, Übergabe an Kunden und Fehlerbehebung
 - [Einrichtung](docs/setup.md): Schritt für Schritt auf Cloudflare, Kanäle, E2E (Web-Modus und PGP), Einbindung
 - [Datenschutz-Textbausteine](docs/datenschutz.md): Vorlagen für die Datenschutzerklärung (keine Rechtsberatung)
 - [Admin- und REST-API](docs/api.md): Endpunkte für Formulare, Kanäle, Schlüssel und Benutzer, REST-API mit API-Schlüsseln für Skripte
