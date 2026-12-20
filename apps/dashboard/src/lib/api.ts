@@ -54,9 +54,17 @@ export interface FormSummary {
   ui: UiSettings;
   /** Filter vor den Routen */
   filters: FormFilterDto[];
+  /** Spam-Score nach den Filtern */
+  spam: SpamSettings;
   routeCount: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export type SpamMode = "off" | "mark" | "drop";
+export interface SpamSettings {
+  mode: SpamMode;
+  threshold: number;
 }
 
 export interface FormFilterInput {
@@ -82,6 +90,13 @@ export interface RulesTestInput {
 export interface RulesTestResult {
   filter: { index: number; action: FilterAction; label: string; actionText: string } | null;
   spam: boolean;
+  spamScore: {
+    score: number;
+    threshold: number;
+    mode: SpamMode;
+    verdict: "mark" | "drop" | null;
+    reasons: { code: string; points: number; detail?: string; text: string }[];
+  };
   routes: { id: string; channel: ChannelBrief & { verified: boolean }; conditionText: string; matched: boolean; delivered: boolean }[];
   ignoredFields: string[];
 }
@@ -254,7 +269,7 @@ export const api = {
     get: (id: string) => get<{ form: FormDetail }>(`/forms/${id}`).then((r) => r.form),
     create: (input: { name: string; allowedOrigins?: string[]; redirectUrl?: string | null; turnstileRequired?: boolean; userId?: string }) =>
       post<{ form: FormDetail }>("/forms", input).then((r) => r.form),
-    update: (id: string, input: Partial<Pick<FormSummary, "name" | "isActive" | "redirectUrl" | "allowedOrigins" | "turnstileRequired" | "e2eMode" | "e2ePlainFields" | "files" | "ui">> & { filters?: FormFilterInput[] }) =>
+    update: (id: string, input: Partial<Pick<FormSummary, "name" | "isActive" | "redirectUrl" | "allowedOrigins" | "turnstileRequired" | "e2eMode" | "e2ePlainFields" | "files" | "ui" | "spam">> & { filters?: FormFilterInput[] }) =>
       patch<{ form: FormDetail }>(`/forms/${id}`, input).then((r) => r.form),
     testRules: (id: string, input: RulesTestInput) => post<RulesTestResult & { ok: true }>(`/forms/${id}/rules/test`, input),
     remove: (id: string) => del(`/forms/${id}`),
