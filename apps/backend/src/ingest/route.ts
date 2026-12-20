@@ -84,7 +84,7 @@ ingest.post("/f/:formId", async (c) => {
     if (spam) {
       // Still verwerfen: Bots sollen nicht lernen, woran sie erkannt wurden
       console.info("spam_dropped", form.id, spam);
-      track(c.env, "spam", form.id, spam);
+      track(c.env, "spam", form.id, spam, c.executionCtx);
       return successResponse({
         json,
         lang: responseLang(form, req),
@@ -134,7 +134,7 @@ ingest.post("/f/:formId", async (c) => {
     // Filter vor allem anderen: Verworfenes wird weder gespeichert noch zugestellt
     const filtered = matchFilter(form.filters, submission);
     if (filtered?.action === "drop") {
-      track(c.env, "filtered", form.id, `drop:${filtered.index + 1}`);
+      track(c.env, "filtered", form.id, `drop:${filtered.index + 1}`, c.executionCtx);
       return successResponse({
         json,
         lang: responseLang(form, req),
@@ -146,13 +146,13 @@ ingest.post("/f/:formId", async (c) => {
     }
     if (filtered?.action === "spam") {
       submission.meta.spam = true;
-      track(c.env, "filtered", form.id, `spam:${filtered.index + 1}`);
+      track(c.env, "filtered", form.id, `spam:${filtered.index + 1}`, c.executionCtx);
     } else if (form.spam.mode !== "off") {
       // Spam-Score nur, wenn kein Filter entschieden hat
       const score = spamScore(submission);
       const verdict = spamVerdict(form.spam, score);
       if (verdict === "drop") {
-        track(c.env, "spam", form.id, `score:${score.score}`);
+        track(c.env, "spam", form.id, `score:${score.score}`, c.executionCtx);
         return successResponse({
           json,
           lang: responseLang(form, req),
@@ -165,7 +165,7 @@ ingest.post("/f/:formId", async (c) => {
       if (verdict === "mark") {
         submission.meta.spam = true;
         submission.meta.spamScore = score.score;
-        track(c.env, "spam", form.id, `mark:${score.score}`);
+        track(c.env, "spam", form.id, `mark:${score.score}`, c.executionCtx);
       }
     }
 
@@ -176,15 +176,15 @@ ingest.post("/f/:formId", async (c) => {
     if (files.length) submission.files = files;
     submission.openUrl = envelope ? openUrlFor(base, form, envelope, receivedAt, files) : null;
 
-    track(c.env, "received", form.id, envelope ? "e2e" : "plain");
+    track(c.env, "received", form.id, envelope ? "e2e" : "plain", c.executionCtx);
     // Zustellung: bevorzugt über die Queue (mit Retries), sonst direkt im Hintergrund
     let queued = false;
     try {
-      queued = await enqueueDelivery(c.env, form, submission);
+      queued = await enqueueDelivery(c.env, form, submission, c.executionCtx);
     } catch (err) {
       console.error("enqueue_failed", err instanceof Error ? err.message : String(err));
     }
-    if (!queued) c.executionCtx.waitUntil(dispatch(c.env, form, submission));
+    if (!queued) c.executionCtx.waitUntil(dispatch(c.env, form, submission, c.executionCtx));
 
     return successResponse({
       json,
@@ -196,7 +196,7 @@ ingest.post("/f/:formId", async (c) => {
     });
   } catch (err) {
     const error = err instanceof IngestError ? err : new IngestError("internal_error", 503);
-    if (form) track(c.env, "rejected", form.id, error.code);
+    if (form) track(c.env, "rejected", form.id, error.code, c.executionCtx);
     if (!(err instanceof IngestError)) {
       // Keine Formular-Inhalte loggen, nur den Fehler selbst
       console.error("ingest_failed", err instanceof Error ? err.message : String(err));
