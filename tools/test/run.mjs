@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { compareSchema } from "../../apps/backend/src/schema.ts";
+import { emptyCounts, lastDays, monthName, monthRange, previousMonth, reportFields } from "../../apps/backend/src/report.ts";
 import { enableR2, getVar, isHostname, setCustomDomain, setVar, tomlString } from "../src/toml.ts";
 
 let passed = 0;
@@ -97,6 +98,24 @@ test("compareSchema", () => {
   assert.equal(compareSchema("0007_neu.sql", "0006_form_filters.sql").state, "ahead");
   assert.equal(compareSchema(null).state, "unknown");
   assert.equal(compareSchema("kaputt.sql").state, "unknown");
+});
+
+test("Statistik: Zeiträume und Monatsbericht", () => {
+  assert.deepEqual(lastDays(7, "2026-03-03"), { from: "2026-02-25", to: "2026-03-03" });
+  assert.deepEqual(monthRange("2028-02"), { from: "2028-02-01", to: "2028-02-29" });
+  assert.deepEqual(monthRange("2026-12"), { from: "2026-12-01", to: "2026-12-31" });
+  assert.equal(previousMonth(new Date("2027-01-01T03:17:00Z")), "2026-12");
+  assert.equal(previousMonth(new Date("2026-12-01T03:17:00Z")), "2026-11");
+  assert.equal(monthName("2026-03"), "März 2026");
+  const c = (o) => ({ ...emptyCounts(), ...o });
+  const stats = { from: "x", to: "y", days: [], totals: c({ received: 12, delivered: 11, failed: 1, spam: 3 }), forms: [{ formId: "f1", formName: "Kontakt", ...c({ received: 12, delivered: 11, failed: 1, spam: 3 }) }] };
+  const f = reportFields(stats, 1);
+  assert.equal(f.Gesamt, "12 eingegangen · 11 zugestellt · 1 fehlgeschlagen · 3 Spam");
+  assert.equal(f["Formular „Kontakt“"], f.Gesamt);
+  assert.match(f["Offene Fehlschläge"], /^1 /);
+  assert.equal(reportFields({ ...stats, totals: emptyCounts(), forms: [] }, 0).Hinweis, "Keine Einsendungen in diesem Monat.");
+  const many = { ...stats, forms: Array.from({ length: 18 }, (_, i) => ({ formId: `f${i}`, formName: `F${i}`, ...emptyCounts() })) };
+  assert.equal(reportFields(many, 0)["Weitere Formulare"], "3");
 });
 
 console.log(`\n${passed} Tests bestanden`);
