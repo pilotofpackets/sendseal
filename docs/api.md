@@ -71,11 +71,12 @@ Für fertige Formulare (eingebettet, Pop-up, schwebender Button) und die Formula
   "color": "#9f2a2a",
   "success": "",
   "privacyUrl": "",
-  "hostedPage": false
+  "hostedPage": false,
+  "lang": "auto"
 }
 ```
 
-Fehlende Werte werden mit dem Standard aufgefüllt. `fields` aus `name`, `email`, `phone`, `subject`, `message`, `file`, mindestens `email` oder `message`. `color` als `#rrggbb`, `privacyUrl` leer oder mit `https://`. Längen: Titel 100, Einleitung 1000, Button 40, Erfolgstext 300 Zeichen. Ungültig → `400 invalid_ui`.
+Fehlende Werte werden mit dem Standard aufgefüllt. `fields` aus `name`, `email`, `phone`, `subject`, `message`, `file`, mindestens `email` oder `message`. `color` als `#rrggbb`, `privacyUrl` leer oder mit `https://`. `lang`: `auto` (Sprache der Webseite bzw. des Browsers), `de` oder `en`; gilt für feste Texte, Status- und Fehlermeldungen und die Antwortseiten ohne JavaScript. Längen: Titel 100, Einleitung 1000, Button 40, Erfolgstext 300 Zeichen. Ungültig → `400 invalid_ui`.
 
 `GET /f/:id/key` liefert die Gestaltung öffentlich mit aus (ohne `hostedPage`), dazu `turnstile`: den Site-Key aus `TURNSTILE_SITE_KEY`, wenn das Formular Turnstile braucht. `GET /api/me` zeigt ihn unter `features.turnstileSiteKey`.
 
