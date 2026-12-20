@@ -124,3 +124,7 @@ Schritt für Schritt, mit Email Routing und Login: **[docs/installation.md](docs
 ## Lizenz
 
 Noch nicht festgelegt.
+
+## Impressum
+
+[Impressum · Imprint](IMPRESSUM.md)
