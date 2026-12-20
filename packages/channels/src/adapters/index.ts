@@ -6,8 +6,10 @@ import { discordAdapter } from "./discord.js";
 import { teamsAdapter } from "./teams.js";
 import { webhookAdapter } from "./webhook.js";
 import { smtpAdapter } from "./smtp.js";
+import { signalAdapter } from "./signal.js";
+import { ntfyAdapter } from "./ntfy.js";
 
-export { emailAdapter, telegramAdapter, slackAdapter, discordAdapter, teamsAdapter, webhookAdapter, smtpAdapter };
+export { emailAdapter, telegramAdapter, slackAdapter, discordAdapter, teamsAdapter, webhookAdapter, smtpAdapter, signalAdapter, ntfyAdapter };
 
 /** Registriert alle eingebauten Kanal-Adapter. */
 export function registerBuiltinAdapters(): void {
@@ -18,4 +20,6 @@ export function registerBuiltinAdapters(): void {
   registerAdapter(teamsAdapter);
   registerAdapter(webhookAdapter);
   registerAdapter(smtpAdapter);
+  registerAdapter(signalAdapter);
+  registerAdapter(ntfyAdapter);
 }
