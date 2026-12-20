@@ -92,7 +92,8 @@ function ensureHidden(form: HTMLFormElement, name: string, value: string, style 
     input.name = name;
     input.type = style ? "text" : "hidden";
     if (style) {
-      input.setAttribute("style", style);
+      // über CSSOM statt style-Attribut: wird auch von einer strengen CSP (ohne 'unsafe-inline') nicht blockiert
+      input.style.cssText = style;
       input.tabIndex = -1;
       input.autocomplete = "off";
       input.setAttribute("aria-hidden", "true");
@@ -216,6 +217,9 @@ function uiOptions(d: DOMStringMap, formId: string, prefix = ""): UiOptions {
   set("fingerprint", get("fingerprint"));
   set("turnstile", get("turnstile"));
   set("fields", fields?.split(/[\s,]+/).filter(Boolean));
+  const css = script?.dataset.css;
+  if (css === "inline" || css === "link" || css === "none") opts.css = css;
+  opts.assetBase = bundleBase;
   const lang = get("lang") ?? script?.dataset.lang;
   if (lang === "auto" || lang === "de" || lang === "en") opts.lang = lang;
   return opts;
