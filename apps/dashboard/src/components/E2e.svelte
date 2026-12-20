@@ -7,6 +7,7 @@
   import CopyButton from "./CopyButton.svelte";
   import HpkeKeygen from "./HpkeKeygen.svelte";
   import Modal from "./Modal.svelte";
+  import FilePicker from "./FilePicker.svelte";
 
   let { form, onchange }: { form: FormDetail; onchange: (f: FormDetail) => void } = $props();
 
@@ -20,7 +21,7 @@
   let busy = $state(false);
   let addError = $state<string | null>(null);
   let plain = $state("");
-  let fileInput: HTMLInputElement | undefined = $state();
+  let keyFileName = $state<string | null>(null);
 
   const hpkeReady = $derived(me().features.hpke);
   const activePgp = $derived(form.keys.some((k) => k.active && k.alg === "pgp"));
@@ -61,14 +62,13 @@
     }
   }
 
-  async function readFile(e: Event) {
-    const file = (e.currentTarget as HTMLInputElement).files?.[0];
-    if (!file) return;
+  async function readFile(file: File) {
     if (file.size > 32 * 1024) {
       addError = "Datei ist zu groß für einen öffentlichen Schlüssel.";
       return;
     }
     armored = await file.text();
+    keyFileName = file.name;
     if (!label) label = file.name.replace(/\.(asc|pub|gpg|txt)$/i, "");
   }
 
@@ -84,7 +84,7 @@
       adding = false;
       armored = "";
       label = "";
-      if (fileInput) fileInput.value = "";
+      keyFileName = null;
     } catch (err) {
       addError = err instanceof Error ? err.message : String(err);
     } finally {
@@ -219,10 +219,10 @@
         <span aria-hidden="true">⚠</span>
         <span>Nur den <strong>öffentlichen</strong> Schlüssel hochladen. Der private Schlüssel bleibt bei dir – geht er verloren, sind alle verschlüsselten Nachrichten unlesbar.</span>
       </div>
-      <label class="field">
-        <span class="field-label">Datei (.asc)</span>
-        <input bind:this={fileInput} type="file" accept=".asc,.pub,.txt,.gpg,application/pgp-keys" onchange={readFile} />
-      </label>
+      <div class="field">
+        <span class="field-label">Datei</span>
+        <FilePicker accept=".asc,.pub,.txt,.gpg,application/pgp-keys" hint=".asc" fileName={keyFileName} onfile={readFile} />
+      </div>
       <label class="field">
         <span class="field-label">… oder einfügen</span>
         <textarea class="mono" rows="8" bind:value={armored} required placeholder="-----BEGIN PGP PUBLIC KEY BLOCK-----" spellcheck="false"></textarea>

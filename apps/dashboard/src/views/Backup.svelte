@@ -2,6 +2,7 @@
   import { api, type ConfigImportResult } from "../lib/api.js";
   import { isAdmin } from "../lib/session.svelte.js";
   import { toast, toastError } from "../lib/toast.svelte.js";
+  import FilePicker from "../components/FilePicker.svelte";
 
   let secrets = $state<"encrypted" | "none">("encrypted");
   let exporting = $state(false);
@@ -11,7 +12,6 @@
   let preview = $state<ConfigImportResult | null>(null);
   let importError = $state<string | null>(null);
   let busy = $state(false);
-  let input = $state<HTMLInputElement | null>(null);
 
   async function download() {
     exporting = true;
@@ -31,10 +31,8 @@
     }
   }
 
-  async function choose(e: Event) {
-    const file = (e.currentTarget as HTMLInputElement).files?.[0];
-    reset(false);
-    if (!file) return;
+  async function choose(file: File) {
+    reset();
     fileName = file.name;
     if (file.size > 2 * 1024 * 1024) {
       importError = "Die Datei ist größer als 2 MB.";
@@ -62,7 +60,7 @@
     try {
       const res = await api.config.import(parsed, false);
       toast(`Übernommen: ${res.summary.forms.created.length + res.summary.forms.updated.length} Formulare, ${res.summary.channels.created.length + res.summary.channels.updated.length} Kanäle`);
-      reset(true);
+      reset();
     } catch (err) {
       toastError(err);
     } finally {
@@ -70,12 +68,11 @@
     }
   }
 
-  function reset(clearInput: boolean) {
+  function reset() {
     fileName = null;
     parsed = null;
     preview = null;
     importError = null;
-    if (clearInput && input) input.value = "";
   }
 
   const count = (x: { created: string[]; updated: string[] }) =>
@@ -122,11 +119,11 @@
 <section class="card">
   <div class="card-head"><h2>Importieren</h2><span class="faint small">legt an oder überschreibt nach ID – löscht nichts anderes</span></div>
   <div class="card-body stack">
-    <label class="field">
-      <span class="field-label">Konfigurationsdatei (JSON)</span>
-      <input bind:this={input} type="file" accept="application/json,.json" onchange={choose} disabled={busy} />
+    <div class="field">
+      <span class="field-label">Konfigurationsdatei</span>
+      <FilePicker accept="application/json,.json" hint="JSON, höchstens 2 MB" {fileName} disabled={busy} onfile={choose} />
       <span class="field-hint">Erst kommt ein Probelauf: Du siehst, was sich ändert, bevor etwas gespeichert wird.</span>
-    </label>
+    </div>
 
     {#if busy && !preview}
       <p class="muted">Prüfe {fileName} …</p>
@@ -153,7 +150,7 @@
         {/if}
         <div class="row">
           <button class="btn primary" onclick={apply} disabled={busy}>{busy ? "Übernehme …" : "Übernehmen"}</button>
-          <button class="btn ghost" onclick={() => reset(true)} disabled={busy}>Verwerfen</button>
+          <button class="btn ghost" onclick={reset} disabled={busy}>Verwerfen</button>
         </div>
       </div>
     {/if}
