@@ -10,3 +10,6 @@ coverage/
 .assets/
 # Datenbank-Sicherungen (docs/setup.md, Abschnitt 5)
 sendseal-backup*.sql
+# Installation ohne Rechner: erzeugt von scripts/cloud-deploy.mjs
+apps/backend/wrangler.cloud.toml
+.sendseal/
