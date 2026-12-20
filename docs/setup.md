@@ -546,3 +546,39 @@ pnpm --filter @sendseal/backend exec wrangler r2 bucket lifecycle add sendseal-f
 Dann in `apps/backend/wrangler.toml` den Block `[[r2_buckets]]` (Binding `FILES`) einkommentieren (oder `pnpm cli setup --files`) und deployen. Die Migration `0004_file_uploads.sql` spielt der Deploy mit ein (Abschnitt 5). Danach im Dashboard unter *Formular → Datei-Uploads* einschalten: Anzahl, Größe, Dateitypen und Aufbewahrung pro Formular. Per API: `PATCH /api/forms/:id` bzw. `/v1/forms/:id` mit `files` (siehe [API](api.md#datei-uploads)).
 
 Datenschutz: Anhänge sind personenbezogene Daten. Die Aufbewahrungsdauer gehört in die Datenschutzerklärung ([Textbausteine](datenschutz.md#baustein-6-datei-anhänge)).
+
+## 13. Konfiguration als Datei
+
+Ab v0.44 lassen sich Formulare, Kanäle, Routen, Filter, Gestaltung, öffentliche Schlüssel und die Systemeinstellungen als JSON-Datei sichern und wieder einspielen. Die IDs bleiben dabei erhalten, eingebundene Formulare laufen nach einem Umzug also unverändert weiter. Einsendungen stehen nie in der Datei.
+
+**Im Dashboard:** *Sicherung* → Exportieren (Zugangsdaten der Kanäle verschlüsselt oder ohne) bzw. Importieren mit Probelauf.
+
+**Mit der CLI:**
+
+```bash
+pnpm cli config:export --user du@example.de --out sendseal.json
+```
+
+```bash
+pnpm cli config:apply --user du@example.de --file sendseal.json --dry-run
+```
+
+```bash
+pnpm cli config:apply --user du@example.de --file sendseal.json --remote
+```
+
+| `--secrets` | Kanal-Zugangsdaten in der Datei | Wofür |
+|---|---|---|
+| `encrypted` (Standard) | mit `SECRETS_KEY` verschlüsselt | Sicherung derselben Installation |
+| `none` | keine | Konfiguration in Git verwalten: beim Einspielen bleiben die Zugangsdaten vorhandener Kanäle erhalten |
+| `plain` | Klartext (Datei mit Rechten 600) | Umzug auf eine Installation mit anderem `SECRETS_KEY`; braucht `SENDSEAL_SECRETS_KEY`. Datei danach löschen. |
+
+Regeln beim Einspielen:
+
+- Neue Objekte werden angelegt, vorhandene (gleiche ID) überschrieben. Was nicht in der Datei steht, bleibt unverändert.
+- Bei Formularen aus der Datei gelten Routen und Schlüssel danach genau wie in der Datei.
+- Klartext-Zugangsdaten werden wie im Dashboard geprüft und verschlüsselt. Für `configEncrypted` muss `SENDSEAL_SECRETS_KEY` zum Schlüssel passen, mit dem exportiert wurde.
+- `--dry-run` zeigt nur, was sich ändern würde. Ohne `SENDSEAL_SECRETS_KEY` prüft der Probelauf Klartext-Zugangsdaten trotzdem.
+- Im Dashboard läuft der Import als ein Datenbank-Batch. Auf dem Workers-Free-Plan sind dort pro Aufruf nur etwa 50 Abfragen erlaubt, große Dateien daher besser mit der CLI einspielen.
+
+Format und API: [api.md → Konfiguration als Datei](api.md#konfiguration-als-datei).

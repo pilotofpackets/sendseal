@@ -226,6 +226,32 @@ Ein Eintrag entsteht, wenn ein Kanal eine Nachricht auch nach allen Wiederholung
 - `reportChannelId` (ab v0.43): bestätigter Kanal für den Monatsbericht am 1. jedes Monats oder `null`.
 - `failureRetentionHours`: 0 (Standard, nichts aufbewahrt) bis 168. Fehlgeschlagene Nachrichten liegen so lange mit `SECRETS_KEY` verschlüsselt in D1, damit man sie erneut senden kann. `0` löscht sofort alle aufbewahrten Nachrichten.
 
+## Konfiguration als Datei
+
+Ab v0.44. Dieselbe Datei verarbeitet auch die CLI (`config:export`, `config:apply`, siehe [Einrichtung](setup.md#13-konfiguration-als-datei)).
+
+| Methode | Pfad | Body / Antwort |
+|---|---|---|
+| `GET` | `/api/config/export?secrets=encrypted` | die Datei selbst (`Content-Disposition: attachment`); `secrets=none` ohne Zugangsdaten; Admins: `&user=<id>` |
+| `POST` | `/api/config/import` | `{ file, dryRun?: true, userId? }` → `{ dryRun, applied, summary, warnings, statements }` |
+
+```json
+{ "sendseal": "config", "version": 1, "exportedAt": "…", "app": "0.44.0",
+  "channels": [{ "id": "ch_…", "type": "email", "label": "Team", "configEncrypted": "…" }],
+  "forms": [{ "id": "…", "name": "Kontakt", "isActive": true, "redirectUrl": null, "allowedOrigins": ["https://example.com"],
+              "turnstileRequired": false, "e2eMode": "off", "e2ePlainFields": [], "files": null, "ui": null,
+              "filters": [], "spam": null,
+              "keys": [{ "id": "k_…", "alg": "pgp", "publicKey": "-----BEGIN PGP PUBLIC KEY BLOCK-----…", "label": null, "active": true }],
+              "routes": [{ "channel": "ch_…", "fallback": null, "condition": null, "template": null }] }],
+  "settings": { "alertChannelId": null, "reportChannelId": null, "failureRetentionHours": 0, "alertThreshold": 3 } }
+```
+
+- **Kanäle:** `config` (Klartext, wird geprüft und verschlüsselt), `configEncrypted` (nur mit demselben `SECRETS_KEY` lesbar) oder keins von beiden: dann bleibt die Konfiguration eines vorhandenen Kanals erhalten, ein neuer Kanal wird abgelehnt. Die API exportiert nie Klartext, das kann nur die CLI.
+- **Import = Upsert nach ID:** neue Objekte werden angelegt, vorhandene überschrieben, nichts anderes gelöscht. Routen und Schlüssel eines Formulars aus der Datei gelten danach genau so, wie sie in der Datei stehen. Schlüssel-IDs (= `kid`) bleiben erhalten, außer sie sind schon an ein anderes Formular vergeben.
+- **Besitz:** Alles gehört danach dem angemeldeten Benutzer (Admins: `userId`). IDs eines anderen Benutzers → Fehler. `settings` übernimmt nur ein Admin.
+- **Atomar:** ein D1-Batch, entweder alles oder nichts. Fehler: `400 invalid_config_file` mit Pfad, z. B. `forms[0] (abc…).routes[1]: Kanal ch_… nicht gefunden`. Höchstens 2 MB.
+- **Free-Plan:** Ein Worker-Aufruf darf dort nur etwa 50 Datenbank-Abfragen machen. Große Importe (viele Formulare) besser mit der CLI einspielen, die läuft nicht durch den Worker.
+
 ## Telegram per Deep-Link
 
 | Methode | Pfad | Body |
