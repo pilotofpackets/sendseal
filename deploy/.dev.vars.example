@@ -1,0 +1,6 @@
+# Werden bei der Einrichtung abgefragt und als Secrets beim Worker gespeichert.
+# Später ändern: Cloudflare-Dashboard → Worker → Einstellungen → Variablen und Geheimnisse.
+SECRETS_KEY=
+IMPRINT_NAME=
+IMPRINT_ADDRESS=
+IMPRINT_EMAIL=

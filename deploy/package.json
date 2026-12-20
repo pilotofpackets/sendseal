@@ -1,0 +1,52 @@
+{
+  "name": "sendseal-installation",
+  "private": true,
+  "type": "module",
+  "description": "SendSeal-Installation: holt bei jedem Build die aktuelle SendSeal-Version und deployt sie in dieses Cloudflare-Konto.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "deploy": "node sendseal.mjs"
+  },
+  "cloudflare": {
+    "bindings": {
+      "SECRETS_KEY": {
+        "description": "Schlüssel für gespeicherte Zugangsdaten (z. B. Webhook-Adressen). **Lass deinen Passwort-Manager ein zufälliges Passwort mit mindestens 32 Zeichen erzeugen**, speichere es dort und füge es hier ein. Ohne diesen Wert lassen sich gespeicherte Kanal-Ziele nicht mehr entschlüsseln."
+      },
+      "IMPRINT_NAME": {
+        "description": "Impressum: Name oder Firma des Betreibers, z. B. `Beispiel GmbH`. Pflichtangabe, erscheint unter /impressum."
+      },
+      "IMPRINT_ADDRESS": {
+        "description": "Impressum: Anschrift, Zeilen mit `|` trennen, z. B. `Musterweg 1 | 12345 Musterstadt`."
+      },
+      "IMPRINT_EMAIL": {
+        "description": "Impressum: E-Mail-Adresse für Kontakt, z. B. `kontakt@example.de`."
+      },
+      "MAIL_FROM": {
+        "description": "Absender der E-Mails, z. B. `formular@forms.example.de`. Die Domain muss **Cloudflare Email Routing** aktiv haben (am besten eine Subdomain). Leer lassen, wenn du nur Telegram, Slack o. Ä. nutzt."
+      },
+      "BOOTSTRAP_ADMIN_EMAIL": {
+        "description": "Deine E-Mail-Adresse: Wer sich damit zuerst im Dashboard anmeldet, wird Admin."
+      },
+      "ACCESS_TEAM_DOMAIN": {
+        "description": "Kann leer bleiben: wird nach der Installation eingetragen, sobald Cloudflare Access für das Dashboard eingerichtet ist (z. B. `meinteam.cloudflareaccess.com`)."
+      },
+      "ACCESS_AUD": {
+        "description": "Kann leer bleiben: Application Audience (AUD) Tag der Access-Anwendung, nach der Installation."
+      },
+      "PUBLIC_BASE_URL": {
+        "description": "Optional: eigene Adresse von SendSeal, z. B. `https://f.example.de`."
+      },
+      "TURNSTILE_SITE_KEY": {
+        "description": "Optional: öffentlicher Site Key von Cloudflare Turnstile (Spam-Schutz)."
+      },
+      "PRIVACY_URL": {
+        "description": "Optional: Link zur Datenschutzerklärung deiner Webseite."
+      },
+      "UPDATE_CHECK": {
+        "description": "Woher Updates kommen. Standard lassen, außer dein Dienstleister nennt dir ein eigenes Repository (`owner/repo`)."
+      }
+    }
+  }
+}
