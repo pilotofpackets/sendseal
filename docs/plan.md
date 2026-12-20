@@ -87,3 +87,6 @@ Umgesetzt und lokal getestet (`wrangler dev`, Headless-Chromium). **Offen:** ers
 | `v0.46.0` | Import fragt **fehlende Zugangsdaten** ab, eigene **Dateiauswahl** im Dashboard | ✅ |
 | `v0.47.0` | **Impressum-Angaben pro Installation**: keine Vorbelegung, bei der Einrichtung Pflicht | ✅ |
 | `v0.47.1` | **Installationsanleitung von Grund auf**: vom leeren Rechner bis zum Livegang, mit Übergabe an Kunden | ✅ |
+| `v0.48.0` | **Installation ohne Rechner**: Deploy-Button mit `deploy/`-Vorlage, Workers Builds holt bei jedem Build die neueste Version | ✅ |
+| `v0.49.0` | **Automatische Updates** per Deploy Hook | ⏳ |
+| `v0.50.0` | **Anleitung ohne Rechner** als Hauptweg | ⏳ |
