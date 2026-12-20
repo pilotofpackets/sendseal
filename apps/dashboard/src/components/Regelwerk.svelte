@@ -1,6 +1,6 @@
 <script lang="ts">
   /** Filter pro Formular, Übersicht aller Regeln in Auswertungsreihenfolge und Probelauf. */
-  import { api, type FormDetail, type FormFilterInput, type RulesTestResult } from "../lib/api.js";
+  import { api, type FormDetail, type FormFilterInput, type RulesTestResult, type SpamMode } from "../lib/api.js";
   import { CHANNEL_LABEL } from "../lib/format.js";
   import { toast, toastError } from "../lib/toast.svelte.js";
   import Confirm from "./Confirm.svelte";
@@ -46,6 +46,34 @@
     await saveAll(list, "Filter gelöscht").catch(toastError);
   }
 
+  // ---------- Spam-Score ----------
+  const SPAM_MODE_TEXT: Record<SpamMode, string> = {
+    off: "aus",
+    mark: "als Spam markieren",
+    drop: "still verwerfen",
+  };
+  let spamMode = $state<SpamMode>("off");
+  let spamThreshold = $state(5);
+  $effect.pre(() => {
+    spamMode = form.spam.mode;
+    spamThreshold = form.spam.threshold;
+  });
+  const spamDirty = $derived(spamMode !== form.spam.mode || spamThreshold !== form.spam.threshold);
+  const spamValid = $derived(Number.isInteger(spamThreshold) && spamThreshold >= 1 && spamThreshold <= 20);
+
+  async function saveSpam(e: SubmitEvent) {
+    e.preventDefault();
+    busy = true;
+    try {
+      onchange(await api.forms.update(form.id, { spam: { mode: spamMode, threshold: spamThreshold } }));
+      toast("Spam-Score gespeichert");
+    } catch (err) {
+      toastError(err);
+    } finally {
+      busy = false;
+    }
+  }
+
   // ---------- Probelauf ----------
   let sample = $state("betreff: Frage zur Rechnung\nnachricht: Bitte um Rückruf");
   let page = $state("");
@@ -86,7 +114,7 @@
   </div>
   <div class="card-body stack">
     <p class="muted small">
-      Reihenfolge der Auswertung: erst die <strong>Filter</strong> (der erste passende entscheidet), dann die <strong>Bedingungen der Kanäle</strong>.
+      Reihenfolge der Auswertung: erst die <strong>Filter</strong> (der erste passende entscheidet), dann der <strong>Spam-Score</strong>, dann die <strong>Bedingungen der Kanäle</strong>.
       Bedingungen bearbeitest du oben bei den Kanälen.
     </p>
 
@@ -107,6 +135,17 @@
           </span>
         </li>
       {/each}
+      <li>
+        <span class="step">Spam-Score</span>
+        <span class="what">
+          {#if form.spam.mode === "off"}
+            <span class="faint">aus</span>
+          {:else}
+            ab <strong>{form.spam.threshold}</strong> Punkten → <span class="badge" class:warn={form.spam.mode === "drop"}>{SPAM_MODE_TEXT[form.spam.mode]}</span>
+          {/if}
+        </span>
+        <span></span>
+      </li>
       {#each form.routes as r (r.id)}
         <li>
           <span class="step">Kanal</span>
@@ -120,6 +159,31 @@
         <li><span class="step">Kanal</span><span class="what faint">Noch kein Kanal verbunden.</span></li>
       {/each}
     </ol>
+
+    <form class="stack spam" onsubmit={saveSpam}>
+      <h3>Spam-Score</h3>
+      <p class="muted small">
+        Punkte für typische Spam-Merkmale: mehrere Links, Link-Markup, Spam-Wörter (z. B. „SEO services“, „casino“), Wegwerf-Adressen,
+        Text fast nur in Großbuchstaben, Links im Namensfeld. Läuft nach den Filtern, ohne externe Dienste.
+        {#if form.e2eMode !== "off"}Bei E2E zählen nur die unverschlüsselten Felder.{/if}
+      </p>
+      <div class="row wrap">
+        <label class="field">
+          <span class="field-label">Ab Schwellwert</span>
+          <select bind:value={spamMode}>
+            <option value="off">aus</option>
+            <option value="mark">als Spam markieren („[Spam?]“ im Betreff)</option>
+            <option value="drop">still verwerfen</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">Schwellwert (Punkte)</span>
+          <input type="number" min="1" max="20" step="1" bind:value={spamThreshold} disabled={spamMode === "off"} />
+        </label>
+        <button class="btn" type="submit" disabled={busy || !spamDirty || !spamValid}>Speichern</button>
+      </div>
+      <span class="field-hint">Empfehlung: erst „markieren“ mit 5 Punkten und beobachten, dann ggf. „verwerfen“. Verworfenes ist nicht wiederherstellbar.</span>
+    </form>
 
     <form class="stack tester" onsubmit={test}>
       <h3>Ausprobieren</h3>
@@ -157,7 +221,15 @@
           {:else}
             <p class="muted">Kein Filter greift.</p>
           {/if}
-          {#if result.filter?.action !== "drop"}
+          <p>
+            Spam-Score <strong>{result.spamScore.score}</strong>
+            {#if result.spamScore.reasons.length}<span class="faint small">({result.spamScore.reasons.map((r) => `${r.text}${r.detail ? ` – ${r.detail}` : ""} +${r.points}`).join(", ")})</span>{/if}
+            {#if result.filter}<span class="faint small"> · zählt nicht, der Filter hat entschieden</span>
+            {:else if result.spamScore.mode === "off"}<span class="faint small"> · Spam-Score ist aus</span>
+            {:else if result.spamScore.verdict}→ <strong>{SPAM_MODE_TEXT[result.spamScore.verdict]}</strong>{result.spamScore.verdict === "drop" ? ": nichts wird zugestellt." : "."}
+            {:else}<span class="faint small"> · unter dem Schwellwert {result.spamScore.threshold}</span>{/if}
+          </p>
+          {#if result.filter?.action !== "drop" && result.spamScore.verdict !== "drop"}
             <ul>
               {#each result.routes as r (r.id)}
                 <li class:on={r.matched}>
@@ -209,9 +281,15 @@
   .nowrap {
     flex-wrap: nowrap;
   }
-  .tester {
+  .tester,
+  .spam {
     border-top: 1px solid var(--line);
     padding-top: 1rem;
+  }
+  .wrap {
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
   }
   .result ul {
     margin: 0.4rem 0;

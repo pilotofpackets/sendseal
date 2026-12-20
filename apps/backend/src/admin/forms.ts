@@ -5,7 +5,10 @@
 import { Hono } from "hono";
 import {
   ConditionError,
+  DEFAULT_SPAM,
   FILTER_ACTION_TEXT,
+  SPAM_REASON_TEXT,
+  SpamSettingsError,
   FileSettingsError,
   TemplateError,
   UiSettingsError,
@@ -15,15 +18,19 @@ import {
   parseCondition,
   parseFilters,
   parseFileSettings,
+  parseSpamSettings,
   parseTemplate,
   parseUiSettings,
   randomId,
   readCondition,
   readFileSettings,
   readFilters,
+  readSpamSettings,
   readTemplate,
   readUiSettings,
   selectRoutes,
+  spamScore,
+  spamVerdict,
   type E2eMode,
   type FieldValue,
   type FormFilter,
@@ -51,6 +58,7 @@ interface FormRow {
   file_settings: string | null;
   ui_settings: string | null;
   filters: string | null;
+  spam_settings: string | null;
   created_at: string;
   updated_at: string;
   owner_email?: string;
@@ -85,7 +93,7 @@ interface KeyRow {
 const E2E_COLUMNS = "id, user_id, e2e_mode, e2e_plain_fields";
 
 const FORM_COLUMNS = `f.id, f.user_id, f.name, f.is_active, f.redirect_url, f.allowed_origins, f.turnstile_required,
-  f.e2e_mode, f.e2e_plain_fields, f.file_settings, f.ui_settings, f.filters, f.created_at, f.updated_at, u.email AS owner_email,
+  f.e2e_mode, f.e2e_plain_fields, f.file_settings, f.ui_settings, f.filters, f.spam_settings, f.created_at, f.updated_at, u.email AS owner_email,
   (SELECT COUNT(*) FROM form_routes r WHERE r.form_id = f.id) AS route_count`;
 
 export const formsApi = new Hono<AdminEnv>();
@@ -172,6 +180,15 @@ formsApi.patch("/:id", async (c) => {
     const mode = (v.has(body, "e2eMode") ? body.e2eMode : current.e2e_mode) as E2eMode;
     const plain = v.has(body, "e2ePlainFields") ? v.fieldNames(body, "e2ePlainFields") : parseList(current.e2e_plain_fields);
     set("filters", filtersJson(body.filters, mode, plain));
+  }
+  if (v.has(body, "spam")) {
+    try {
+      const spam = parseSpamSettings(body.spam);
+      set("spam_settings", spam.mode === "off" && spam.threshold === DEFAULT_SPAM.threshold ? null : JSON.stringify(spam));
+    } catch (err) {
+      if (err instanceof SpamSettingsError) throw new ApiError(400, "invalid_spam", err.message);
+      throw err;
+    }
   }
   if (sets.length === 0) throw new ApiError(400, "invalid_input", "Nichts zu ändern.");
 
@@ -275,7 +292,7 @@ formsApi.post("/:id/rules/test", async (c) => {
     formName: detail.name,
     fields: e2e ? {} : fields,
     subject: null,
-    replyTo: null,
+    replyTo: typeof fields.email === "string" && (!e2e || visible.has("email")) ? fields.email : null,
     envelope: e2e
       ? {
           v: 1,
@@ -294,12 +311,24 @@ formsApi.post("/:id/rules/test", async (c) => {
   const filters = detail.filters;
   const hit = matchFilter(filters, sub);
   if (hit?.action === "spam") sub.meta.spam = true;
+  // Spam-Score wie bei echten Einsendungen erst nach den Filtern; berechnet wird er immer, damit man ihn sieht
+  const score = spamScore(sub);
+  const verdict = hit ? null : spamVerdict(detail.spam, score);
+  if (verdict === "mark") sub.meta.spam = true;
+  const dropped = hit?.action === "drop" || verdict === "drop";
   const routes = detail.routes.map((r) => ({ ...r, condition: r.condition ? JSON.stringify(r.condition) : null }));
-  const selected = hit?.action === "drop" ? new Set<string>() : new Set(selectRoutes(routes, sub).map((r) => r.id));
+  const selected = dropped ? new Set<string>() : new Set(selectRoutes(routes, sub).map((r) => r.id));
   return c.json({
     ok: true,
     filter: hit ? { index: hit.index, action: hit.action, label: filters[hit.index]!.label, actionText: FILTER_ACTION_TEXT[hit.action] } : null,
     spam: sub.meta.spam === true,
+    spamScore: {
+      score: score.score,
+      threshold: detail.spam.threshold,
+      mode: detail.spam.mode,
+      verdict,
+      reasons: score.reasons.map((r) => ({ ...r, text: SPAM_REASON_TEXT[r.code] })),
+    },
     routes: detail.routes.map((r) => ({
       id: r.id,
       channel: r.channel,
@@ -443,6 +472,7 @@ function formDto(f: FormRow) {
     files: readFileSettings(f.file_settings),
     ui: readUiSettings(f.ui_settings),
     filters: filterDtos(readFilters(f.filters), f.e2e_mode !== "off" ? parseList(f.e2e_plain_fields) : null),
+    spam: readSpamSettings(f.spam_settings),
     routeCount: f.route_count ?? 0,
     createdAt: f.created_at,
     updatedAt: f.updated_at,

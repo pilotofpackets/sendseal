@@ -1,6 +1,6 @@
 {
   "name": "sendseal",
-  "version": "0.40.0",
+  "version": "0.41.0",
   "private": true,
   "description": "SendSeal – selbst gehostetes Multi-Channel Form-Backend mit E2E-Verschlüsselung auf Cloudflare",
   "type": "module",

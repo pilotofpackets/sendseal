@@ -10,7 +10,7 @@
  * Nicht gefundene Formulare werden nur im Arbeitsspeicher gemerkt,
  * damit zufällige IDs keine KV-Schreibzugriffe verbrauchen (Free-Tier: 1.000/Tag).
  */
-import { FORM_CACHE_PREFIX, readFileSettings, readFilters, readUiSettings, type ChannelRef, type ChannelType, type E2eMode, type FormConfig, type FormKey, type KeyAlg, type RouteConfig } from "@sendseal/shared";
+import { FORM_CACHE_PREFIX, readFileSettings, readFilters, readSpamSettings, readUiSettings, type ChannelRef, type ChannelType, type E2eMode, type FormConfig, type FormKey, type KeyAlg, type RouteConfig } from "@sendseal/shared";
 import type { Env } from "../env.js";
 
 const FORM_ID_PATTERN = /^[0-9A-Za-z_-]{8,64}$/;
@@ -79,6 +79,7 @@ interface FormRow {
   file_settings: string | null;
   ui_settings: string | null;
   filters: string | null;
+  spam_settings: string | null;
 }
 
 interface RouteRow {
@@ -110,7 +111,7 @@ async function loadFromD1(db: D1Database, id: string): Promise<FormConfig | null
     db
       .prepare(
         `SELECT id, user_id, name, is_active, redirect_url, allowed_origins,
-                turnstile_required, e2e_mode, e2e_plain_fields, file_settings, ui_settings, filters
+                turnstile_required, e2e_mode, e2e_plain_fields, file_settings, ui_settings, filters, spam_settings
            FROM forms WHERE id = ?1`,
       )
       .bind(id),
@@ -172,6 +173,7 @@ async function loadFromD1(db: D1Database, id: string): Promise<FormConfig | null
     files: readFileSettings(form.file_settings),
     ui: readUiSettings(form.ui_settings),
     filters: readFilters(form.filters),
+    spam: readSpamSettings(form.spam_settings),
     routes,
     keys,
   };
