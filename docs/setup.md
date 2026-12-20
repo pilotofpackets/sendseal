@@ -159,18 +159,31 @@ Dieser Weg ist ungetestet. Der empfohlene Weg bleibt `pnpm cli setup`.
 
 ### Impressum
 
-Unter `/impressum` (Deutsch) und `/imprint` (Englisch, mit Hinweis auf die maßgebliche deutsche Fassung) zeigt der Worker ein Impressum. Die Formularseite `/f/<id>` verlinkt es in der Fußzeile. Die Angaben stehen in `wrangler.toml` unter `[vars]`, `pnpm cli setup` fragt danach:
+Unter `/impressum` (Deutsch) und `/imprint` (Englisch, mit Hinweis auf die maßgebliche deutsche Fassung) zeigt der Worker ein Impressum. Die Formularseite `/f/<id>` verlinkt es in der Fußzeile.
 
-```toml
-IMPRINT_NAME = "Firma GmbH"
-IMPRINT_ADDRESS = "Musterweg 1\n12345 Musterstadt"   # Zeilen mit \n trennen
-IMPRINT_COUNTRY = "DE"
-IMPRINT_EMAIL = "kontakt@example.de"                 # IMPRINT_EMAIL_EN optional
-IMPRINT_PHONE = "+49 …"                              # optional, ebenso IMPRINT_FAX
-PRIVACY_URL = "https://example.de/datenschutz"       # optional, PRIVACY_URL_EN für Englisch
+Die Angaben gehören **jeder Installation selbst** und stehen deshalb nicht im Repository, sondern als Worker-Secrets im eigenen Cloudflare-Konto. `pnpm cli setup` fragt sie ab (Name oder Firma, Anschrift und E-Mail sind Pflicht). Ändern geht jederzeit, auch ohne neuen Deploy:
+
+```bash
+pnpm cli imprint
 ```
 
-Ohne `IMPRINT_NAME` gibt es keine Impressumsseite. **Wer das Repository forkt, ersetzt die Angaben aus der Vorlage durch die eigenen.**
+Ohne Terminal, z. B. in einem Skript:
+
+```bash
+pnpm cli imprint --imprint-name "Firma GmbH" --imprint-address "Musterweg 1|12345 Musterstadt" --imprint-email kontakt@example.de
+```
+
+Optional: `--imprint-country` (Standard `DE`), `--imprint-email-en`, `--imprint-phone`, `--imprint-fax`. Ein Feld, das jetzt leer bleibt, wird auch online entfernt.
+
+**Der Deploy bricht ohne Impressum ab.** Wer bewusst keins braucht (z. B. weil nur das eigene Formular auf der eigenen Webseite läuft, die ein Impressum hat, und SendSeal keine eigenen Seiten zeigt), schaltet es ab. Dann gibt es keine Impressumsseite:
+
+```bash
+pnpm cli imprint --off
+```
+
+Das trägt `IMPRINT = "off"` in `wrangler.toml` ein. Beim Setup geht dasselbe mit `--no-imprint`.
+
+Die Datenschutzerklärung verlinken `PRIVACY_URL` und `PRIVACY_URL_EN` in `wrangler.toml` (optional, `https://…`). Für die lokale Entwicklung stehen die Impressums-Felder in `.dev.vars` (Vorlage: `.dev.vars.example`).
 
 ## 6. Formular und Kanäle einrichten (CLI)
 
