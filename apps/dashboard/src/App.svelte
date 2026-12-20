@@ -11,6 +11,7 @@
   import ApiKeys from "./views/ApiKeys.svelte";
   import Failures from "./views/Failures.svelte";
   import Stats from "./views/Stats.svelte";
+  import Backup from "./views/Backup.svelte";
 
   loadSession();
 
@@ -20,6 +21,7 @@
     { path: "/failures", label: "Zustellung" },
     { path: "/stats", label: "Statistik" },
     { path: "/keys", label: "API-Schlüssel" },
+    { path: "/backup", label: "Sicherung" },
     ...(isAdmin() ? [{ path: "/users", label: "Benutzer" }] : []),
   ]);
 
@@ -78,6 +80,8 @@
         <Stats />
       {:else if section === "failures"}
         <Failures />
+      {:else if section === "backup"}
+        <Backup />
       {:else if section === "keys"}
         <ApiKeys />
       {:else if section === "users" && isAdmin()}
