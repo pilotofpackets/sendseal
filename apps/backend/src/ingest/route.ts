@@ -17,6 +17,7 @@ import { openUrlFor, parseEnvelope } from "./envelope.js";
 import { storeFiles } from "../files/store.js";
 import { checkFiles, maxBodyFor } from "./files.js";
 import { hostedPage } from "../hosted-page.js";
+import { legalLinks } from "../legal.js";
 import { extractControl, isValidEmail, userFields } from "./fields.js";
 import { parseFields } from "./parse.js";
 import { checkOrigin, checkRateLimit, detectBot, requestOrigin, verifyTurnstile } from "./protect.js";
@@ -43,7 +44,7 @@ ingest.options("/f/:formId", async (c) => {
 ingest.get("/f/:formId", async (c) => {
   const form = await loadFormConfig(c.env, c.req.param("formId")).catch(() => null);
   if (form?.isActive && form.ui.hostedPage) {
-    return hostedPage(form, { embed: c.req.query("embed") === "1", turnstileSiteKey: c.env.TURNSTILE_SITE_KEY ?? null });
+    return hostedPage(form, { embed: c.req.query("embed") === "1", turnstileSiteKey: c.env.TURNSTILE_SITE_KEY ?? null, legal: legalLinks(c.env) });
   }
   return htmlPage(405, "Nur für Formulare", "Diese Adresse nimmt Formulare per POST entgegen.", null, { Allow: "POST" });
 });

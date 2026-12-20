@@ -8,14 +8,19 @@ import { restApi } from "./rest.js";
 import { telegramWebhook } from "./telegram/webhook.js";
 import { cleanupExpiredFiles, fileRoute } from "./files/store.js";
 import { openPage } from "./open-page.js";
+import { imprintPath, legalRoutes } from "./legal.js";
 import { handleDeadLetters, handleDeliveryBatch, type DeliveryJob } from "./dispatch/queue.js";
 import type { Env } from "./env.js";
 
 const app = new Hono<AppEnv>();
 
-app.get("/", (c) =>
-  c.text(`${PRODUCT_NAME} v${VERSION} – sicher einsammeln, versiegelt weiterleiten.\n`),
-);
+app.get("/", (c) => {
+  const imprint = imprintPath(c.env);
+  return c.text(
+    `${PRODUCT_NAME} v${VERSION} – sicher einsammeln, versiegelt weiterleiten.\n` +
+      (imprint ? `\nImpressum: ${new URL(imprint, c.req.url)}\nImprint:   ${new URL("/imprint", c.req.url)}\n` : ""),
+  );
+});
 
 app.get("/health", (c) =>
   c.json({
@@ -32,6 +37,7 @@ app.route("/", telegramWebhook);
 app.route("/", keyRoute);
 app.route("/", fileRoute);
 app.route("/", openPage);
+app.route("/", legalRoutes);
 app.route("/", ingest);
 
 app.notFound((c) => c.json({ ok: false, error: "not_found" }, 404));
