@@ -22,6 +22,7 @@
   let success = $state("");
   let privacyUrl = $state("");
   let hostedPage = $state(false);
+  let lang = $state<UiSettings["lang"]>("auto");
   let busy = $state(false);
 
   function load(u: UiSettings) {
@@ -33,6 +34,7 @@
     success = u.success;
     privacyUrl = u.privacyUrl;
     hostedPage = u.hostedPage;
+    lang = u.lang ?? "auto";
   }
   $effect.pre(() => load(form.ui));
 
@@ -53,6 +55,7 @@
     success: success.trim(),
     privacyUrl: privacyUrl.trim(),
     hostedPage,
+    lang,
   });
   const dirty = $derived(JSON.stringify(next) !== JSON.stringify(form.ui));
   const valid = $derived(
@@ -111,6 +114,18 @@
         {#if form.e2eMode !== "off"}Bei E2E werden alle Felder im Browser verschlüsselt.{/if}
       </span>
     </fieldset>
+    <label class="field">
+      <span class="field-label">Sprache der festen Texte</span>
+      <select bind:value={lang}>
+        <option value="auto">Automatisch (Sprache der Webseite bzw. des Browsers)</option>
+        <option value="de">Deutsch</option>
+        <option value="en">Englisch</option>
+      </select>
+      <span class="field-hint">
+        Gilt für Feldbeschriftungen, Status- und Fehlermeldungen. Unveränderte Standardtexte (Überschrift, Button) werden mit übersetzt; eigene Texte bleiben, wie sie sind.
+        Auf der Webseite überschreibbar mit <code>data-lang="en"</code>.
+      </span>
+    </label>
     <div class="grid-2">
       <label class="field">
         <span class="field-label">Akzentfarbe</span>
