@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { compareSchema } from "../../apps/backend/src/schema.ts";
 import { emptyCounts, lastDays, monthName, monthRange, previousMonth, reportFields } from "../../apps/backend/src/report.ts";
-import { fetchLatest } from "../../apps/backend/src/update.ts";
+import { autoUpdate, autoUpdateInfo, deployHook, fetchLatest, triggerUpdate } from "../../apps/backend/src/update.ts";
 import { compareVersions, parseVersion, updateSource } from "../../packages/shared/src/version.ts";
 import { enableR2, getVar, isHostname, setCustomDomain, setVar, tomlString, unsetVar } from "../src/toml.ts";
 import { activeVars, CODE_VARS, cloudToml, INSTALL_VARS, parseJsonc, siteSettings } from "../../apps/backend/scripts/cloud-config.mjs";
@@ -274,5 +274,51 @@ test("Cloud: wrangler.toml aus Vorlage und Einstellungen", () => {
   assert.equal((full.match(/^\[vars\]$/gm) ?? []).length, 1);
   assert.throws(() => cloudToml(real.replace('ENVIRONMENT = "production"', 'NEU = "1"'), siteSettings({ name: "x" })), /NEU/);
 });
+
+{
+  const kv = () => {
+    const m = new Map();
+    return { m, get: async (k) => (m.has(k) ? JSON.parse(m.get(k)) : null), put: async (k, v) => void m.set(k, v) };
+  };
+  const HOOK = "https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/abc-123_X";
+  assert.deepEqual(deployHook({}), { url: null, invalid: false });
+  assert.deepEqual(deployHook({ UPDATE_DEPLOY_HOOK: ` ${HOOK} ` }), { url: HOOK, invalid: false });
+  assert.deepEqual(deployHook({ UPDATE_DEPLOY_HOOK: "https://evil.example/deploy_hooks/x" }), { url: null, invalid: true });
+  assert.deepEqual(deployHook({ UPDATE_DEPLOY_HOOK: `${HOOK}/../x` }), { url: null, invalid: true });
+
+  const calls = [];
+  const okFetch = async (url, init) => {
+    calls.push([url, init.method]);
+    return new Response(JSON.stringify({ success: true, result: { build_uuid: "b-1" } }), { status: 200 });
+  };
+  const env = { FORMS_CACHE: kv(), UPDATE_DEPLOY_HOOK: HOOK };
+  const newer = { current: "0.48.0", latest: "0.49.0", newer: true, changelogUrl: null, checkedAt: null, error: null };
+  // nicht neuer → nichts
+  assert.equal(await autoUpdate(env, { ...newer, newer: false }, okFetch), null);
+  assert.equal(await autoUpdate(env, null, okFetch), null);
+  // neuer → Build starten, gemerkt
+  const a = await autoUpdate(env, newer, okFetch);
+  assert.equal(a.buildUuid, "b-1");
+  assert.equal(a.by, "cron");
+  assert.deepEqual(calls, [[HOOK, "POST"]]);
+  assert.equal((await autoUpdateInfo(env)).last.version, "0.49.0");
+  // dieselbe Version nicht gleich noch einmal, eine neuere schon
+  assert.equal(await autoUpdate(env, newer, okFetch), null);
+  assert.equal((await autoUpdate(env, { ...newer, latest: "0.49.1" }, okFetch)).version, "0.49.1");
+  assert.equal(calls.length, 2);
+  // abgeschaltet oder ohne Hook → nichts
+  assert.equal(await autoUpdate({ ...env, FORMS_CACHE: kv(), AUTO_UPDATE: "off" }, newer, okFetch), null);
+  assert.equal(await autoUpdate({ FORMS_CACHE: kv() }, newer, okFetch), null);
+  assert.deepEqual(await autoUpdateInfo({ FORMS_CACHE: kv(), UPDATE_DEPLOY_HOOK: HOOK, AUTO_UPDATE: "off" }), { configured: true, invalid: false, enabled: false, last: null });
+  // Fehler werden gemerkt, nicht geworfen
+  const failEnv = { FORMS_CACHE: kv(), UPDATE_DEPLOY_HOOK: HOOK };
+  const bad = await triggerUpdate(failEnv, "0.49.0", "admin", async () => new Response("{}", { status: 404 }));
+  assert.equal(bad.error, "http_404");
+  assert.equal((await autoUpdateInfo(failEnv)).last.error, "http_404");
+  assert.equal((await triggerUpdate(failEnv, "0.49.0", "admin", async () => { throw new TypeError("x"); })).error, "network_error");
+  assert.equal((await triggerUpdate({ FORMS_CACHE: kv() }, "0.49.0", "admin", okFetch)).error, "no_hook");
+  passed++;
+  console.log("ok - Automatische Updates per Deploy Hook");
+}
 
 console.log(`\n${passed} Tests bestanden`);

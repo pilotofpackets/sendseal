@@ -71,6 +71,10 @@ export interface Env {
   PRIVACY_URL?: string;
   PRIVACY_URL_EN?: string;
   /** Secret: verschlüsselt Kanal-Konfigurationen. 32 Byte base64url (pnpm cli secrets-key) oder ein zufälliges Passwort mit mindestens 32 Zeichen */
+  /** Secret (optional): Deploy Hook von Workers Builds für automatische Updates (Installation ohne Rechner) */
+  UPDATE_DEPLOY_HOOK?: string;
+  /** "off": neue Versionen nicht automatisch installieren, nur per Knopf im Dashboard */
+  AUTO_UPDATE?: string;
   SECRETS_KEY: string;
 }
 

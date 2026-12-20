@@ -2,6 +2,18 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.49.0] – 2026-12-20
+
+### Neu
+
+- **Automatische Updates** für Installationen ohne Rechner. Ist ein Deploy Hook von Workers Builds als Secret `UPDATE_DEPLOY_HOOK` hinterlegt, startet der tägliche Cron bei einer neuen Version einen Build. Der installiert sie samt Datenbank-Migrationen. Je Version gibt es höchstens alle 20 Stunden einen Versuch. `AUTO_UPDATE = "off"` schaltet das ab.
+- Dashboard: Der Update-Hinweis zeigt den Stand (automatisch geplant, läuft, fehlgeschlagen, ausgeschaltet) und hat den Knopf **Jetzt installieren**.
+- Admin-API: `GET /api/update` liefert zusätzlich `autoUpdate`, neu ist `POST /api/update/install`.
+
+### Update-Hinweis
+
+- Ohne Rechner: Deploy Hook anlegen und als Secret `UPDATE_DEPLOY_HOOK` eintragen ([setup.md, Abschnitt 14](docs/setup.md#automatisch-installation-ohne-rechner)).
+
 ## [0.48.0] – 2026-12-20
 
 ### Neu

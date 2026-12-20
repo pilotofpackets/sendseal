@@ -11,7 +11,8 @@
  *   *      /api/settings                   Systemeinstellungen: Alarm-Kanal, Aufbewahrung, Monatsbericht (nur Admins)
  *   GET    /api/stats                      Tageszähler (Statistik)
  *   *      /api/config/export|import       Konfiguration als Datei
- *   GET    /api/update                     neuere SendSeal-Version verfügbar? (nur Admins)
+ *   GET    /api/update                     neuere SendSeal-Version verfügbar? Stand automatischer Updates (nur Admins)
+ *   POST   /api/update/install             neueste Version jetzt installieren (Deploy Hook, nur Admins)
  *
  * Anmeldung über Cloudflare Access (siehe auth.ts), Antworten immer JSON, nie gecacht.
  */
@@ -30,7 +31,7 @@ import { settingsApi } from "./settings.js";
 import { statsApi } from "./stats.js";
 import { configApi } from "./config.js";
 import { requireAdmin } from "./scope.js";
-import { checkForUpdate } from "../update.js";
+import { autoUpdateInfo, checkForUpdate, triggerUpdate } from "../update.js";
 import { schemaStatus } from "../schema.js";
 
 export const adminApi = new Hono<AdminEnv>();
@@ -82,7 +83,20 @@ adminApi.route("/config", configApi);
 
 adminApi.get("/update", async (c) => {
   requireAdmin(c);
-  return c.json({ ok: true, update: await checkForUpdate(c.env) });
+  return c.json({ ok: true, update: await checkForUpdate(c.env), autoUpdate: await autoUpdateInfo(c.env) });
+});
+
+adminApi.post("/update/install", async (c) => {
+  requireAdmin(c);
+  const update = await checkForUpdate(c.env);
+  if (!update?.newer || !update.latest) throw new ApiError(409, "already_current", "Es läuft bereits die neueste Version.");
+  const info = await autoUpdateInfo(c.env);
+  if (!info.configured) {
+    throw new ApiError(409, "no_deploy_hook", "Für Updates aus dem Dashboard fehlt das Secret UPDATE_DEPLOY_HOOK (Deploy Hook von Workers Builds).");
+  }
+  const attempt = await triggerUpdate(c.env, update.latest, "admin");
+  if (attempt.error) throw new ApiError(502, "deploy_hook_failed", `Der Deploy Hook hat nicht geantwortet (${attempt.error}).`);
+  return c.json({ ok: true, attempt });
 });
 
 adminApi.notFound((c) => apiError(c, 404, "not_found"));
