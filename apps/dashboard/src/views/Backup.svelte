@@ -3,6 +3,9 @@
   import { isAdmin } from "../lib/session.svelte.js";
   import { toast, toastError } from "../lib/toast.svelte.js";
   import FilePicker from "../components/FilePicker.svelte";
+  import ChannelConfigFields from "../components/ChannelConfigFields.svelte";
+  import { buildConfig } from "../lib/channels.js";
+  import { CHANNEL_LABEL } from "../lib/format.js";
 
   let secrets = $state<"encrypted" | "none">("encrypted");
   let exporting = $state(false);
@@ -12,6 +15,8 @@
   let preview = $state<ConfigImportResult | null>(null);
   let importError = $state<string | null>(null);
   let busy = $state(false);
+  /** eingegebene Zugangsdaten pro Kanal-ID (für Kanäle ohne Zugangsdaten in der Datei) */
+  let creds = $state<Record<string, Record<string, string>>>({});
 
   async function download() {
     exporting = true;
@@ -47,6 +52,7 @@
     busy = true;
     try {
       preview = await api.config.import(parsed, true);
+      creds = Object.fromEntries(preview.missingConfig.map((m) => [m.id, {}]));
     } catch (err) {
       importError = err instanceof Error ? err.message : String(err);
     } finally {
@@ -54,11 +60,25 @@
     }
   }
 
-  async function apply() {
+  /** Datei mit den eingegebenen Zugangsdaten ergänzen (Klartext, der Server prüft und verschlüsselt sie) */
+  function withSecrets(file: unknown): unknown {
+    if (!preview?.missingConfig.length) return file;
+    const f = structuredClone($state.snapshot(file)) as { channels?: { id: string; config?: unknown; configEncrypted?: string }[] };
+    for (const m of preview.missingConfig) {
+      const ch = f.channels?.find((c) => c.id === m.id);
+      if (!ch) continue;
+      delete ch.configEncrypted;
+      ch.config = buildConfig(m.type, creds[m.id] ?? {});
+    }
+    return f;
+  }
+
+  async function apply(e?: SubmitEvent) {
+    e?.preventDefault();
     if (!parsed) return;
     busy = true;
     try {
-      const res = await api.config.import(parsed, false);
+      const res = await api.config.import(withSecrets(parsed), false);
       toast(`Übernommen: ${res.summary.forms.created.length + res.summary.forms.updated.length} Formulare, ${res.summary.channels.created.length + res.summary.channels.updated.length} Kanäle`);
       reset();
     } catch (err) {
@@ -73,6 +93,7 @@
     parsed = null;
     preview = null;
     importError = null;
+    creds = {};
   }
 
   const count = (x: { created: string[]; updated: string[] }) =>
@@ -148,10 +169,29 @@
             {#each preview.warnings as w (w)}<li>{w}</li>{/each}
           </ul>
         {/if}
-        <div class="row">
-          <button class="btn primary" onclick={apply} disabled={busy}>{busy ? "Übernehme …" : "Übernehmen"}</button>
-          <button class="btn ghost" onclick={reset} disabled={busy}>Verwerfen</button>
-        </div>
+        <form class="stack" onsubmit={apply} autocomplete="off">
+          {#if preview.missingConfig.length}
+            <div class="notice">
+              <span aria-hidden="true">🔑</span>
+              <span>
+                <strong>Zugangsdaten fehlen für {preview.missingConfig.length === 1 ? "einen Kanal" : `${preview.missingConfig.length} Kanäle`}.</strong>
+                {#if preview.missingConfig.some((m) => m.reason === "none")}Die Datei wurde ohne Zugangsdaten exportiert.{/if}
+                {#if preview.missingConfig.some((m) => m.reason === "other_key")}Ein Teil ist mit dem <code>SECRETS_KEY</code> einer anderen Installation verschlüsselt.{/if}
+                Bitte hier neu eintragen – sie werden verschlüsselt gespeichert.
+              </span>
+            </div>
+            {#each preview.missingConfig as m (m.id)}
+              <fieldset class="secrets stack">
+                <legend>{m.label} <span class="faint">· {CHANNEL_LABEL[m.type]}</span></legend>
+                <ChannelConfigFields type={m.type} bind:values={creds[m.id]!} />
+              </fieldset>
+            {/each}
+          {/if}
+          <div class="row">
+            <button type="submit" class="btn primary" disabled={busy}>{busy ? "Übernehme …" : "Übernehmen"}</button>
+            <button type="button" class="btn ghost" onclick={reset} disabled={busy}>Verwerfen</button>
+          </div>
+        </form>
       </div>
     {/if}
   </div>
@@ -204,6 +244,16 @@
   dd {
     margin: 0;
     font-weight: 550;
+  }
+  .secrets {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 0.75rem 1rem 1rem;
+    margin: 0;
+  }
+  .secrets legend {
+    font-weight: 600;
+    padding: 0 0.35rem;
   }
   .warnings {
     margin: 0;
