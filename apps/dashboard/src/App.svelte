@@ -71,6 +71,29 @@
         </div>
       {/if}
 
+      {#if isAdmin() && me.setup?.secretsKey && me.setup.secretsKey !== "ok"}
+        <div class="notice error" role="status">
+          <div>
+            <strong>{me.setup.secretsKey === "missing" ? "SECRETS_KEY fehlt." : "SECRETS_KEY ist ungültig."}</strong>
+            Ohne ihn lassen sich keine Kanäle speichern. Im Cloudflare-Dashboard beim Worker unter
+            <em>Einstellungen → Variablen und Geheimnisse</em> ein Secret <code>SECRETS_KEY</code> anlegen: ein zufälliges Passwort
+            mit mindestens 32 Zeichen, z. B. aus dem Passwort-Manager. Gibt es schon Kanäle, denselben Wert wie bisher verwenden.
+          </div>
+        </div>
+      {/if}
+
+      {#if isAdmin() && me.setup?.imprint === "missing"}
+        <div class="notice" role="status">
+          <div>
+            <strong>Kein Impressum hinterlegt.</strong> Die Formularseite verlinkt <code>/impressum</code>, dort steht noch nichts.
+            Im Cloudflare-Dashboard beim Worker unter <em>Einstellungen → Variablen und Geheimnisse</em>
+            <code>IMPRINT_NAME</code>, <code>IMPRINT_ADDRESS</code> (Zeilen mit <code>|</code> trennen) und
+            <code>IMPRINT_EMAIL</code> anlegen. Mit Rechner: <code>pnpm cli imprint</code>. Bewusst ohne:
+            <code>IMPRINT = "off"</code>.
+          </div>
+        </div>
+      {/if}
+
       <UpdateNotice />
 
       {#if section === "forms" && router.segments[1]}

@@ -18,7 +18,7 @@
  */
 import { Hono } from "hono";
 import { availableChannelTypes } from "@sendseal/channels";
-import { VERSION } from "@sendseal/shared";
+import { importSecretsKey, VERSION } from "@sendseal/shared";
 import { apiKeysApi } from "./api-keys.js";
 import { requireAccess, sameOriginOnly, type AdminEnv } from "./auth.js";
 import { channelsApi } from "./channels.js";
@@ -33,6 +33,7 @@ import { configApi } from "./config.js";
 import { requireAdmin } from "./scope.js";
 import { autoUpdateInfo, checkForUpdate, triggerUpdate } from "../update.js";
 import { schemaStatus } from "../schema.js";
+import type { Env } from "../env.js";
 
 export const adminApi = new Hono<AdminEnv>();
 
@@ -68,8 +69,20 @@ adminApi.get("/me", async (c) => {
     },
     /** Stand der Datenbank-Migrationen (ab v0.34.0) */
     schema: await schemaStatus(env.DB),
+    /** fehlende Pflichtangaben der Installation (ab v0.50.0) */
+    setup: await setupStatus(env),
   });
 });
+
+/** Was der Installation fehlt – bei der Installation ohne Rechner bricht der Deploy daran nicht ab */
+async function setupStatus(env: Env): Promise<{ secretsKey: "ok" | "missing" | "invalid"; imprint: "ok" | "off" | "missing" }> {
+  let secretsKey: "ok" | "missing" | "invalid" = "ok";
+  if (!env.SECRETS_KEY?.trim()) secretsKey = "missing";
+  else await importSecretsKey(env.SECRETS_KEY).catch(() => (secretsKey = "invalid"));
+  const off = env.IMPRINT?.trim() === "off";
+  const complete = Boolean(env.IMPRINT_NAME?.trim() && env.IMPRINT_ADDRESS?.trim() && env.IMPRINT_EMAIL?.trim());
+  return { secretsKey, imprint: off ? "off" : complete ? "ok" : "missing" };
+}
 
 adminApi.route("/forms", formsApi);
 adminApi.route("/channels", channelsApi);
