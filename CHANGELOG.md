@@ -2,6 +2,19 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.43.0] – 2026-12-20
+
+### Hinzugefügt
+- **Statistik im Dashboard:** Summen, Eingänge pro Tag (Säulen mit Tooltip, auch als Tabelle) und eine Tabelle pro Formular für 7, 30, 90 oder 365 Tage. API: `GET /api/stats`.
+- **Tageszähler in D1** (`daily_stats`): pro Formular, Tag und Ereignis, ohne Inhalte. Sie werden im Hintergrund geschrieben (`waitUntil`) und verzögern keine Antwort. Aufbewahrung 400 Tage, Zähler gelöschter Formulare entfernt der Cron.
+- **Monatsbericht:** Am 1. jedes Monats geht an einen einstellbaren Berichts-Kanal pro Formular, was im Vormonat eingegangen, zugestellt, fehlgeschlagen und Spam war. Offene Fehlschläge stehen dabei. Er wird höchstens einmal pro Monat verschickt. „Bericht jetzt senden“ schickt den laufenden Monat; API `POST /api/settings/report-test`, Einstellung `reportChannelId`.
+
+### Geändert
+- Der tägliche Cron räumt jetzt auch Fehlschläge und Zähler auf und protokolliert seinen Lauf (`cron`).
+
+### Update-Hinweis
+- **Migration `0009_daily_stats.sql`**. `pnpm --filter @sendseal/backend run deploy` spielt sie automatisch ein. Die Zählung beginnt mit dem Update; ältere Zahlen gibt es nur in Analytics Engine.
+
 ## [0.42.0] – 2026-12-20
 
 ### Hinzugefügt
