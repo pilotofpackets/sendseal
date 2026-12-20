@@ -170,10 +170,8 @@ export function configHint(type: ChannelType, raw: unknown): string | null {
   const cfg = raw as Record<string, unknown>;
   const str = (k: string) => (typeof cfg[k] === "string" ? (cfg[k] as string) : "");
   switch (type) {
-    case "email": {
-      const [local = "", domain = ""] = str("to").split("@");
-      return `${local.slice(0, 2)}…@${domain}`;
-    }
+    case "email":
+      return recipientsHint(cfg);
     case "telegram": {
       const chat = String(cfg.chatId ?? "");
       return `Chat …${chat.slice(-4)}${cfg.threadId !== undefined ? " (Thema)" : ""}`;
@@ -184,10 +182,8 @@ export function configHint(type: ChannelType, raw: unknown): string | null {
       return hostOf(str("webhookUrl"));
     case "webhook":
       return hostOf(str("url"));
-    case "smtp": {
-      const [local = "", domain = ""] = str("to").split("@");
-      return `${local.slice(0, 2)}…@${domain} über ${str("host")}`;
-    }
+    case "smtp":
+      return `${recipientsHint(cfg)} über ${str("host")}`;
     case "signal": {
       const n = Array.isArray(cfg.recipients) ? cfg.recipients.length : 0;
       return `${n} Empfänger über ${hostOf(str("apiUrl")) ?? "Brücke"}`;
@@ -199,6 +195,15 @@ export function configHint(type: ChannelType, raw: unknown): string | null {
     default:
       return null;
   }
+}
+
+/** „du…@example.de“ bzw. „du…@example.de +2, Cc 1“ – Adressen nur angedeutet. */
+function recipientsHint(cfg: Record<string, unknown>): string {
+  const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : typeof v === "string" && v ? [v] : []);
+  const to = list(cfg.to);
+  const cc = list(cfg.cc);
+  const [local = "", domain = ""] = (to[0] ?? "").split("@");
+  return `${local.slice(0, 2)}…@${domain}${to.length > 1 ? ` +${to.length - 1}` : ""}${cc.length ? `, Cc ${cc.length}` : ""}`;
 }
 
 function hostOf(url: string): string | null {
