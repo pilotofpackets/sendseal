@@ -19,10 +19,10 @@ export function apiError(c: Context, status: ContentfulStatusCode, code: string,
 
 const MAX_BODY_BYTES = 64 * 1024;
 
-/** Liest einen JSON-Body (höchstens 64 KB) als Objekt. */
-export async function readJson(c: Context): Promise<Record<string, unknown>> {
+/** Liest einen JSON-Body (standardmäßig höchstens 64 KB) als Objekt. */
+export async function readJson(c: Context, maxBytes = MAX_BODY_BYTES): Promise<Record<string, unknown>> {
   const text = await c.req.text();
-  if (text.length > MAX_BODY_BYTES) throw new ApiError(413, "too_large");
+  if (text.length > maxBytes) throw new ApiError(413, "too_large");
   if (text.trim() === "") return {};
   let v: unknown;
   try {
