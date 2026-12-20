@@ -13,6 +13,7 @@ import { handleDeadLetters, handleDeliveryBatch, type DeliveryJob } from "./disp
 import { cleanupFailures } from "./failures.js";
 import { cleanupStats, monthlyReportIfDue } from "./stats.js";
 import type { Env } from "./env.js";
+import { checkForUpdate } from "./update.js";
 
 const app = new Hono<AppEnv>();
 
@@ -66,6 +67,7 @@ export default {
     );
     ctx.waitUntil(cleanupStats(env.DB).then((n) => n > 0 && console.info("stats_cleanup", n)));
     ctx.waitUntil(monthlyReportIfDue(env, new Date(event.scheduledTime)));
+    ctx.waitUntil(checkForUpdate(env, { force: true }).then((u) => u?.newer && console.info("update_available", u.latest)));
     if (!env.FILES) return;
     ctx.waitUntil(
       cleanupExpiredFiles(env.FILES).then(

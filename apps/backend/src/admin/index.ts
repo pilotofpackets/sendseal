@@ -11,6 +11,7 @@
  *   *      /api/settings                   Systemeinstellungen: Alarm-Kanal, Aufbewahrung, Monatsbericht (nur Admins)
  *   GET    /api/stats                      Tageszähler (Statistik)
  *   *      /api/config/export|import       Konfiguration als Datei
+ *   GET    /api/update                     neuere SendSeal-Version verfügbar? (nur Admins)
  *
  * Anmeldung über Cloudflare Access (siehe auth.ts), Antworten immer JSON, nie gecacht.
  */
@@ -28,6 +29,8 @@ import { failuresApi } from "./failures.js";
 import { settingsApi } from "./settings.js";
 import { statsApi } from "./stats.js";
 import { configApi } from "./config.js";
+import { requireAdmin } from "./scope.js";
+import { checkForUpdate } from "../update.js";
 import { schemaStatus } from "../schema.js";
 
 export const adminApi = new Hono<AdminEnv>();
@@ -76,6 +79,11 @@ adminApi.route("/failures", failuresApi);
 adminApi.route("/settings", settingsApi);
 adminApi.route("/stats", statsApi);
 adminApi.route("/config", configApi);
+
+adminApi.get("/update", async (c) => {
+  requireAdmin(c);
+  return c.json({ ok: true, update: await checkForUpdate(c.env) });
+});
 
 adminApi.notFound((c) => apiError(c, 404, "not_found"));
 
