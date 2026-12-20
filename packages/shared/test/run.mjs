@@ -9,6 +9,7 @@ import { ERROR_TEXTS, TEXTS, errorText, langFromAcceptLanguage, pickLang } from 
 import { DEFAULT_UI, parseUiSettings, readUiSettings } from "../src/ui.ts";
 import { buildConfigFile, inlineSql, parseConfigFile, planImport, referencedIds } from "../src/config-file.ts";
 import { parseHpkePublicKey } from "../src/keys.ts";
+import { decryptString, encryptString, generateSecretsKey, importSecretsKey } from "../src/crypto.ts";
 
 let failed = 0;
 const t = (name, fn) => {
@@ -448,6 +449,20 @@ await at("Export → Import ergibt dieselbe Konfiguration", async () => {
   assert.equal(none.channels[0].config, undefined);
   assert.equal(none.settings, undefined);
   await assert.rejects(() => buildConfigFile(rows, { secrets: "plain" }), /SECRETS_KEY/);
+});
+
+await at("SECRETS_KEY: base64url oder langes Passwort", async () => {
+  const b64 = generateSecretsKey();
+  const k1 = await importSecretsKey(b64);
+  const c = await encryptString(k1, "geheim", "channel:x");
+  assert.equal(await decryptString(await importSecretsKey(` ${b64}\n`), c, "channel:x"), "geheim");
+  const pw = "Xk9#pL2!vR7$wQ4@mN8&zT1*bY6^cH3%"; // 32 Zeichen wie aus dem Passwort-Manager
+  const k2 = await importSecretsKey(pw);
+  const c2 = await encryptString(k2, "geheim", "channel:x");
+  assert.equal(await decryptString(await importSecretsKey(pw), c2, "channel:x"), "geheim");
+  await assert.rejects(() => decryptString(k1, c2, "channel:x"));
+  await assert.rejects(() => importSecretsKey("zu-kurz-123"), /zu kurz/);
+  await assert.rejects(() => importSecretsKey(pw.slice(0, 31)), /zu kurz/);
 });
 
 if (failed) process.exit(1);

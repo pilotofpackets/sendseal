@@ -2,6 +2,19 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.48.0] – 2026-12-20
+
+### Neu
+
+- **Installation ohne Rechner.** Der Deploy-Button kopiert den neuen Ordner `deploy/` als Repository ins GitHub-Konto des Kunden. Cloudflare Workers Builds deployt dann bei jedem Build die neueste SendSeal-Version. Im Repository des Kunden stehen nur seine Einstellungen (`wrangler.jsonc`) und ein kleines Startskript, kein Code. Ein Update ändert dort deshalb nichts.
+- `apps/backend/scripts/cloud-deploy.mjs` installiert, baut und deployt im Build und spielt die Migrationen ein. `cloud-config.mjs` erzeugt die Wrangler-Konfiguration aus der Vorlage und den Einstellungen: Ressourcennamen nach dem Worker-Namen, `keep_vars`, eigene Domains bleiben im Dashboard.
+- `SECRETS_KEY` darf ein zufälliges Passwort mit mindestens 32 Zeichen sein, z. B. aus dem Passwort-Manager. Der Schlüssel wird per HKDF abgeleitet. Bisherige Schlüssel (32 Byte base64url) funktionieren unverändert.
+
+### Geändert
+
+- Impressum: Die Anschrift darf auch mit `|` getrennt werden, für einzeilige Eingabefelder.
+- `deploy.mjs`: neue Umgebungsvariablen `SENDSEAL_WRANGLER_CONFIG` und `SENDSEAL_CLOUD`. In der Cloud führt ein fehlendes Impressum nur zu einer Warnung, damit Updates nie daran scheitern.
+
 ## [0.47.1] – 2026-12-20
 
 ### Dokumentation

@@ -10,6 +10,10 @@
  * Vorher: Ohne Impressum (Worker-Secrets IMPRINT_*, siehe checkImprint) oder IMPRINT = "off" bricht der Deploy ab.
  *
  * Umgebungsvariablen:
+ *   SENDSEAL_WRANGLER_CONFIG  andere Wrangler-Konfiguration (relativ zu apps/backend), z. B. wrangler.cloud.toml
+ *                          aus scripts/cloud-deploy.mjs
+ *   SENDSEAL_CLOUD=1       Installation ohne Rechner (Workers Builds): fehlendes Impressum nur als Warnung,
+ *                          damit Updates nie daran scheitern; das Dashboard weist Admins darauf hin.
  *   SENDSEAL_SECRETS_FILE  JSON-Datei mit Secrets, die mit dieser Version hochgeladen werden (--secrets-file).
  *                          Ergänzend: vorhandene Secrets bleiben erhalten. Wird von „pnpm cli setup" benutzt.
  *   SENDSEAL_WRANGLER      anderes Wrangler-Programm (nur für Tests)
@@ -24,6 +28,8 @@ import { fileURLToPath } from "node:url";
 const BACKEND = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DB_BINDING = "DB";
 const dryRun = process.argv.includes("--dry-run");
+const CONFIG = process.env.SENDSEAL_WRANGLER_CONFIG || "wrangler.toml";
+const cloud = process.env.SENDSEAL_CLOUD === "1";
 
 function wranglerCommand() {
   if (process.env.SENDSEAL_WRANGLER) return [process.env.SENDSEAL_WRANGLER];
@@ -34,7 +40,8 @@ function wranglerCommand() {
 /** Führt Wrangler aus. capture: Ausgabe zurückgeben statt durchreichen. */
 function wrangler(args, { capture = false } = {}) {
   const [cmd, ...pre] = wranglerCommand();
-  const res = spawnSync(cmd, [...pre, ...args], {
+  const withConfig = CONFIG === "wrangler.toml" ? args : [...args, "--config", CONFIG];
+  const res = spawnSync(cmd, [...pre, ...withConfig], {
     cwd: BACKEND,
     encoding: "utf8",
     // CI=true: Wrangler fragt nicht nach („Ok to proceed?") und arbeitet ohne Terminal
@@ -73,7 +80,7 @@ function databaseExists() {
  * im Repository ist keins vorbelegt. Bewusst ohne: IMPRINT = "off" in wrangler.toml.
  */
 function checkImprint() {
-  const toml = readFileSync(resolve(BACKEND, "wrangler.toml"), "utf8");
+  const toml = readFileSync(resolve(BACKEND, CONFIG), "utf8");
   if (/^\s*IMPRINT\s*=\s*"off"/m.test(toml)) return true;
   if (/^\s*IMPRINT_NAME\s*=\s*"[^"]+"/m.test(toml)) return true; // eigene Wahl: als Variable eingetragen
   const file = process.env.SENDSEAL_SECRETS_FILE;
@@ -89,11 +96,18 @@ if (!checkImprint()) {
     "  Angeben:           pnpm cli imprint        (oder pnpm cli setup)",
     '  Bewusst ohne:      IMPRINT = "off" in apps/backend/wrangler.toml',
   ].join("\n");
-  if (!dryRun) {
+  if (cloud) {
+    console.warn(
+      "⚠ Für diese Installation ist kein Impressum hinterlegt. Im Cloudflare-Dashboard beim Worker unter\n" +
+        "  Einstellungen → Variablen und Geheimnisse IMPRINT_NAME, IMPRINT_ADDRESS und IMPRINT_EMAIL eintragen\n" +
+        '  (oder bewusst ohne: "IMPRINT": "off" in wrangler.jsonc). Der Deploy läuft weiter.',
+    );
+  } else if (!dryRun) {
     console.error(`✘ ${msg}`);
     process.exit(1);
+  } else {
+    console.warn(`⚠ ${msg}\n  (dry-run: geht trotzdem weiter)`);
   }
-  console.warn(`⚠ ${msg}\n  (dry-run: geht trotzdem weiter)`);
 }
 
 const deployArgs = ["deploy"];

@@ -5,7 +5,7 @@ import globals from "globals";
 
 export default tseslint.config(
   {
-    ignores: ["**/node_modules/**", "**/dist/**", "**/.wrangler/**", "**/.assets/**", "packages/embed/releases/**"],
+    ignores: ["**/node_modules/**", "**/dist/**", "**/.wrangler/**", "**/.assets/**", "packages/embed/releases/**", "**/.sendseal/**"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -22,7 +22,7 @@ export default tseslint.config(
   },
   {
     // CLI-Werkzeuge und Tests dürfen auf die Konsole schreiben
-    files: ["tools/**", "packages/*/test/**", "apps/backend/scripts/**"],
+    files: ["tools/**", "packages/*/test/**", "apps/backend/scripts/**", "deploy/**"],
     rules: { "no-console": "off" },
   },
 );

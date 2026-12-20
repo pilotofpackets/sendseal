@@ -56,7 +56,7 @@ export interface Env {
    * nicht in wrangler.toml. Name bzw. Firma; ohne diesen Wert gibt es keine Impressumsseite.
    */
   IMPRINT_NAME?: string;
-  /** Impressum: Anschrift, Zeilen mit \n getrennt */
+  /** Impressum: Anschrift, Zeilen mit \n oder | getrennt */
   IMPRINT_ADDRESS?: string;
   /** Impressum: Land als ISO-Code (Standard DE) */
   IMPRINT_COUNTRY?: string;
@@ -70,7 +70,7 @@ export interface Env {
   /** optional: Link zur Datenschutzerklärung (https://…), PRIVACY_URL_EN für Englisch */
   PRIVACY_URL?: string;
   PRIVACY_URL_EN?: string;
-  /** Secret: 32 Byte base64url, verschlüsselt Kanal-Konfigurationen (wrangler secret put SECRETS_KEY) */
+  /** Secret: verschlüsselt Kanal-Konfigurationen. 32 Byte base64url (pnpm cli secrets-key) oder ein zufälliges Passwort mit mindestens 32 Zeichen */
   SECRETS_KEY: string;
 }
 

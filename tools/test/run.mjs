@@ -6,6 +6,7 @@ import { emptyCounts, lastDays, monthName, monthRange, previousMonth, reportFiel
 import { fetchLatest } from "../../apps/backend/src/update.ts";
 import { compareVersions, parseVersion, updateSource } from "../../packages/shared/src/version.ts";
 import { enableR2, getVar, isHostname, setCustomDomain, setVar, tomlString, unsetVar } from "../src/toml.ts";
+import { activeVars, CODE_VARS, cloudToml, INSTALL_VARS, parseJsonc, siteSettings } from "../../apps/backend/scripts/cloud-config.mjs";
 import { collectImprint, imprintErrors, imprintToDelete, normalizeAddress } from "../src/imprint.ts";
 
 let passed = 0;
@@ -190,5 +191,88 @@ console.log("ok - Update-Prüfung: Antworten und Fehler");
   passed++;
   console.log("ok - Impressum abfragen (Flags und interaktiv)");
 }
+
+test("Cloud: wrangler.jsonc lesen (Kommentare, Kommas, URLs in Strings)", () => {
+  const cfg = parseJsonc(`// Kopf
+{
+  "name": "sendseal", /* Block */
+  "vars": { "PUBLIC_BASE_URL": "https://f.example.de", "X": "a // b, ]", },
+}`);
+  assert.deepEqual(cfg, { name: "sendseal", vars: { PUBLIC_BASE_URL: "https://f.example.de", X: "a // b, ]" } });
+  assert.throws(() => parseJsonc("{ nein }"), /kein gültiges JSON/);
+  // die echte Vorlage
+  const tpl = parseJsonc(readFileSync(new URL("../../deploy/wrangler.jsonc", import.meta.url), "utf8"));
+  const site = siteSettings(tpl);
+  assert.equal(site.name, "sendseal");
+  assert.deepEqual(site.vars, { UPDATE_CHECK: "pilotofpackets/contact-mail-services" }); // leere Werte bleiben weg
+  for (const k of Object.keys(tpl.vars)) assert.ok(INSTALL_VARS.includes(k), `${k} in INSTALL_VARS`);
+});
+
+test("Cloud: Einstellungen prüfen", () => {
+  assert.throws(() => siteSettings({ name: "Mein Worker" }), /Worker-Name/);
+  assert.throws(() => siteSettings({ name: "x", vars: { SECRETS_KEY: "abc" } }), /Secret ins Cloudflare-Dashboard/);
+  assert.throws(() => siteSettings({ name: "x", vars: { "a-b": "1" } }), /ungültiger Variablenname/);
+  assert.throws(() => siteSettings({ name: "x", vars: { A: { b: 1 } } }), /muss Text sein/);
+  assert.throws(() => siteSettings({ name: "x", routes: "f.de" }), /Liste/);
+  const s = siteSettings({
+    name: "kontakt",
+    vars: { MAIL_FROM: " a@b.de ", N: 5, LEER: "  " },
+    d1_databases: [{ binding: "DB", database_name: "kontakt-db", database_id: "abc-123" }],
+    kv_namespaces: [{ binding: "FORMS_CACHE", id: "kv1" }],
+    r2_buckets: [{ binding: "FILES" }],
+    routes: [{ pattern: "f.kunde.de", custom_domain: true }, "kunde.de/form/*"],
+    workers_dev: false,
+  });
+  assert.deepEqual(s, {
+    name: "kontakt",
+    vars: { MAIL_FROM: "a@b.de", N: "5" },
+    d1: { name: "kontakt-db", id: "abc-123" },
+    kvId: "kv1",
+    filesBucket: "kontakt-files",
+    routes: [{ pattern: "f.kunde.de", custom_domain: true }, "kunde.de/form/*"],
+    workersDev: false,
+  });
+});
+
+test("Cloud: wrangler.toml aus Vorlage und Einstellungen", () => {
+  // jede Variable der Vorlage ist eingeordnet
+  for (const k of activeVars(real)) assert.ok(CODE_VARS.includes(k) || INSTALL_VARS.includes(k), k);
+  const plain = cloudToml(real, siteSettings({ name: "sendseal", vars: { UPDATE_CHECK: "a/b" } }));
+  const top = plain.split("\n").slice(0, plain.split("\n").findIndex((l) => l.startsWith("[")));
+  assert.ok(top.includes('name = "sendseal"') && top.includes("keep_vars = true"));
+  assert.equal(getVar(plain, "MAIL_FROM"), undefined); // Wert der Vorlage gehört nicht zur Installation
+  assert.equal(getVar(plain, "ENVIRONMENT"), "production");
+  assert.equal(getVar(plain, "UPDATE_CHECK"), "a/b");
+  assert.match(plain, /^database_name = "sendseal"$/m);
+  assert.doesNotMatch(plain, /^(database_id|id) = /m);
+  assert.match(plain, /queue = "sendseal-delivery"/);
+  assert.doesNotMatch(plain, /^routes/m);
+  assert.match(plain, /^# \[\[r2_buckets\]\]/m);
+
+  const full = cloudToml(real, siteSettings({
+    name: "kontakt",
+    vars: { MAIL_FROM: "formular@forms.kunde.de", IMPRINT_ADDRESS: 'Weg "1" | Ort', ACCESS_AUD: "aud" },
+    d1_databases: [{ binding: "DB", database_name: "kontakt-db", database_id: "abc-123" }],
+    kv_namespaces: [{ binding: "FORMS_CACHE", id: "kv1" }],
+    r2_buckets: [{ binding: "FILES", bucket_name: "dateien" }],
+    routes: [{ pattern: "f.kunde.de", custom_domain: true }],
+    workers_dev: false,
+  }));
+  assert.equal(getVar(full, "MAIL_FROM"), "formular@forms.kunde.de");
+  assert.match(full, /^IMPRINT_ADDRESS = "Weg \\"1\\" \| Ort"$/m);
+  assert.match(full, /^routes = \[\{ pattern = "f\.kunde\.de", custom_domain = true \}\]$/m);
+  assert.match(full, /^workers_dev = false$/m);
+  assert.match(full, /binding = "DB"\ndatabase_id = "abc-123"\ndatabase_name = "kontakt-db"|database_name = "kontakt-db"[\s\S]*database_id = "abc-123"|database_id = "abc-123"[\s\S]*database_name = "kontakt-db"/);
+  assert.match(full, /\[\[kv_namespaces\]\]\nid = "kv1"\nbinding = "FORMS_CACHE"|binding = "FORMS_CACHE"\nid = "kv1"|\[\[kv_namespaces\]\]\nid = "kv1"/);
+  assert.match(full, /queue = "kontakt-delivery"/);
+  assert.match(full, /dead_letter_queue = "kontakt-delivery-dlq"/);
+  assert.match(full, /dataset = "kontakt_events"/);
+  assert.match(full, /^\[\[r2_buckets\]\]\nbinding = "FILES"\nbucket_name = "dateien"$/m);
+  // [vars] bleibt ein Abschnitt; nichts rutscht in den nächsten
+  const vars = full.slice(full.indexOf("[vars]"), full.indexOf("[[d1_databases]]"));
+  assert.match(vars, /ACCESS_AUD = "aud"/);
+  assert.equal((full.match(/^\[vars\]$/gm) ?? []).length, 1);
+  assert.throws(() => cloudToml(real.replace('ENVIRONMENT = "production"', 'NEU = "1"'), siteSettings({ name: "x" })), /NEU/);
+});
 
 console.log(`\n${passed} Tests bestanden`);

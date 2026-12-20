@@ -9,13 +9,33 @@ import { fromBase64Url, toBase64Url, toHex, utf8 } from "./encoding.js";
 
 const CIPHER_VERSION = "v1";
 
-/** Importiert den AES-Schlüssel aus SECRETS_KEY (32 Byte, base64url). */
+/** Mindestlänge für SECRETS_KEY als Passwort (z. B. vom Passwort-Manager erzeugt). */
+export const SECRETS_KEY_MIN_LENGTH = 32;
+
+/**
+ * Importiert den AES-Schlüssel aus SECRETS_KEY. Zwei Formen:
+ *  - 32 Byte base64url (43 Zeichen, `pnpm cli secrets-key`): wird direkt verwendet.
+ *  - jedes andere zufällige Passwort mit mindestens 32 Zeichen (Installation ohne Rechner, z. B. aus dem
+ *    Passwort-Manager): der Schlüssel wird per HKDF-SHA256 daraus abgeleitet. Ein langsamer KDF ist nicht
+ *    nötig, weil der Wert zufällig erzeugt und nicht von Menschen ausgedacht wird.
+ */
 export async function importSecretsKey(secret: string): Promise<CryptoKey> {
-  const raw = fromBase64Url(secret.trim());
-  if (raw.length !== 32) {
-    throw new Error("SECRETS_KEY muss 32 Byte (base64url) lang sein");
+  const s = secret.trim();
+  if (/^[A-Za-z0-9_-]{43}=?$/.test(s)) {
+    const raw = fromBase64Url(s.replace(/=$/, ""));
+    if (raw.length === 32) return crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
   }
-  return crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+  if (s.length < SECRETS_KEY_MIN_LENGTH) {
+    throw new Error(`SECRETS_KEY ist zu kurz: mindestens ${SECRETS_KEY_MIN_LENGTH} zufällige Zeichen (z. B. vom Passwort-Manager erzeugt)`);
+  }
+  const base = await crypto.subtle.importKey("raw", utf8.encode(s), "HKDF", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "HKDF", hash: "SHA-256", salt: utf8.encode("SendSeal SECRETS_KEY"), info: utf8.encode("AES-256-GCM v1") },
+    base,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"],
+  );
 }
 
 /**

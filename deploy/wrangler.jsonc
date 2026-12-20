@@ -1,0 +1,31 @@
+// SendSeal – Einstellungen dieser Installation.
+//
+// Der Code kommt bei jedem Build aus der aktuellen SendSeal-Version (sendseal.mjs). Hier stehen nur die Werte
+// deiner Installation. Ändern: Datei auf GitHub bearbeiten und speichern – Cloudflare deployt dann neu.
+// Leere Werte gelten als nicht gesetzt (dann zählt, was im Cloudflare-Dashboard eingetragen ist).
+// Geheime Werte (SECRETS_KEY, TURNSTILE_SECRET, UPDATE_DEPLOY_HOOK …) gehören NICHT hierher, sondern ins
+// Cloudflare-Dashboard: Worker → Einstellungen → Variablen und Geheimnisse.
+{
+  "name": "sendseal",
+  // Nur ein Platzhalter für die Einrichtung; deployt wird der SendSeal-Worker.
+  "main": "placeholder.js",
+  "compatibility_date": "2025-12-01",
+  "vars": {
+    // Absender der E-Mails, auf der (Sub-)Domain mit Cloudflare Email Routing, z. B. formular@forms.example.de
+    "MAIL_FROM": "",
+    // E-Mail des ersten Admins (Anmeldung im Dashboard über Cloudflare Access)
+    "BOOTSTRAP_ADMIN_EMAIL": "",
+    // Cloudflare Access fürs Dashboard (nach der Installation einrichten), z. B. meinteam.cloudflareaccess.com
+    "ACCESS_TEAM_DOMAIN": "",
+    // Application Audience (AUD) Tag der Access-Anwendung
+    "ACCESS_AUD": "",
+    // Eigene Domain für SendSeal, z. B. https://f.example.de (Domain selbst im Dashboard beim Worker hinzufügen)
+    "PUBLIC_BASE_URL": "",
+    // Öffentlicher Turnstile-Site-Key (Spam-Schutz, optional)
+    "TURNSTILE_SITE_KEY": "",
+    // Link zur Datenschutzerklärung deiner Webseite (optional)
+    "PRIVACY_URL": "",
+    // Woher Updates kommen: "owner/repo" auf GitHub, "off" schaltet den Update-Hinweis ab
+    "UPDATE_CHECK": "pilotofpackets/contact-mail-services"
+  }
+}

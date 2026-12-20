@@ -109,7 +109,7 @@ export function imprintPage(env: Env, lang: LegalLang): Response | null {
   if (!name || !imprintPath(env)) return null;
   const t = T[lang];
   const address = (env.IMPRINT_ADDRESS ?? "")
-    .split(/\n|\\n/)
+    .split(/\n|\\n|\|/)
     .map((l) => l.trim())
     .filter(Boolean);
   const country = COUNTRIES[(env.IMPRINT_COUNTRY ?? "DE").trim().toUpperCase()]?.[lang] ?? env.IMPRINT_COUNTRY ?? "";

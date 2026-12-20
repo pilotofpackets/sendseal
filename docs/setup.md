@@ -146,16 +146,19 @@ Eigene Domain: `pnpm cli setup --domain f.sendseal.de` (oder in `wrangler.toml` 
 curl https://f.sendseal.de/health
 ```
 
-### „Deploy to Cloudflare"-Button (experimentell)
+### Ohne Rechner: Deploy-Button und Workers Builds
 
-Für Kunden ohne lokale Entwicklungsumgebung gibt es den Button in der README. Er kopiert das Repository in das GitHub-Konto des Kunden und richtet Workers Builds ein. Voraussetzungen und Einschränkungen:
+Für Installationen ohne eigenen Rechner gibt es den Button in der README. Die Schritt-für-Schritt-Anleitung steht in der [Installation](installation.md). So funktioniert es:
 
-- Das Repository muss **öffentlich** sein (zurzeit ist es privat, der Button funktioniert also noch nicht).
-- In den Build-Einstellungen: Stammverzeichnis `apps/backend`, Build-Befehl `pnpm run assets --strict`, Deploy-Befehl `node scripts/deploy.mjs`.
-- Als Secret `SECRETS_KEY` einen eigenen Wert eintragen (`pnpm cli secrets-key` oder 32 zufällige Bytes in Base64url) und sicher aufbewahren. Die übrigen Werte aus `.dev.vars.example` sind optional.
-- `MAIL_FROM`, `BOOTSTRAP_ADMIN_EMAIL` und Access stehen in `wrangler.toml` des eigenen Forks und werden dort angepasst. Jeder Push deployt dann neu, inklusive Migrationen.
-
-Dieser Weg ist ungetestet. Der empfohlene Weg bleibt `pnpm cli setup`.
+- Der Button kopiert den Ordner [`deploy/`](../deploy) als neues Repository in das GitHub-Konto des Kunden und verbindet es mit **Workers Builds**. Das Repository enthält nur die Einstellungen (`wrangler.jsonc`) und ein kleines Startskript (`sendseal.mjs`), keinen Code.
+- Bei jedem Build lädt `sendseal.mjs` die neueste SendSeal-Version aus diesem Repository: das Archiv des Tags `v<Version>`, oder den Hauptzweig, falls der Tag noch fehlt. Dann übergibt es an `apps/backend/scripts/cloud-deploy.mjs`. Das Skript installiert die Abhängigkeiten, baut die Assets und erzeugt `wrangler.cloud.toml` aus `apps/backend/wrangler.toml` und den Einstellungen des Kunden (`scripts/cloud-config.mjs`). Danach deployt es wie `pnpm run deploy`, Migrationen eingeschlossen.
+- So bekommt eine Installation mit jedem Update auch neue Bindings und Datenbank-Änderungen, ohne dass sich im Repository des Kunden etwas ändert.
+- **Einstellungen** (Absender, Admin, Access, Domain) stehen in `wrangler.jsonc` im Repository des Kunden. Leere Werte gelten als nicht gesetzt. Wegen `keep_vars = true` bleiben Variablen aus dem Cloudflare-Dashboard bei Deploys erhalten.
+- **Secrets** (`SECRETS_KEY`, Impressum) fragt die Einrichtung über `deploy/.dev.vars.example` ab. Weitere Secrets kommen später ins Dashboard. Der `SECRETS_KEY` darf hier ein zufälliges Passwort mit mindestens 32 Zeichen sein, z. B. aus dem Passwort-Manager. Der Schlüssel wird daraus abgeleitet.
+- **Ressourcen:** D1, KV und Queues legt der erste Build an. Die Namen folgen dem Worker-Namen (`sendseal`, `sendseal-delivery` …). Spätere Builds übernehmen die vorhandenen Ressourcen.
+- **Eigene Domain:** im Dashboard beim Worker unter *Einstellungen → Domains & Routen* hinzufügen. Ohne `routes` in `wrangler.jsonc` lässt der Deploy sie unverändert.
+- Optionale Build-Variablen (*Einstellungen → Build*): `SENDSEAL_REPO` (eigener, geprüfter Fork) und `SENDSEAL_VERSION` (feste Version).
+- **Voraussetzung:** Dieses Repository muss **öffentlich** sein. Zurzeit ist es privat, der Button funktioniert also noch nicht.
 
 ### Impressum
 

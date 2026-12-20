@@ -100,9 +100,9 @@ pnpm install && pnpm --filter @sendseal/backend exec wrangler login && pnpm cli 
 
 Updates: `git pull && pnpm install && pnpm --filter @sendseal/backend run deploy` (Migrationen laufen automatisch mit).
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/pilotofpackets/contact-mail-services/tree/main/apps/backend)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/pilotofpackets/contact-mail-services/tree/main/deploy)
 
-Der Button ist experimentell und setzt ein öffentliches Repository voraus ([Einrichtung, Abschnitt 5](docs/setup.md#deploy-to-cloudflare-button-experimentell)).
+Ohne eigenen Rechner: Der Button richtet alles im eigenen Cloudflare- und GitHub-Konto ein. Jeder Build holt die neueste Version ([so funktioniert es](docs/setup.md#ohne-rechner-deploy-button-und-workers-builds)). Er setzt ein öffentliches Repository voraus.
 
 Schritt für Schritt, mit Email Routing und Login: **[docs/installation.md](docs/installation.md)**. Alle Details: [docs/setup.md](docs/setup.md). Formulare, Kanäle, Schlüssel und Benutzer verwaltest du im **Dashboard** unter `/admin/` (hinter Cloudflare Access) oder mit dem CLI (`pnpm --silent cli help`). Für Skripte gibt es die REST-API unter `/v1` mit API-Schlüsseln.
 
