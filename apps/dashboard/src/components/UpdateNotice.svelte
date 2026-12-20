@@ -35,7 +35,7 @@
     if (last) return Date.now() - Date.parse(last.at) < PENDING_MS ? "pending" : "stale";
     return auto.enabled ? "scheduled" : "off";
   });
-  const docsUrl = $derived(update?.changelogUrl?.replace(/CHANGELOG\.md$/, "docs/installation.md#updates") ?? null);
+  const docsUrl = $derived(update?.changelogUrl?.replace(/CHANGELOG\.md$/, "docs/installation.md#6-automatische-updates") ?? null);
 
   function dismiss() {
     if (!update?.latest) return;

@@ -14,6 +14,8 @@ export interface Me {
   features: { queue: boolean; email: boolean; mailFrom: string | null; telegram: boolean; turnstile: boolean; hpke: boolean; files: boolean; turnstileSiteKey: string | null };
   /** Stand der Datenbank-Migrationen (ab Server v0.34.0) */
   schema?: { state: "ok" | "behind" | "ahead" | "unknown"; current: string | null; expected: string };
+  /** fehlende Pflichtangaben der Installation (ab Server v0.50.0) */
+  setup?: { secretsKey: "ok" | "missing" | "invalid"; imprint: "ok" | "off" | "missing" };
 }
 
 export interface UpdateStatus {
