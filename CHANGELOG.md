@@ -2,6 +2,32 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.52.0] – 2026-12-22
+
+**Bitte den Einbinde-Code von E2E-Formularen neu kopieren** (Dashboard → Formular → Einbinden). Wer eine festgeschriebene Version einbindet (`/v/0.51.0/embed.js` und älter), bekommt die ersten beiden Korrekturen sonst nicht.
+
+### Sicherheit
+
+- **E2E-Formulare senden nie mehr Klartext.** Bisher schickte `embed.js` alle Eingaben unverschlüsselt ab, wenn der Schlüssel nicht abrufbar war (z. B. Netzfehler). Der Server lehnte die Nachricht ab, der Klartext war aber schon übertragen. Jetzt gibt es einen zweiten Versuch, danach eine Fehlermeldung, und die Eingaben bleiben stehen. Mit `data-fingerprint` wird auch dann nichts gesendet, wenn der Server „E2E aus“ meldet.
+- Einbinde-Code für E2E-Formulare mit `method="dialog"`. Konnte `embed.js` nicht laden, hängte der Browser die Eingaben bisher im Klartext an die Adresse der Webseite an.
+- Rate Limit: Ein einzelner Absender kann das Kontingent eines Formulars nicht mehr aufbrauchen. IPv6 zählt pro Anschluss (/64) statt pro Adresse.
+- Kanäle: Interne Adressen sind jetzt auch bei Slack-kompatiblen Webhooks gesperrt, und zwar in jeder Schreibweise (`127.1`, `::7f00:1`, NAT64, 6to4).
+- Spam-Score: Eine lange Nachricht ohne `@` kostete fast eine Sekunde Rechenzeit.
+- Dateinamen: Zeichen für die Schreibrichtung werden entfernt, weil sie eine andere Dateiendung vortäuschen können.
+- Strengere Header für Antwortseiten, `embed.js` und das Versionsverzeichnis.
+
+### Behoben
+
+- `pnpm cli keygen` überschrieb einen vorhandenen privaten Schlüssel ohne Rückfrage. Jetzt bricht es ab.
+- `pnpm cli config:export --secrets plain` setzt die Dateirechte auch dann auf „nur Besitzer“, wenn die Datei schon existiert.
+- Gehostete Formularseite mit Origin-Liste und Turnstile (also auch jedes E2E-Formular) wurde immer abgelehnt.
+- Download von Anhängen mit sehr langem Namen und Emoji an der Schnittstelle schlug fehl.
+
+### Geändert
+
+- Einbinde-Code ohne E2E enthält `action` und `method="POST"` und funktioniert damit auch ohne JavaScript.
+- Deaktivierte Formulare melden sich bei der Schlüsselabfrage als deaktiviert statt als nicht vorhanden.
+
 ## [0.51.0] – 2026-12-22
 
 ### Sicherheit
