@@ -11,7 +11,7 @@ SendSeal ist ein selbst gehostetes Form-Backend auf Cloudflare, ähnlich wie For
 - 🔐 **Ende-zu-Ende-Verschlüsselung (optional):** Die Nachricht wird schon im Browser verschlüsselt. Server, Mail-Anbieter und Chat-Dienste sehen nur Chiffretext.
 - 🗄️ **Keine Speicherung:** Nachrichten werden nur weitergeleitet, nie in der Datenbank abgelegt.
 - 📣 **Mehrere Kanäle gleichzeitig:** eine Einsendung an Mail *und* Telegram *und* Slack, mit Ersatzkanal, wenn einer ausfällt.
-- ☁️ **Nur Cloudflare, kein eigener Server:** Workers, D1, KV, Email Routing und Turnstile. Jede Installation läuft autark im eigenen Cloudflare-Konto, im Free-Tier.
+- ☁️ **Nur Cloudflare, kein eigener Server:** Workers, D1, KV, Email Service und Turnstile. Jede Installation läuft autark im eigenen Cloudflare-Konto, im Free-Tier.
 - 🛡️ **Spam-Schutz:** Honeypot, Origin-Allowlist, Rate Limit und Cloudflare Turnstile.
 
 ## So wird es eingebunden
@@ -106,11 +106,11 @@ pnpm install && pnpm --filter @sendseal/backend exec wrangler login && pnpm cli 
 
 Updates: `git pull && pnpm install && pnpm --filter @sendseal/backend run deploy` (Migrationen laufen automatisch mit).
 
-Schritt für Schritt, ohne Rechner, mit Email Routing, Login und automatischen Updates: **[docs/installation.md](docs/installation.md)**. Alle Details: [docs/setup.md](docs/setup.md). Formulare, Kanäle, Schlüssel und Benutzer verwaltest du im **Dashboard** unter `/admin/` (hinter Cloudflare Access) oder mit dem CLI (`pnpm --silent cli help`). Für Skripte gibt es die REST-API unter `/v1` mit API-Schlüsseln.
+Schritt für Schritt, ohne Rechner, mit E-Mail-Versand, Login und automatischen Updates: **[docs/installation.md](docs/installation.md)**. Alle Details: [docs/setup.md](docs/setup.md). Formulare, Kanäle, Schlüssel und Benutzer verwaltest du im **Dashboard** unter `/admin/` (hinter Cloudflare Access) oder mit dem CLI (`pnpm --silent cli help`). Für Skripte gibt es die REST-API unter `/v1` mit API-Schlüsseln.
 
 ## Dokumentation
 
-- [Installation](docs/installation.md): der rote Faden für eine neue Installation ohne Rechner (Deploy-Button), mit Email Routing, Access, automatischen Updates, Übergabe an Kunden und Fehlerbehebung
+- [Installation](docs/installation.md): der rote Faden für eine neue Installation ohne Rechner (Deploy-Button), mit E-Mail-Versand, Access, automatischen Updates, Übergabe an Kunden und Fehlerbehebung
 - [Einrichtung](docs/setup.md): Schritt für Schritt auf Cloudflare, Kanäle, E2E (Web-Modus und PGP), Einbindung
 - [Datenschutz-Textbausteine](docs/datenschutz.md): Vorlagen für die Datenschutzerklärung (keine Rechtsberatung)
 - [Admin- und REST-API](docs/api.md): Endpunkte für Formulare, Kanäle, Schlüssel und Benutzer, REST-API mit API-Schlüsseln für Skripte
@@ -125,7 +125,9 @@ Schritt für Schritt, ohne Rechner, mit Email Routing, Login und automatischen U
 
 ## Lizenz
 
-Noch nicht festgelegt.
+[GNU AGPL, Version 3](LICENSE) (`AGPL-3.0-only`), Copyright (C) 2026 pilotofpackets.
+
+Du darfst SendSeal nutzen, ändern und weitergeben, auch gewerblich. Wer eine **geänderte** Version anderen über das Netz bereitstellt, muss ihnen auch deren Quellcode anbieten. Verbindlich ist der Lizenztext. Mitgelieferte Bibliotheken behalten ihre eigenen Lizenzen (MIT, ISC und LGPL-3.0+ für OpenPGP.js).
 
 ## Impressum
 

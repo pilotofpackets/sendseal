@@ -2,6 +2,7 @@
   "name": "sendseal",
   "version": "0.52.1",
   "private": true,
+  "license": "AGPL-3.0-only",
   "description": "SendSeal – selbst gehostetes Multi-Channel Form-Backend mit E2E-Verschlüsselung auf Cloudflare",
   "type": "module",
   "packageManager": "pnpm@12.30.1",
