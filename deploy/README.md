@@ -12,4 +12,6 @@ Dieses Repository gehört zu deiner SendSeal-Installation in Cloudflare. Es enth
 
 **Updates** installiert SendSeal selbst, sobald ein Deploy Hook eingerichtet ist. Ohne Deploy Hook: im Cloudflare-Dashboard beim Worker unter *Bereitstellungen* bzw. *Builds* einen neuen Build starten.
 
+Lizenz: SendSeal steht unter der [GNU AGPL, Version 3](https://github.com/pilotofpackets/sendseal/blob/main/LICENSE).
+
 Anleitung: [SendSeal installieren](https://github.com/pilotofpackets/sendseal/blob/main/docs/installation.md)

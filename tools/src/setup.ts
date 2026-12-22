@@ -73,7 +73,7 @@ export async function setup(flags: Flags): Promise<void> {
   let toml = readFileSync(TOML, "utf8");
   const before = toml;
 
-  const mailFrom = str(flags["mail-from"]) ?? (await ask("  Absender-Adresse (Domain mit Email Routing)", getVar(toml, "MAIL_FROM"), interactive));
+  const mailFrom = str(flags["mail-from"]) ?? (await ask("  Absender-Adresse (Domain in Cloudflare Email Sending)", getVar(toml, "MAIL_FROM"), interactive));
   if (!mailFrom || !EMAIL.test(mailFrom)) throw new Error("--mail-from: gültige Absender-Adresse angeben, z. B. formular@example.de");
   toml = setVar(toml, "MAIL_FROM", mailFrom);
 
@@ -218,7 +218,7 @@ function nextSteps(mailFrom: string, admin: string | undefined, domain: string |
   console.log(`
 ✔ SendSeal läuft. Noch von Hand im Cloudflare-Dashboard (docs/installation.md):
 
-  1. Email Routing auf ${domainOf} aktivieren und jede Ziel-Adresse als „Destination Address" bestätigen
+  1. Email Sending für ${domainOf} einrichten, Email preview ausschalten und jede Ziel-Adresse als „Destination Address" bestätigen
   2. ${access ? "Cloudflare Access ist eingetragen – Anwendung für /admin/* und /api/* prüfen" : "Cloudflare Access für /admin/* und /api/* einrichten, dann:\n       pnpm cli setup --access-team <team>.cloudflareaccess.com --access-aud <AUD>"}
   3. Dashboard öffnen: ${domain ? `https://${domain}/admin/` : "https://sendseal.<dein-subdomain>.workers.dev/admin/"}${admin ? `\n     Anmelden mit ${admin} – der erste Login legt das Admin-Konto an.` : ""}
   4. Optional: Turnstile (TURNSTILE_SITE_KEY, TURNSTILE_SECRET), Telegram (TELEGRAM_BOT_TOKEN)

@@ -9,7 +9,7 @@ export interface Env {
   ENVIRONMENT: string;
   /** öffentliche Basis-URL dieser Installation, z. B. https://f.sendseal.de */
   PUBLIC_BASE_URL?: string;
-  /** Cloudflare Email Routing (send_email-Binding) */
+  /** Cloudflare Email Service (send_email-Binding) */
   MAILER?: SendEmail;
   /** Absenderadresse auf der Email-Routing-Domain, z. B. formular@sendseal.de */
   MAIL_FROM?: string;

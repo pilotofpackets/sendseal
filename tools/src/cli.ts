@@ -120,7 +120,7 @@ Konfiguration als Datei (Sicherung, Umzug, Versionsverwaltung):
                legt an oder überschreibt nach ID; Routen und Schlüssel der Formulare gelten wie in der Datei
 
 Kanal-Konfigurationen:
-  email     {"to":"du@sendseal.de"}  oder  {"to":["a@…","b@…"],"cc":["c@…"]}   (alle in Email Routing bestätigen!)
+  email     {"to":"du@sendseal.de"}  oder  {"to":["a@…","b@…"],"cc":["c@…"]}   (alle in Cloudflare als Destination Address bestätigen!)
   telegram  {"chatId":"123456789"}                      (optional "threadId")
   slack     {"webhookUrl":"https://hooks.slack.com/services/…"}
   teams     {"webhookUrl":"https://….logic.azure.com/workflows/…"}
@@ -207,14 +207,14 @@ Kanal-Konfigurationen:
     const config = adapter.parseConfig(JSON.parse(need(f, "config")));
     const id = randomId(16, "ch_");
     const encrypted = await encryptJson(await secretsKey(), config, `channel:${id}`);
-    // Ziele gehören dem Betreiber selbst; E-Mail-Adressen bestätigt Cloudflare Email Routing
+    // Ziele gehören dem Betreiber selbst; E-Mail-Adressen bestätigt Cloudflare selbst
     d1(
       t,
       `INSERT INTO channels (id, user_id, type, label, config_encrypted, verified_at)
        VALUES (${q(id)}, ${q(userId)}, ${q(type)}, ${q(need(f, "label"))}, ${q(encrypted)}, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`,
     );
     console.log(`Kanal angelegt: ${id}`);
-    if (type === "email") console.log("Hinweis: Die Adresse muss in Cloudflare Email Routing als Destination Address bestätigt sein.");
+    if (type === "email") console.log("Hinweis: Die Adresse muss in Cloudflare (Email Service) als Destination Address bestätigt sein.");
   },
 
   async imprint(f) {

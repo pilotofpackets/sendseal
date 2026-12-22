@@ -1,6 +1,7 @@
 {
   "name": "sendseal-installation",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "description": "SendSeal-Installation: holt bei jedem Build die aktuelle SendSeal-Version und deployt sie in dieses Cloudflare-Konto.",
   "engines": {
@@ -24,7 +25,7 @@
         "description": "Impressum: E-Mail-Adresse für Kontakt, z. B. `kontakt@example.de`."
       },
       "MAIL_FROM": {
-        "description": "Absender der E-Mails, z. B. `formular@forms.example.de`. Die Domain muss **Cloudflare Email Routing** aktiv haben (am besten eine Subdomain). Leer lassen, wenn du nur Telegram, Slack o. Ä. nutzt."
+        "description": "Absender der E-Mails, z. B. `formular@forms.example.de`. Die Domain muss in Cloudflare unter **Email Service → Email Sending** eingerichtet sein (am besten eine Subdomain). Leer lassen, wenn du nur Telegram, Slack o. Ä. nutzt."
       },
       "BOOTSTRAP_ADMIN_EMAIL": {
         "description": "Deine E-Mail-Adresse: Wer sich damit zuerst im Dashboard anmeldet, wird Admin."

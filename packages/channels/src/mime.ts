@@ -1,5 +1,5 @@
 /**
- * Minimaler MIME-Builder für Cloudflare Email Routing (send_email erwartet rohe MIME-Daten).
+ * Minimaler MIME-Builder für den Cloudflare Email Service (send_email erwartet rohe MIME-Daten).
  * Keine Abhängigkeiten; UTF-8 durchgehend, Bodies base64-kodiert.
  */
 import { randomId, utf8 } from "@sendseal/shared";

@@ -15,7 +15,7 @@ export const CHANNEL_LABEL: Record<ChannelType, string> = {
 export const WARNING_TEXT: Record<FormWarning, string> = {
   no_routes: "Noch kein Kanal verbunden – Einsendungen werden angenommen, aber nirgends zugestellt.",
   turnstile_secret_missing: "Turnstile ist verlangt, aber TURNSTILE_SECRET ist nicht gesetzt – Einsendungen schlagen fehl.",
-  mailer_missing: "E-Mail-Kanal verbunden, aber Email Routing (MAILER/MAIL_FROM) ist nicht eingerichtet.",
+  mailer_missing: "E-Mail-Kanal verbunden, aber der E-Mail-Versand (MAIL_FROM) ist nicht eingerichtet.",
   telegram_token_missing: "Telegram-Kanal verbunden, aber TELEGRAM_BOT_TOKEN ist nicht gesetzt.",
   all_origins_allowed: "Keine Origins eingetragen – jede Webseite darf an dieses Formular senden.",
   routes_may_miss: "Alle Kanäle haben eine Bedingung – passt keine, wird die Einsendung nirgends zugestellt. Tipp: einen Kanal mit „sonst“ anlegen.",

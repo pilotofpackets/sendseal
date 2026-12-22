@@ -1,7 +1,8 @@
 {
   "name": "@sendseal/tools",
-  "version": "0.52.1",
+  "version": "0.52.2",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "build": "esbuild src/cli.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/cli.mjs --log-level=warning",

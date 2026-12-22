@@ -33,7 +33,7 @@ In deinem GitHub-Repository stehen nur die **Einstellungen** deiner Installation
 | Schritt | Wo | Was |
 |---|---|---|
 | 1 | GitHub, Cloudflare | Konten anlegen, Domain zu Cloudflare |
-| 2 | Cloudflare | E-Mail-Versand über eine Subdomain einschalten |
+| 2 | Cloudflare | E-Mail-Versand für eine Subdomain einrichten |
 | 3 | Browser | **Deploy to Cloudflare** klicken, Angaben ausfüllen |
 | 4 | Cloudflare | eigene Domain (optional) |
 | 5 | Cloudflare, GitHub | Login fürs Dashboard (Cloudflare Access) |
@@ -51,16 +51,18 @@ In deinem GitHub-Repository stehen nur die **Einstellungen** deiner Installation
 
 > Ohne eigene Domain läuft SendSeal auch unter `sendseal.<name>.workers.dev`. E-Mail über Cloudflare (Schritt 2) braucht aber eine Domain bei Cloudflare.
 
-## 2. E-Mail über eine Subdomain
+## 2. E-Mail-Versand über eine Subdomain
 
-SendSeal verschickt Mails über **Cloudflare Email Routing**. Email Routing übernimmt die MX-Einträge der Domain, auf der es läuft. Liegt dein normales Postfach bei Microsoft 365, Google, IONOS oder einem anderen Anbieter, schaltest du es deshalb **nur auf einer Subdomain** ein. Dein normales Postfach bleibt unberührt.
+SendSeal verschickt Mails über **Cloudflare Email Sending**. Das wird für genau eine Subdomain eingerichtet, z. B. `forms.kunde.de`. Die Einträge deines normalen Postfachs (MX der Hauptdomain) ändern sich dabei nicht, egal ob es bei Microsoft 365, Google, IONOS oder einem anderen Anbieter liegt.
 
-1. Cloudflare-Dashboard → deine Domain → **Email** → **Email Routing**.
-2. Email Routing **nicht** auf der Hauptdomain aktivieren. Stattdessen unter **Settings** → **Subdomains** eine Subdomain hinzufügen, z. B. `forms.kunde.de`. Cloudflare legt die nötigen Einträge nur für diese Subdomain an.
-3. Unter **Destination addresses** jede Adresse eintragen, an die Formulare gehen sollen (z. B. `info@kunde.de`), und den Bestätigungslink in der Mail von Cloudflare anklicken. Unbestätigte Adressen bekommen nichts.
+1. Cloudflare-Dashboard → **Compute** → **Email Service** → **Email Sending** → **Onboard Domain**. Die Subdomain wählen bzw. eintragen (`forms.kunde.de`) und mit **Done** bestätigen. Cloudflare legt die nötigen Einträge nur unterhalb dieser Subdomain an.
+2. **Vorschau ausschalten:** Bei neuen Domains speichert Cloudflare verschickte Mails rund sieben Tage als Vorschau. Unter *Email Sending* die Subdomain öffnen → **Settings** → **Enable email preview** ausschalten. Sonst liegen die Nachrichten trotz SendSeal eine Woche bei Cloudflare.
+3. **Empfänger bestätigen:** *Email Service* → *Email Routing* → **Destination Addresses**. Jede Adresse eintragen, an die Formulare gehen sollen (z. B. `info@kunde.de`), und den Bestätigungslink in der Mail von Cloudflare anklicken. Email Routing selbst musst du dafür nicht einschalten. Im kostenlosen Plan bekommen unbestätigte Adressen nichts.
 4. Absender ist später eine Adresse auf der Subdomain, z. B. `formular@forms.kunde.de`. Ein Postfach dafür braucht es nicht.
 
-Gibt es keine andere Mail auf der Domain, kannst du Email Routing auch direkt auf der Hauptdomain einschalten. Wer nur Telegram, Slack, Signal o. Ä. nutzt oder über den eigenen Mailserver verschickt (Kanal **E-Mail (SMTP)**), überspringt diesen Schritt.
+> ⚠️ **Email Routing nicht einschalten**, wenn auf der Domain schon ein Postfach läuft. Es ist für den Empfang da, gilt immer für die Hauptdomain und braucht deren MX-Einträge. SendSeal braucht es nicht. Schon eingeschaltet? *Email Routing* → Domain öffnen → **Settings** → **Disable Email Routing**. Danach unter *DNS* prüfen, ob die MX-Einträge deines Mail-Anbieters noch da sind.
+
+Wer nur Telegram, Slack, Signal o. Ä. nutzt oder über den eigenen Mailserver verschickt (Kanal **E-Mail (SMTP)**), überspringt diesen Schritt.
 
 ## 3. Installieren mit einem Klick
 
@@ -72,8 +74,8 @@ Dann auf den Button klicken:
 
 Cloudflare führt durch eine Einrichtungsseite:
 
-1. **Bei Cloudflare anmelden** und **GitHub verbinden**. Cloudflare legt in deinem GitHub-Konto ein neues Repository an.
-2. **Namen:** Repository und Worker z. B. `sendseal` nennen.
+1. **Bei Cloudflare anmelden** und **GitHub verbinden**. Cloudflare legt in deinem GitHub-Konto ein neues, kleines Repository an. Es enthält nur deine Einstellungen.
+2. **Namen:** Repository z. B. `sendseal-installation`, Worker `sendseal`. Der Repository-Name darf in deinem GitHub-Konto noch nicht vergeben sein.
 3. **Einstellungen** ausfüllen. Jeder Wert hat eine kurze Erklärung:
 
 | Feld | Beispiel | Hinweis |
@@ -98,6 +100,17 @@ Cloudflare führt durch eine Einrichtungsseite:
 Danach antwortet `https://sendseal.<name>.workers.dev/health` mit `ok`. Die genaue Adresse steht beim Worker.
 
 > Telefon, Fax und eine englische E-Mail fürs Impressum kannst du später beim Worker unter *Einstellungen → Variablen und Geheimnisse* ergänzen (`IMPRINT_PHONE`, `IMPRINT_FAX`, `IMPRINT_EMAIL_EN`).
+
+### Ohne neues Repository
+
+Der Button legt immer ein neues Repository an. Hast du SendSeal schon in deinem GitHub-Konto (als Fork oder Original), kannst du es stattdessen direkt verbinden:
+
+1. Cloudflare-Dashboard → *Workers & Pages* → **Create application** → **GitHub** → das Repository wählen.
+2. Projektname `sendseal`, *Root directory* `deploy`, *Build command* leer, *Deploy command* `npm run deploy`. Dann **Save and Deploy**.
+3. Beim Worker unter *Einstellungen* → *Build* → *Branch control* die **Preview Builds** ausschalten.
+4. Unter *Einstellungen* → *Variablen und Geheimnisse* die Werte aus den beiden Tabellen oben eintragen, die geheimen als Typ **Secret**.
+
+Trage deine Werte in diesem Fall **nur im Cloudflare-Dashboard** ein, nicht in `deploy/wrangler.jsonc`: Das Repository ist öffentlich, und die Datei ist die Vorlage für neue Installationen. Das gilt auch, wo die nächsten Schritte `wrangler.jsonc` nennen.
 
 ## 4. Eigene Domain (optional)
 
@@ -203,7 +216,7 @@ Im SendSeal-Dashboard:
 | Formular: `403 origin_not_allowed` | Die Webseite steht nicht unter *Erlaubte Webseiten* (genau so, wie sie im Browser steht, mit `https://` und ggf. `www`). |
 | Formular: `403 turnstile_failed` | Turnstile-Widget fehlt auf der Seite, oder die Domain ist im Turnstile-Widget nicht eingetragen. |
 | Formular: `503 no_channels` | Das Formular hat keinen verbundenen Kanal. |
-| Mail kommt nicht an | Ziel-Adresse in Email Routing nicht bestätigt, oder die Absender-Adresse liegt nicht auf der Domain/Subdomain mit Email Routing. Kanal im Dashboard mit **Test senden** prüfen. |
+| Mail kommt nicht an | Ziel-Adresse in Cloudflare nicht als Destination Address bestätigt, oder die Absender-Adresse liegt nicht auf der Subdomain aus *Email Sending*. Kanal im Dashboard mit **Test senden** prüfen. |
 
 ## Alternative: mit Rechner und Terminal
 

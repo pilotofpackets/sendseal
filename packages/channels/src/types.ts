@@ -7,7 +7,7 @@ import type { SmtpConnect } from "./smtp.js";
  */
 export interface ChannelDeps {
   fetch: (input: string, init?: RequestInit) => Promise<Response>;
-  /** Cloudflare Email Routing: rohe MIME-Nachricht an eine bestätigte Adresse */
+  /** Cloudflare Email Service: rohe MIME-Nachricht an eine bestätigte Adresse */
   sendRawEmail?: (from: string, to: string, raw: string) => Promise<void>;
   /** Absenderadresse auf der eigenen Domain, z. B. formular@sendseal.de */
   mailFrom?: string;
