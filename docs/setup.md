@@ -7,7 +7,7 @@ Diese Anleitung bringt eine eigene SendSeal-Installation auf Cloudflare zum Lauf
 ## 0. Voraussetzungen
 
 - Cloudflare-Konto, die Domain (hier `sendseal.de`) liegt bei Cloudflare
-- Node.js 22+ und pnpm 10+
+- Node.js 22+ und pnpm (die passende Version steht in `package.json` und wird automatisch benutzt)
 - Repository geklont, im Hauptordner:
 
 ```bash

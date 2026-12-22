@@ -74,7 +74,7 @@ docs/           Konzept und Umsetzungsplan
 
 ## Entwicklung
 
-Voraussetzungen: Node.js 22+, pnpm 10+, ein Cloudflare-Konto für das Deployment.
+Voraussetzungen: Node.js 22+, pnpm (Version aus `package.json`), ein Cloudflare-Konto für das Deployment.
 
 ```bash
 pnpm install
