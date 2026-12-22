@@ -9,7 +9,11 @@ export function embedSnippet(form: FormDetail, base: string, pin: EmbedPin | nul
   const key = form.keys.find((k) => k.active && k.alg === alg);
   const turnstile = form.turnstileRequired || form.e2eMode !== "off";
   const attrs = [`data-sendseal="${form.id}"`];
-  if (form.e2eMode !== "off" && key) attrs.push(`data-fingerprint="${groupFingerprint(key.fingerprint)}"`);
+  if (form.e2eMode !== "off") {
+    if (key) attrs.push(`data-fingerprint="${groupFingerprint(key.fingerprint)}"`);
+    // Lädt embed.js nicht, darf der Browser das Formular nicht selbst (im Klartext) abschicken
+    attrs.push(`method="dialog"`);
+  } else attrs.push(`action="${b}/f/${form.id}" method="POST"${form.files ? ` enctype="multipart/form-data"` : ""}`);
   return [
     ...(turnstile ? [`<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>`] : []),
     // Versioniert mit Subresource Integrity: der Browser führt nur exakt diese Datei aus

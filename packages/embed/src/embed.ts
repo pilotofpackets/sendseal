@@ -10,11 +10,13 @@
  *   data-success-message="…"   eigener Erfolgstext
  *   data-redirect="https://…"  nach Erfolg weiterleiten
  *   data-keep-values           Formular nach Erfolg nicht leeren
- *   data-fingerprint="…"       E2E: erwarteter Fingerprint des öffentlichen Schlüssels (dringend empfohlen)
+ *   data-fingerprint="…"       E2E: erwarteter Fingerprint des öffentlichen Schlüssels (dringend empfohlen).
+ *                              Damit sendet das Formular nur verschlüsselt, egal was der Server sagt.
  *
  * E2E: Ist das Formular serverseitig als E2E-Formular eingerichtet, verschlüsselt embed.js alle Felder
  * im Browser mit dem öffentlichen Schlüssel (PGP oder Web-Modus/HPKE). Die Krypto-Bibliothek wird nur dann
- * nachgeladen – mit festgeschriebenem SRI-Hash.
+ * nachgeladen – mit festgeschriebenem SRI-Hash. Ist der Schlüssel nicht abrufbar, wird nichts gesendet.
+ * Am E2E-Formular method="dialog" setzen: Lädt embed.js nicht, schickt der Browser das Formular dann nirgendwohin.
  *
  * Fertige Formulare (Gestaltung aus dem Dashboard, Optionen siehe widget.ts) – das Skript dafür wird nur dann
  * nachgeladen, mit SRI-Hash:
@@ -30,6 +32,7 @@
 import { ERROR_TEXTS, TEXTS, VERSION, pickLang, type Lang } from "@sendseal/shared";
 import {
   E2eError,
+  assertKeyInfo,
   buildEncryptedBody,
   checkFiles,
   fetchKey,
@@ -123,7 +126,8 @@ function bind(form: HTMLFormElement): void {
 
   const status = statusElement(form);
 
-  // E2E-Status einmal pro Formular abfragen (öffentlicher Endpunkt, gecacht)
+  // E2E-Status einmal pro Formular abfragen (öffentlicher Endpunkt, gecacht).
+  // Ohne diese Antwort ist unklar, ob verschlüsselt werden muss – dann wird nichts gesendet.
   let keyInfo: Promise<KeyInfo> | null = null;
   const getKeyInfo = () => (keyInfo ??= fetchKey(endpoint).catch((err) => {
     keyInfo = null;
@@ -146,11 +150,13 @@ function bind(form: HTMLFormElement): void {
     status.dataset.state = "sending";
 
     try {
-      const info = await getKeyInfo().catch(() => ({ e2e: "off" }) as KeyInfo);
+      // Schlägt die Abfrage fehl, ein zweiter Versuch; danach Fehlermeldung statt Klartext
+      const info = await getKeyInfo().catch(getKeyInfo);
+      assertKeyInfo(info, form.dataset.fingerprint);
       let body = new FormData(form);
       // Dateien vorab prüfen (nur wenn die Angaben vom Server da sind; sonst entscheidet der Server)
       const files = pickedFiles(body);
-      if (files.length && "files" in info) checkFiles(files, info.files);
+      if (files.length) checkFiles(files, info.files);
       if (files.length) status.textContent = t.uploading;
       if (info.e2e !== "off") {
         status.textContent = t.encrypting;
@@ -177,6 +183,8 @@ function bind(form: HTMLFormElement): void {
         console.error("SendSeal:", err);
       }
       const code = err instanceof Error && err.message in texts ? err.message : "internal_error";
+      // E2E wurde inzwischen eingeschaltet oder der Schlüssel gewechselt: beim nächsten Versuch neu abfragen
+      if (code === "e2e_required" || code === "invalid_envelope") keyInfo = null;
       status.textContent = texts[code] ?? texts.internal_error ?? t.error;
       status.dataset.state = "error";
       form.dispatchEvent(new CustomEvent("sendseal:error", { detail: { error: code } }));

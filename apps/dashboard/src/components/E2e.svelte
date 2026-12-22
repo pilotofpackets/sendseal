@@ -103,7 +103,7 @@
       <p class="faint small">Nachrichten werden schon im Browser des Absenders verschlüsselt. SendSeal, Mail- und Chat-Dienste sehen nur Chiffretext.</p>
     </div>
     {#if on}
-      <button class="btn" disabled={busy} onclick={() => run(() => api.forms.update(form.id, { e2eMode: "off" }), "E2E ausgeschaltet")}>Ausschalten</button>
+      <button class="btn" disabled={busy} onclick={() => run(() => api.forms.update(form.id, { e2eMode: "off" }), "E2E ausgeschaltet. Bitte den Einbinde-Code auf der Webseite ersetzen: Mit data-fingerprint sendet das Formular nicht mehr.")}>Ausschalten</button>
     {:else}
       <div class="row">
         {#if activePgp}

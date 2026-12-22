@@ -93,8 +93,20 @@ export const loadHpke = (scriptUrl: string, integrity: string): Promise<SendSeal
 
 export async function fetchKey(endpoint: string): Promise<KeyInfo> {
   const res = await fetch(`${endpoint.replace(/\/+$/, "")}/key`, { headers: { Accept: "application/json" } });
-  if (!res.ok) throw new E2eError("not_found");
+  if (!res.ok) {
+    const { error } = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new E2eError(error ?? "internal_error");
+  }
   return (await res.json()) as KeyInfo;
+}
+
+/**
+ * Darf mit dieser Antwort gesendet werden? Unverschlüsselt nur, wenn der Server das ausdrücklich sagt
+ * und die Webseite keinen Fingerprint festgelegt hat (sonst könnte der Server E2E unbemerkt abschalten).
+ */
+export function assertKeyInfo(info: KeyInfo, pinned: string | undefined): void {
+  if (info?.e2e !== "off" && info?.e2e !== "pgp" && info?.e2e !== "hpke") throw new E2eError("internal_error");
+  if (info.e2e === "off" && pinned?.trim()) throw new E2eError("key_mismatch");
 }
 
 /** Ist ein Feld ein Steuerfeld, das unverschlüsselt mitgehen darf? */
