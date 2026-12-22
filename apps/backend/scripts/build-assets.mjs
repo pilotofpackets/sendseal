@@ -82,10 +82,12 @@ writeFileSync(
 /embed.js
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
+  X-Content-Type-Options: nosniff
 
 /embed-pgp.js
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
+  X-Content-Type-Options: nosniff
 
 /widget.css
   Access-Control-Allow-Origin: *
@@ -95,6 +97,7 @@ writeFileSync(
 /embed-manifest.json
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=60
+  X-Content-Type-Options: nosniff
 
 # Versionierte Dateien ändern sich nie
 /v/*
