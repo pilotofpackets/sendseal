@@ -38,14 +38,20 @@ function fail(msg) {
   process.exit(1);
 }
 
-function sh(label, cmd, cmdArgs, opts = {}) {
+/** Umgebung für Installation und Build: ohne die Cloudflare-Zugangsdaten, die braucht nur der Deploy selbst */
+const BUILD_ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLOUDFLARE|CF)_/i.test(k)));
+
+function sh(label, cmd, cmdArgs, { base = process.env, ...opts } = {}) {
   console.log(`\n▶ ${label}`);
-  const res = spawnSync(cmd, cmdArgs, { stdio: "inherit", cwd: ROOT, ...opts, env: { ...process.env, ...opts.env } });
+  const res = spawnSync(cmd, cmdArgs, { stdio: "inherit", cwd: ROOT, ...opts, env: { ...base, ...opts.env } });
   if (res.error) return { ok: false, error: res.error };
   return { ok: res.status === 0 };
 }
 
-const VERSION = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8")).version;
+const PKG = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8"));
+const VERSION = PKG.version;
+/** Genau die pnpm-Version aus package.json – nie irgendeine neueste */
+const PNPM = PKG.packageManager;
 console.log(`SendSeal ${VERSION} – Installation ohne Rechner`);
 if (!BOOTSTRAP_SUPPORTED.includes(bootstrap)) {
   console.warn(`⚠ Unbekannte Version von sendseal.mjs (${bootstrap}). Bitte die Datei aus deploy/ im SendSeal-Repository übernehmen.`);
@@ -67,11 +73,10 @@ console.log(`  Einstellungen aus dem Repository: ${shown.length ? shown.join(", 
 
 // 2. Abhängigkeiten
 if (process.env.SENDSEAL_SKIP_INSTALL !== "1") {
-  const pm = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8")).packageManager ?? "pnpm@10";
   const install = ["install", "--frozen-lockfile"];
   // Workers Builds bringt pnpm über Corepack mit (wählt die Version aus packageManager); sonst npx.
-  let res = sh("Abhängigkeiten installieren", "pnpm", install);
-  if (!res.ok) res = sh(`Abhängigkeiten installieren (npx ${pm})`, "npx", ["--yes", pm, ...install]);
+  let res = sh("Abhängigkeiten installieren", "pnpm", install, { base: BUILD_ENV });
+  if (!res.ok) res = sh(`Abhängigkeiten installieren (npx ${PNPM})`, "npx", ["--yes", PNPM, ...install], { base: BUILD_ENV });
   if (!res.ok) fail("Abhängigkeiten konnten nicht installiert werden.");
 }
 
@@ -88,8 +93,8 @@ console.log(`\n▶ Konfiguration: apps/backend/${OUT}`);
 
 // 4. Assets und Deploy
 const pnpm = (label, a) => {
-  let res = sh(label, "pnpm", a, { cwd: BACKEND });
-  if (!res.ok && res.error) res = sh(label, "npx", ["--yes", "pnpm", ...a], { cwd: BACKEND });
+  let res = sh(label, "pnpm", a, { cwd: BACKEND, base: BUILD_ENV });
+  if (!res.ok && res.error) res = sh(label, "npx", ["--yes", PNPM, ...a], { cwd: BACKEND, base: BUILD_ENV });
   return res;
 };
 if (process.env.SENDSEAL_SKIP_ASSETS !== "1" && !pnpm("Static Assets bauen", ["run", "assets", "--strict"]).ok) {
