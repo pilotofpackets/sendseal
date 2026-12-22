@@ -12,4 +12,4 @@ Dieses Repository gehört zu deiner SendSeal-Installation in Cloudflare. Es enth
 
 **Updates** installiert SendSeal selbst, sobald ein Deploy Hook eingerichtet ist. Ohne Deploy Hook: im Cloudflare-Dashboard beim Worker unter *Bereitstellungen* bzw. *Builds* einen neuen Build starten.
 
-Anleitung: [SendSeal installieren](https://github.com/pilotofpackets/contact-mail-services/blob/main/docs/installation.md)
+Anleitung: [SendSeal installieren](https://github.com/pilotofpackets/sendseal/blob/main/docs/installation.md)

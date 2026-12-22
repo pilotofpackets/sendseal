@@ -158,7 +158,7 @@ Für Installationen ohne eigenen Rechner gibt es den Button in der README. Die S
 - **Ressourcen:** D1, KV und Queues legt der erste Build an. Die Namen folgen dem Worker-Namen (`sendseal`, `sendseal-delivery` …). Spätere Builds übernehmen die vorhandenen Ressourcen.
 - **Eigene Domain:** im Dashboard beim Worker unter *Einstellungen → Domains & Routen* hinzufügen. Ohne `routes` in `wrangler.jsonc` lässt der Deploy sie unverändert.
 - Optionale Build-Variablen (*Einstellungen → Build*): `SENDSEAL_REPO` (eigener, geprüfter Fork) und `SENDSEAL_VERSION` (feste Version).
-- **Voraussetzung:** Dieses Repository muss **öffentlich** sein. Zurzeit ist es privat, der Button funktioniert also noch nicht.
+- **Voraussetzung:** Das Repository, aus dem installiert wird, muss **öffentlich** sein. `pilotofpackets/sendseal` ist es; ein eigener Fork muss es auch sein.
 
 ### Impressum
 

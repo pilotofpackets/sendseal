@@ -94,9 +94,9 @@ pnpm --filter @sendseal/backend dev
 
 **Ohne Rechner, ganz im Browser:** Der Button legt im eigenen GitHub-Konto ein Repository mit den Einstellungen an. Cloudflare Workers Builds deployt daraus bei jedem Build die neueste SendSeal-Version, mit Datenbank, Cache, Warteschlangen und Migrationen. Mit einem Deploy Hook installiert SendSeal neue Versionen danach selbst.
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/pilotofpackets/contact-mail-services/tree/main/deploy)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/pilotofpackets/sendseal/tree/main/deploy)
 
-Der Button setzt ein öffentliches Repository voraus ([so funktioniert es](docs/setup.md#ohne-rechner-deploy-button-und-workers-builds)).
+Wie das zusammenspielt, steht in der Einrichtung ([Deploy-Button und Workers Builds](docs/setup.md#ohne-rechner-deploy-button-und-workers-builds)).
 
 **Mit Rechner:** ein Befehl im eigenen Cloudflare-Konto. Er fragt Absender, Admin, Domain und Impressum ab, legt alles an und deployt:
 

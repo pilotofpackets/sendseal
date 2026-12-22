@@ -26,6 +26,6 @@
     // Link zur Datenschutzerklärung deiner Webseite (optional)
     "PRIVACY_URL": "",
     // Woher Updates kommen: "owner/repo" auf GitHub, "off" schaltet den Update-Hinweis ab
-    "UPDATE_CHECK": "pilotofpackets/contact-mail-services"
+    "UPDATE_CHECK": "pilotofpackets/sendseal"
   }
 }
