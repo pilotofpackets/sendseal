@@ -38,13 +38,17 @@ export async function checkFiles(form: FormConfig, settings: FileSettings, files
   return out;
 }
 
-/** Pfadanteile und Steuerzeichen entfernen, Länge begrenzen (Endung bleibt erhalten) */
-function cleanName(name: string): string {
+/**
+ * Pfadanteile und Steuerzeichen entfernen, Länge begrenzen (Endung bleibt erhalten).
+ * Auch Zeichen für die Schreibrichtung: damit sieht „rechnung<U+202E>fdp.exe“ sonst wie eine PDF-Datei aus.
+ */
+export function cleanName(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? "datei";
   // eslint-disable-next-line no-control-regex -- Steuerzeichen gezielt entfernen
-  const clean = base.replace(/[\x00-\x1f\x7f]/g, "").trim() || "datei";
+  const clean = base.toWellFormed().replace(/[\x00-\x1f\x7f-\x9f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").trim() || "datei";
   if (clean.length <= 120) return clean;
   const dot = clean.lastIndexOf(".");
-  const ext = dot > 0 ? clean.slice(dot) : "";
-  return clean.slice(0, 120 - ext.length) + ext;
+  const ext = dot > 0 && clean.length - dot <= 20 ? clean.slice(dot) : "";
+  // toWellFormed: Der Schnitt kann mitten in einem Emoji liegen
+  return clean.slice(0, 120 - ext.length).toWellFormed() + ext;
 }

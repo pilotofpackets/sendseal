@@ -16,7 +16,9 @@ keyRoute.get("/f/:formId/key", async (c) => {
     "Cache-Control": "public, max-age=300",
     "X-Content-Type-Options": "nosniff",
   };
-  if (!form || !form.isActive) return c.json({ ok: false, error: "not_found" }, 404, headers);
+  const failed = { ...headers, "Cache-Control": "no-store" };
+  if (!form) return c.json({ ok: false, error: "not_found" }, 404, failed);
+  if (!form.isActive) return c.json({ ok: false, error: "form_disabled" }, 403, failed);
   // Datei-Einstellungen, damit embed.js schon vor dem Upload prüfen (und bei E2E verschlüsseln) kann
   const files = form.files && c.env.FILES ? { maxFiles: form.files.maxFiles, maxFileMb: form.files.maxFileMb, types: form.files.types } : null;
   // Gestaltung fertiger Formulare (öffentlich) und Turnstile-Site-Key, wenn das Formular Turnstile verlangt
@@ -24,7 +26,7 @@ keyRoute.get("/f/:formId/key", async (c) => {
   const turnstile = (form.turnstileRequired || form.e2eMode !== "off") && c.env.TURNSTILE_SITE_KEY ? c.env.TURNSTILE_SITE_KEY : null;
   if (form.e2eMode === "off") return c.json({ ok: true, e2e: "off", files, ui, turnstile }, 200, headers);
   const key = form.keys.find((k) => k.alg === (form.e2eMode === "pgp" ? "pgp" : "hpke-x25519-aes256gcm"));
-  if (!key) return c.json({ ok: false, error: "no_key" }, 503, headers);
+  if (!key) return c.json({ ok: false, error: "no_key" }, 503, failed);
   return c.json(
     {
       ok: true,

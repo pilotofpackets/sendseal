@@ -117,6 +117,16 @@ t("Regelwerk: ganze Wörter, Listen, irgendein Feld", () => {
   assert.throws(() => cond([{ field: "a", op: "one_of", value: Array(31).fill("x").join(",") }]), /höchstens 30/);
 });
 
+t("Spam-Score bleibt bei langen Texten ohne @ schnell", () => {
+  const fields = Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`f${i}`, "a".repeat(10_000)]));
+  const start = performance.now();
+  spamScore({ fields, envelope: null, replyTo: null, subject: null });
+  const ms = performance.now() - start;
+  // vorher rund 900 ms; großzügige Grenze, damit langsame Rechner nicht stören
+  assert.ok(ms < 300, `${ms.toFixed(0)} ms`);
+  assert.ok(spamScore({ fields: { mail: `${"x".repeat(200)}@mailinator.com` }, envelope: null, replyTo: null, subject: null }).score >= 3);
+});
+
 t("Regelwerk: Seite, Muster, Spam-Markierung, E2E", () => {
   assert.ok(globMatch("/jobs/*", "/jobs/entwickler"));
   assert.ok(globMatch("/jobs/*", "/jobs/"));

@@ -92,7 +92,8 @@ const KEYWORDS: readonly string[] = [
 const URL_RE = /\bhttps?:\/\/[^\s<>"']+|\bwww\.[a-z0-9-]+\.[a-z]{2,}[^\s<>"']*/gi;
 const URL_TEST = new RegExp(URL_RE.source, "i");
 const MARKUP_RE = /\[url[=\]]|\[link[=\]]|<a\s+href\s*=/i;
-const EMAIL_RE = /[a-z0-9._%+-]+@([a-z0-9.-]+\.[a-z]{2,})/gi;
+// Längen begrenzt (RFC 5321): sonst wächst die Laufzeit bei langen Texten ohne @ quadratisch
+const EMAIL_RE = /[a-z0-9._%+-]{1,64}@([a-z0-9.-]{1,253}\.[a-z]{2,63})/gi;
 const NAME_FIELDS = new Set(["name", "vorname", "nachname", "firstname", "lastname", "first_name", "last_name", "full_name"]);
 
 function escapeRe(s: string): string {

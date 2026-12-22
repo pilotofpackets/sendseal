@@ -88,9 +88,9 @@ export async function storeFiles(
 }
 
 /** Dateiname für Content-Disposition (RFC 6266/5987) */
-function disposition(name: string): string {
-  const ascii = name.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
-  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
+export function disposition(name: string): string {
+  const ascii = name.toWellFormed().replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name.toWellFormed()).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`;
 }
 
 export const fileRoute = new Hono<AppEnv>();

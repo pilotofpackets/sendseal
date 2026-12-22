@@ -37,7 +37,7 @@ Mit Ende-zu-Ende-Verschlüsselung (Formular serverseitig als E2E-Formular einger
 
 ```html
 <script src="https://f.sendseal.de/v/0.27.0/embed.js" integrity="sha384-..." crossorigin="anonymous" defer></script>
-<form data-sendseal="DEINE_FORM_ID" data-fingerprint="AF31 81CE 398E 642C ...">
+<form data-sendseal="DEINE_FORM_ID" data-fingerprint="AF31 81CE 398E 642C ..." method="dialog">
   ...
   <div class="cf-turnstile" data-sitekey="..."></div>  <!-- bei E2E Pflicht -->
 </form>

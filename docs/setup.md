@@ -373,7 +373,7 @@ AJAX, Spam-Schutz und E2E automatisch:
 <script src="https://f.sendseal.de/v/0.30.0/embed.js"
         integrity="sha384-…" crossorigin="anonymous" defer></script>
 
-<form data-sendseal="FORM_ID" data-fingerprint="5825 A9F4 2B86 …">
+<form data-sendseal="FORM_ID" data-fingerprint="5825 A9F4 2B86 …" method="dialog">
   <input type="text" name="name" required>
   <input type="email" name="email" required>
   <textarea name="message" required></textarea>
@@ -385,7 +385,9 @@ AJAX, Spam-Schutz und E2E automatisch:
 - Den Code liefern auch `pnpm --silent cli snippet --form <FORM_ID>`.
 - `integrity` (Subresource Integrity): Der Browser führt `embed.js` nur aus, wenn es exakt der veröffentlichten Version entspricht. `embed.js` lädt Krypto-Bibliothek und Formular-Baukasten seinerseits nur mit festem Hash. Wer die Dateien auf dem Server austauscht, kann die Verschlüsselung also nicht aushebeln. Versionierte Dateien unter `/v/` ändern sich nie. Neue Funktionen gibt es, wenn man den neuen Code kopiert.
 - Ohne Pinning geht weiterhin `<script src="https://f.sendseal.de/embed.js" defer></script>` (immer die neueste Version). Für E2E-Formulare ist die gepinnte Variante dringend empfohlen.
-- `data-fingerprint` nur bei E2E-Formularen. Den Wert zeigt das Dashboard, bei PGP auch `key:add`. Er schützt davor, dass jemand den Schlüssel austauscht. `embed.js` rechnet den Fingerprint vor dem Verschlüsseln selbst nach.
+- `data-fingerprint` nur bei E2E-Formularen. Den Wert zeigt das Dashboard, bei PGP auch `key:add`. Er schützt davor, dass jemand den Schlüssel austauscht. `embed.js` rechnet den Fingerprint vor dem Verschlüsseln selbst nach. Mit `data-fingerprint` sendet das Formular nur noch verschlüsselt, auch wenn der Server „E2E aus“ meldet. Wer E2E ausschaltet, muss deshalb den Einbinde-Code ersetzen.
+- `method="dialog"` nur bei E2E-Formularen: Lädt `embed.js` nicht (JavaScript aus, blockiert, Netzfehler), schickt der Browser das Formular nirgendwohin. Ohne `method` hängt er die Eingaben im Klartext an die Adresse der eigenen Seite, sie stünden dann im Server-Log und im Verlauf.
+- Ist der Schlüssel nicht abrufbar, zeigt `embed.js` ab v0.52.0 einen Fehler und sendet nichts. Ältere festgeschriebene Versionen (`/v/0.51.0/` und früher) senden dann Klartext, den der Server ablehnt. **E2E-Formulare deshalb auf den neuen Einbinde-Code umstellen.**
 - `data-success-message`, `data-redirect` und `data-keep-values` passen das Verhalten an.
 - Sprache der Statusmeldungen („Wird gesendet …“, Fehler): `data-lang="en"` am Formular oder Skript-Tag. Ohne Angabe gilt `lang` der Seite (`<html lang="en">`), sonst die Browsersprache. Unterstützt: Deutsch und Englisch, alles andere fällt auf Deutsch zurück.
 

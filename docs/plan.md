@@ -92,3 +92,4 @@ Umgesetzt und lokal getestet (`wrangler dev`, Headless-Chromium). **Offen:** ers
 | `v0.50.0` | **Anleitung ohne Rechner** als Hauptweg | ✅ |
 | `v0.50.1` | **Impressum im Repository als Vorlage** mit Platzhaltern | ✅ |
 | `v0.51.0` | **Abhängigkeiten und Build abgesichert**: alles aktuell, pnpm 12, keine Installationsskripte, Build ohne Cloudflare-Token | ✅ |
+| `v0.52.0` | **Sicherheitsaudit des eigenen Codes**: E2E sendet nie Klartext, Rate Limit, SSRF-Schutz, Spam-Score, Dateinamen | ✅ |

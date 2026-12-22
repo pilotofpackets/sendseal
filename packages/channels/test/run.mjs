@@ -5,6 +5,9 @@ import { smtpAdapter } from "../src/adapters/smtp.ts";
 import { emailAdapter } from "../src/adapters/email.ts";
 import { ntfyAdapter } from "../src/adapters/ntfy.ts";
 import { signalAdapter } from "../src/adapters/signal.ts";
+import { slackAdapter } from "../src/adapters/slack.ts";
+import { webhookAdapter } from "../src/adapters/webhook.ts";
+import { isBlockedHost } from "../src/ssrf.ts";
 
 let failed = 0;
 const queue = [];
@@ -242,6 +245,28 @@ t("Signal: POST /v2/send mit Absender, Empfängern und Access-Headern", async ()
   assert.deepEqual(f.calls[0].body.recipients, ["+4917012345678"]);
   assert.equal(f.calls[0].body.number, "+4915112345678");
   assert.match(f.calls[0].body.message, /Erika \*fett\*/, "Signal: Klartext ohne Escape");
+});
+
+t("Interne Adressen sind in jeder Schreibweise gesperrt", () => {
+  const blocked = [
+    "localhost", "intranet", "nas.local", "127.0.0.1", "127.1", "0x7f.0.0.1", "2130706433", "10.1.2.3", "169.254.169.254", "192.0.0.1", "0.0.0.0",
+    "[::1]", "::1", "[::]", "[::7f00:1]", "[::ffff:127.0.0.1]", "[64:ff9b::a9fe:a9fe]", "[2002:7f00:1::]", "[2001:0:1::1]", "[fd00::1]", "[fe80::1]", "[ff02::1]", "",
+  ];
+  for (const h of blocked) assert.equal(isBlockedHost(h), true, h);
+  for (const h of ["example.de", "hooks.slack.com", "8.8.8.8", "192.0.1.1", "[2606:4700::1111]", "2a00:1450:4001::200e", "[2001:4860:4860::8888]"]) {
+    assert.equal(isBlockedHost(h), false, h);
+  }
+});
+
+t("Slack, Webhook und SMTP lehnen interne Ziele ab", () => {
+  const smtp = { security: "tls", username: "u", password: "p", from: "a@example.de", to: "b@example.de" };
+  for (const h of ["127.0.0.1", "127.1", "[::7f00:1]", "intranet"]) {
+    assert.throws(() => slackAdapter.parseConfig({ webhookUrl: `https://${h}/x` }), /internen Host/, h);
+    assert.throws(() => webhookAdapter.parseConfig({ url: `https://${h}/x`, secret: "0123456789abcdef" }), /internen Host/, h);
+  }
+  assert.throws(() => smtpAdapter.parseConfig({ ...smtp, host: "127.1" }), /internen Host/);
+  assert.equal(slackAdapter.parseConfig({ webhookUrl: "https://hooks.slack.com/services/a/b" }).webhookUrl, "https://hooks.slack.com/services/a/b");
+  assert.equal(slackAdapter.parseConfig({ webhookUrl: "https://chat.example.de/hooks/x" }).webhookUrl, "https://chat.example.de/hooks/x");
 });
 
 console.log("@sendseal/channels – SMTP, ntfy, Signal");

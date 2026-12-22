@@ -73,7 +73,8 @@
       const url = URL.createObjectURL(new Blob([plain], { type: "application/octet-stream" }));
       const a = document.createElement("a");
       a.href = url;
-      a.download = f.name.replace(/[\\/]/g, "_") || `anhang-${i + 1}`;
+      // ohne Pfad- und Schreibrichtungszeichen (sonst könnte ein Name eine andere Endung vortäuschen)
+      a.download = f.name.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/[\\/]/g, "_") || `anhang-${i + 1}`;
       document.body.appendChild(a);
       a.click();
       a.remove();
