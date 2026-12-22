@@ -68,7 +68,7 @@ Gibt es keine andere Mail auf der Domain, kannst du Email Routing auch direkt au
 
 Dann auf den Button klicken:
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/pilotofpackets/contact-mail-services/tree/main/deploy)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/pilotofpackets/sendseal/tree/main/deploy)
 
 Cloudflare führt durch eine Einrichtungsseite:
 
@@ -210,7 +210,7 @@ Im SendSeal-Dashboard:
 Wer lieber vom eigenen Rechner aus installiert (z. B. als Entwickler), braucht Node.js 22, pnpm und Wrangler:
 
 ```bash
-git clone https://github.com/pilotofpackets/contact-mail-services.git sendseal
+git clone https://github.com/pilotofpackets/sendseal.git
 ```
 
 ```bash

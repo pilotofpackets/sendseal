@@ -156,7 +156,7 @@ test("Versionen vergleichen und Update-Quelle", () => {
   assert.ok(compareVersions("0.9.0", "0.10.0") < 0);
   assert.equal(compareVersions("v1.0.0", "1.0.0"), 0);
   assert.ok(compareVersions("kaputt", "0.0.1") < 0);
-  assert.match(updateSource(undefined).manifestUrl, /^https:\/\/raw\.githubusercontent\.com\/pilotofpackets\/contact-mail-services\/main\//);
+  assert.match(updateSource(undefined).manifestUrl, /^https:\/\/raw\.githubusercontent\.com\/pilotofpackets\/sendseal\/main\//);
   assert.equal(updateSource("off"), null);
   assert.equal(updateSource(""), null);
   assert.equal(updateSource("ich/fork").changelogUrl, "https://github.com/ich/fork/blob/main/CHANGELOG.md");
@@ -209,7 +209,7 @@ test("Cloud: wrangler.jsonc lesen (Kommentare, Kommas, URLs in Strings)", () => 
   const tpl = parseJsonc(readFileSync(new URL("../../deploy/wrangler.jsonc", import.meta.url), "utf8"));
   const site = siteSettings(tpl);
   assert.equal(site.name, "sendseal");
-  assert.deepEqual(site.vars, { UPDATE_CHECK: "pilotofpackets/contact-mail-services" }); // leere Werte bleiben weg
+  assert.deepEqual(site.vars, { UPDATE_CHECK: "pilotofpackets/sendseal" }); // leere Werte bleiben weg
   for (const k of Object.keys(tpl.vars)) assert.ok(INSTALL_VARS.includes(k), `${k} in INSTALL_VARS`);
 });
 

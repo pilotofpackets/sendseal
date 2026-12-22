@@ -2,6 +2,12 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.52.1] – 2026-12-22
+
+### Geändert
+
+- Das Repository heißt jetzt `pilotofpackets/sendseal` und ist öffentlich. Deploy-Button, Update-Quelle, Bootstrap und Anleitung zeigen auf den neuen Namen. Alte Adressen leitet GitHub weiter.
+
 ## [0.52.0] – 2026-12-22
 
 **Bitte den Einbinde-Code von E2E-Formularen neu kopieren** (Dashboard → Formular → Einbinden). Wer eine festgeschriebene Version einbindet (`/v/0.51.0/embed.js` und älter), bekommt die ersten beiden Korrekturen sonst nicht.

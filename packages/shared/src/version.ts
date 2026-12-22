@@ -2,7 +2,7 @@
  * Einzige Quelle der Versionsnummer (siehe docs/plan.md).
  * Format vX.Y.Z laut Spezifikation: X = Auftraggeber, Y = Feature, Z = Bugfix.
  */
-export const VERSION = "0.52.0";
+export const VERSION = "0.52.1";
 
 export const PRODUCT_NAME = "SendSeal";
 
@@ -27,7 +27,7 @@ export function compareVersions(a: string, b: string): number {
 }
 
 /** Repository, in dem neue Versionen erscheinen (Update-Hinweis, ab v0.45) */
-export const DEFAULT_UPDATE_REPO = "pilotofpackets/contact-mail-services";
+export const DEFAULT_UPDATE_REPO = "pilotofpackets/sendseal";
 
 /**
  * Woher der Update-Hinweis die neueste Version liest: die Release-Liste von embed.js im Hauptzweig

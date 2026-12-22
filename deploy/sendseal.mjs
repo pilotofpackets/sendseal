@@ -16,7 +16,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { join, resolve } from "node:path";
 
 const BOOTSTRAP = 1;
-const DEFAULT_REPO = "pilotofpackets/contact-mail-services";
+const DEFAULT_REPO = "pilotofpackets/sendseal";
 const REPO_RE = /^[\w.-]+\/[\w.-]+$/;
 const site = process.cwd();
 const work = join(site, ".sendseal");
