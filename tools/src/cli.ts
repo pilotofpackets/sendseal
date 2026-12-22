@@ -6,7 +6,7 @@
  * Standard ist die lokale Datenbank (wrangler dev). Mit --remote wird die echte D1 auf Cloudflare benutzt.
  * Kanal-Konfigurationen werden mit SENDSEAL_SECRETS_KEY verschlüsselt (derselbe Wert wie das Worker-Secret SECRETS_KEY).
  */
-import { readFileSync, writeFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { chmodSync, readFileSync, writeFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { generateKey, readKey } from "openpgp";
@@ -288,7 +288,9 @@ Kanal-Konfigurationen:
       return;
     }
     // Klartext-Geheimnisse: nur für den eigenen Benutzer lesbar
-    writeFileSync(f.out, json, { mode: secrets === "plain" ? 0o600 : 0o644 });
+    const mode = secrets === "plain" ? 0o600 : 0o644;
+    writeFileSync(f.out, json, { mode });
+    chmodSync(f.out, mode); // mode oben gilt nur für neue Dateien
     console.log(`Gespeichert: ${f.out} (${file.forms.length} Formulare, ${file.channels.length} Kanäle, Geheimnisse: ${secrets})`);
     if (secrets === "plain") console.log("Achtung: Die Datei enthält Zugangsdaten im Klartext – nicht einchecken, sicher aufbewahren.");
   },
@@ -377,6 +379,8 @@ Kanal-Konfigurationen:
   async keygen(f) {
     const out = typeof f.out === "string" ? f.out : "./keys";
     if (!existsSync(out)) mkdirSync(out, { recursive: true });
+    // Nie überschreiben: Ohne den alten privaten Schlüssel sind alle bisherigen Nachrichten verloren
+    if (existsSync(join(out, "private.asc"))) throw new Error(`${join(out, "private.asc")} gibt es schon – anderen Ordner angeben (--out) oder die Datei selbst verschieben.`);
     const passphrase = process.env.SENDSEAL_KEY_PASSPHRASE;
     const { publicKey, privateKey } = await generateKey({
       type: "curve25519",
@@ -385,8 +389,8 @@ Kanal-Konfigurationen:
       ...(passphrase ? { passphrase } : {}),
     });
     const fp = (await readKey({ armoredKey: publicKey })).getFingerprint().toUpperCase();
+    writeFileSync(join(out, "private.asc"), privateKey, { mode: 0o600, flag: "wx" });
     writeFileSync(join(out, "public.asc"), publicKey);
-    writeFileSync(join(out, "private.asc"), privateKey, { mode: 0o600 });
     console.log(`Schlüsselpaar erzeugt in ${out}/\nFingerprint: ${fp.replace(/(.{4})/g, "$1 ").trim()}`);
     console.log(`
 ⚠️  private.asc ist dein Generalschlüssel:
@@ -448,9 +452,9 @@ Kanal-Konfigurationen:
   <button type="submit">Senden</button>
 </form>
 
-<!-- Mit embed.js (AJAX, bei E2E-Formularen zusätzlich data-fingerprint="…" setzen)${pin ? `, v${pin.version} per SRI festgeschrieben` : ""} -->
+<!-- Mit embed.js (AJAX, bei E2E-Formularen zusätzlich data-fingerprint="…" setzen; method="dialog": ohne embed.js wird nichts gesendet)${pin ? `, v${pin.version} per SRI festgeschrieben` : ""} -->
 ${scriptTag}
-<form data-sendseal="${id}">
+<form data-sendseal="${id}" method="dialog">
   …
 </form>
 

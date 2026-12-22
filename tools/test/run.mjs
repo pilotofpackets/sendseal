@@ -7,6 +7,11 @@ import { autoUpdate, autoUpdateInfo, deployHook, fetchLatest, triggerUpdate } fr
 import { compareVersions, parseVersion, updateSource } from "../../packages/shared/src/version.ts";
 import { enableR2, getVar, isHostname, setCustomDomain, setVar, tomlString, unsetVar } from "../src/toml.ts";
 import { activeVars, CODE_VARS, cloudToml, INSTALL_VARS, parseJsonc, siteSettings } from "../../apps/backend/scripts/cloud-config.mjs";
+import { checkOrigin, checkRateLimit, rateLimitIp, verifyTurnstile } from "../../apps/backend/src/ingest/protect.ts";
+import { cleanName } from "../../apps/backend/src/ingest/files.ts";
+import { disposition } from "../../apps/backend/src/files/store.ts";
+import { assertKeyInfo, fetchKey } from "../../packages/embed/src/e2e.ts";
+import { embedSnippet } from "../../apps/dashboard/src/lib/snippet.ts";
 import { collectImprint, imprintErrors, imprintToDelete, normalizeAddress } from "../src/imprint.ts";
 
 let passed = 0;
@@ -320,5 +325,80 @@ test("Cloud: wrangler.toml aus Vorlage und Einstellungen", () => {
   passed++;
   console.log("ok - Automatische Updates per Deploy Hook");
 }
+
+// ---------- Schutz der Einsendungen (v0.52) ----------
+{
+  const req = (ip = "203.0.113.7") => new Request("https://f.example.de/f/form12345678", { method: "POST", headers: { "cf-connecting-ip": ip } });
+  const form = { id: "form12345678", turnstileRequired: true, e2eMode: "off", allowedOrigins: ["https://shop.example"], ui: { hostedPage: true } };
+
+  // Ein gesperrter Absender darf das Kontingent des Formulars nicht verbrauchen
+  let formHits = 0;
+  const env = { RL_IP: { limit: async () => ({ success: false }) }, RL_FORM: { limit: async () => (formHits++, { success: true }) } };
+  await assert.rejects(checkRateLimit(env, form, req()));
+  assert.equal(formHits, 0);
+  await checkRateLimit({ ...env, RL_IP: { limit: async () => ({ success: true }) } }, form, req());
+  assert.equal(formHits, 1);
+  assert.equal(rateLimitIp("203.0.113.7"), "203.0.113.7");
+  assert.equal(rateLimitIp("2001:db8:1:2:aaaa::1"), rateLimitIp("2001:0db8:0001:0002:bbbb:cccc:dddd:eeee"));
+  assert.notEqual(rateLimitIp("2001:db8:1:2::1"), rateLimitIp("2001:db8:1:3::1"));
+  assert.equal(rateLimitIp("2001:db8::1"), "2001:db8:0:0::/64");
+  passed++;
+  console.log("ok - Rate Limit: erst Absender, dann Formular; IPv6 pro /64");
+
+  // Turnstile-Token der gehosteten Seite trotz Origin-Allowlist
+  const realFetch = globalThis.fetch;
+  const verify = async (hostname, f = form) => {
+    globalThis.fetch = async () => Response.json({ success: true, hostname });
+    try {
+      await verifyTurnstile({ TURNSTILE_SECRET: "x", PUBLIC_BASE_URL: "https://kontakt.example.de" }, f, "token", req());
+      return true;
+    } catch {
+      return false;
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  };
+  assert.equal(await verify("shop.example"), true);
+  assert.equal(await verify("f.example.de"), true);
+  assert.equal(await verify("kontakt.example.de"), true);
+  assert.equal(await verify("evil.example"), false);
+  assert.equal(await verify("f.example.de", { ...form, ui: { hostedPage: false } }), false);
+  const from = (origin) => new Request("https://f.example.de/f/x", { method: "POST", headers: { origin } });
+  checkOrigin(form, from("https://f.example.de"));
+  assert.throws(() => checkOrigin({ ...form, ui: { hostedPage: false } }, from("https://f.example.de")));
+  passed++;
+  console.log("ok - Turnstile: gehostete Seite mit Origin-Allowlist");
+
+  globalThis.fetch = async () => Response.json({ ok: false, error: "no_key" }, { status: 503 });
+  await assert.rejects(fetchKey("https://f.example.de/f/x"), /no_key/);
+  globalThis.fetch = realFetch;
+  passed++;
+  console.log("ok - embed.js: Fehler bei der Schlüsselabfrage bleibt ein Fehler");
+}
+
+test("Dateinamen: Emoji am Schnitt, Schreibrichtung, Sonderzeichen", () => {
+  const long = cleanName(`${"a".repeat(115)}${"😀".repeat(5)}.pdf`);
+  assert.ok(long.length <= 120 && long.endsWith(".pdf") && long.isWellFormed());
+  disposition(long);
+  assert.equal(cleanName("rechnung\u202efdp.exe"), "rechnungfdp.exe");
+  assert.equal(cleanName("C:\\temp\\a.pdf"), "a.pdf");
+  assert.ok(cleanName(`a.${"b".repeat(500)}`).length <= 120);
+  assert.ok(!/['()]/.test(disposition("it's (1)\ud83d.pdf").split("UTF-8''")[1]));
+});
+
+test("embed.js: unverschlüsselt nur, wenn der Server es sagt und kein Fingerprint festgelegt ist", () => {
+  assertKeyInfo({ e2e: "off" }, undefined);
+  assertKeyInfo({ e2e: "hpke" }, "AAAA");
+  assert.throws(() => assertKeyInfo({ e2e: "off" }, "AAAA BBBB"), /key_mismatch/);
+  for (const bad of [{}, null, { e2e: "none" }]) assert.throws(() => assertKeyInfo(bad, undefined), /internal_error/);
+});
+
+test("Einbinde-Code: E2E-Formular schickt ohne embed.js nichts ab", () => {
+  const base = { id: "form12345678", turnstileRequired: false, files: null, keys: [{ active: true, alg: "hpke-x25519-aes256gcm", fingerprint: "AB".repeat(32) }] };
+  const e2e = embedSnippet({ ...base, e2eMode: "hpke" }, "https://f.example.de");
+  assert.match(e2e, /<form [^>]*data-fingerprint="[^"]+" method="dialog">/);
+  assert.doesNotMatch(e2e, /action=/);
+  assert.match(embedSnippet({ ...base, e2eMode: "off" }, "https://f.example.de"), /<form [^>]*action="https:\/\/f\.example\.de\/f\/form12345678" method="POST">/);
+});
 
 console.log(`\n${passed} Tests bestanden`);
