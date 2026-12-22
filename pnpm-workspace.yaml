@@ -2,3 +2,17 @@ packages:
   - "apps/*"
   - "packages/*"
   - "tools"
+
+# Schutz der Lieferkette (Build läuft in den Cloudflare-Konten der Installationen, mit deren Deploy-Token):
+# Kein Paket darf beim Installieren eigenen Code ausführen. esbuild und workerd funktionieren auch ohne
+# ihre Skripte (das Programm kommt als fertiges Unterpaket). Neue Pakete mit Skripten brechen die Installation ab.
+allowBuilds:
+  esbuild: false
+  workerd: false
+# Neue Versionen erst nach einem Tag übernehmen – kompromittierte Pakete fallen meist vorher auf.
+minimumReleaseAge: 1440
+# Ausnahmen nur für geprüfte Sicherheits-Updates, genau eine Version:
+minimumReleaseAgeExclude:
+  - hono@5.0.5 # Sicherheitsfixes vom 22.12.2026, Unterschied zu 5.0.3 durchgesehen
+# Abhängigkeiten von Abhängigkeiten nur aus der Registry, nie aus Git oder von beliebigen Adressen.
+blockExoticSubdeps: true
