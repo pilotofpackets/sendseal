@@ -7,7 +7,8 @@
  */
 import { composeChatMessage } from "../compose.js";
 import { postJson } from "../http.js";
-import type { ChannelAdapter } from "../types.js";
+import { isBlockedHost } from "../ssrf.js";
+import { ConfigError, type ChannelAdapter } from "../types.js";
 import { asObject, requireHttpsUrl } from "../validate.js";
 
 export interface SlackConfig {
@@ -22,7 +23,9 @@ export const slackAdapter: ChannelAdapter<SlackConfig> = {
   parseConfig(raw) {
     const obj = asObject(raw);
     // auch Slack-kompatible Dienste (Mattermost, Rocket.Chat) über eigene Hosts möglich
-    return { webhookUrl: requireHttpsUrl(obj, "webhookUrl") };
+    const webhookUrl = requireHttpsUrl(obj, "webhookUrl");
+    if (isBlockedHost(new URL(webhookUrl).hostname)) throw new ConfigError('"webhookUrl" zeigt auf einen internen Host');
+    return { webhookUrl };
   },
 
   async send(sub, cfg, deps) {
