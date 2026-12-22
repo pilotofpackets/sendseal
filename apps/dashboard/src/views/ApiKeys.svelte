@@ -89,10 +89,10 @@
       </thead>
       <tbody>
         {#each keys as k (k.id)}
-          <tr class:dim={k.expired}>
+          <tr class={{ dim: k.expired }}>
             <td><strong>{k.name}</strong><div class="faint small">erstellt {formatDate(k.createdAt)}</div></td>
             <td><code>{k.prefix}…</code></td>
-            <td><span class="badge" class:warn={k.scope === "write"}>{k.scope === "write" ? "Schreiben" : "Lesen"}</span></td>
+            <td><span class={["badge", { warn: k.scope === "write" }]}>{k.scope === "write" ? "Schreiben" : "Lesen"}</span></td>
             <td class="muted small">{k.lastUsedAt ? formatDate(k.lastUsedAt) : "nie"}</td>
             <td class="small">
               {#if k.expired}<span class="badge seal">abgelaufen</span>{:else if k.expiresAt}<span class="muted">{formatDate(k.expiresAt)}</span>{:else}<span class="muted">nie</span>{/if}

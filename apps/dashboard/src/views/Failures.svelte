@@ -140,7 +140,7 @@
       </thead>
       <tbody>
         {#each failures as f (f.id)}
-          <tr class:dim={f.resentAt !== null}>
+          <tr class={{ dim: f.resentAt !== null }}>
             <td class="small">{formatDate(f.failedAt)}<div class="faint mono">{f.submissionId}</div></td>
             <td><a href={`#/forms/${f.formId}`}>{f.formName}</a></td>
             <td><span class="badge">{CHANNEL_LABEL[f.channel.type] ?? f.channel.type}</span> {f.channel.label}{#if !f.channel.id}<span class="faint small"> (gelöscht)</span>{/if}</td>

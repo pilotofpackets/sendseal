@@ -58,7 +58,7 @@
 <section class="card">
   <div class="card-head">
     <h2>Datei-Uploads</h2>
-    <span class="badge" class:ok={form.files !== null}>{form.files ? "an" : "aus"}</span>
+    <span class={["badge", { ok: form.files !== null }]}>{form.files ? "an" : "aus"}</span>
   </div>
   <form class="card-body stack" onsubmit={save}>
     {#if !available && !form.files}

@@ -32,7 +32,7 @@
 {#if session.current.status === "loading"}
   <div class="center"><Seal size={40} /></div>
 {:else if session.current.status === "ready"}
-  {@const me = session.current.me}
+  {const me = $derived(session.current.me)}
   <div class="shell">
     <aside>
       <a class="brand" href={href("/forms")}>
@@ -41,7 +41,7 @@
       </a>
       <nav aria-label="Hauptnavigation">
         {#each nav as item (item.path)}
-          <a href={href(item.path)} class:active={section === item.path.slice(1)}>{item.label}</a>
+          <a href={href(item.path)} class={{ active: section === item.path.slice(1) }}>{item.label}</a>
         {/each}
       </nav>
       <div class="who">

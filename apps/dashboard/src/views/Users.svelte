@@ -90,7 +90,7 @@
       </thead>
       <tbody>
         {#each users.list as u (u.id)}
-          {@const self = u.id === me().user.id}
+          {const self = $derived(u.id === me().user.id)}
           <tr>
             <td><strong>{u.email}</strong>{#if self}<span class="faint small"> (du)</span>{/if}</td>
             <td>

@@ -75,8 +75,7 @@
     <div class="row tabs" role="tablist" aria-label="Variante">
       {#each VARIANTS as v (v.id)}
         <button
-          class="btn sm"
-          class:primary={variant === v.id}
+          class={["btn sm", { primary: variant === v.id }]}
           role="tab"
           aria-selected={variant === v.id}
           title={unavailable(v.id) ?? undefined}
