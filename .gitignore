@@ -13,3 +13,13 @@ sendseal-backup*.sql
 # Installation ohne Rechner: erzeugt von scripts/cloud-deploy.mjs
 apps/backend/wrangler.cloud.toml
 .sendseal/
+# Schlüssel und Zugangsdaten: nie einchecken
+.env
+.env.*
+!.env.example
+/keys/
+*private*.asc
+sendseal-schluessel-*.json
+# Konfigurations-Export (kann Zugangsdaten im Klartext enthalten)
+sendseal.json
+sendseal-config-*.json

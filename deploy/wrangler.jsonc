@@ -9,7 +9,7 @@
   "name": "sendseal",
   // Nur ein Platzhalter für die Einrichtung; deployt wird der SendSeal-Worker.
   "main": "placeholder.js",
-  "compatibility_date": "2025-12-01",
+  "compatibility_date": "2026-12-15",
   "vars": {
     // Absender der E-Mails, auf der (Sub-)Domain mit Cloudflare Email Routing, z. B. formular@forms.example.de
     "MAIL_FROM": "",

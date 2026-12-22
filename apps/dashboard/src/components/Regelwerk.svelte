@@ -124,7 +124,7 @@
           <span class="step">Filter {i + 1}</span>
           <span class="what">
             {#if f.label}<strong>{f.label}</strong>{" · "}{/if}wenn {f.conditionText}
-            → <span class="badge" class:warn={f.action === "drop"}>{f.actionText}</span>
+            → <span class={["badge", { warn: f.action === "drop" }]}>{f.actionText}</span>
             {#if f.hiddenFields.length}<span class="badge warn" title={`${f.hiddenFields.join(", ")} ist bei E2E verschlüsselt`}>greift nicht</span>{/if}
           </span>
           <span class="row nowrap actions">
@@ -141,7 +141,7 @@
           {#if form.spam.mode === "off"}
             <span class="faint">aus</span>
           {:else}
-            ab <strong>{form.spam.threshold}</strong> Punkten → <span class="badge" class:warn={form.spam.mode === "drop"}>{SPAM_MODE_TEXT[form.spam.mode]}</span>
+            ab <strong>{form.spam.threshold}</strong> Punkten → <span class={["badge", { warn: form.spam.mode === "drop" }]}>{SPAM_MODE_TEXT[form.spam.mode]}</span>
           {/if}
         </span>
         <span></span>
@@ -232,7 +232,7 @@
           {#if result.filter?.action !== "drop" && result.spamScore.verdict !== "drop"}
             <ul>
               {#each result.routes as r (r.id)}
-                <li class:on={r.matched}>
+                <li class={{ on: r.matched }}>
                   {r.matched ? "✓" : "–"} {r.channel.label}
                   <span class="faint small">({r.conditionText}){#if r.matched && !r.channel.verified} · unbestätigt, wird nicht beliefert{/if}</span>
                 </li>

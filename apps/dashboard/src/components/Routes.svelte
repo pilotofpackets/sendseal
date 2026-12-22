@@ -103,8 +103,7 @@
             </td>
             <td>
               <button
-                class="btn sm ghost when"
-                class:conditional={r.condition !== null}
+                class={["btn sm ghost when", { conditional: r.condition !== null }]}
                 onclick={() => {
                   rulesRoute = r;
                   rulesOpen = true;
@@ -133,8 +132,7 @@
             <td>
               <div class="row nowrap actions">
                 <button
-                  class="btn sm"
-                  class:has-tpl={r.template !== null}
+                  class={["btn sm", { "has-tpl": r.template !== null }]}
                   title={r.template ? "Eigene Vorlage aktiv" : "Betreff und Text anpassen"}
                   onclick={() => {
                     rulesRoute = r;

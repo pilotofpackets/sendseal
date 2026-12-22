@@ -93,7 +93,7 @@
   }
 </script>
 
-<section class="card" class:sealed={on}>
+<section class={["card", { sealed: on }]}>
   <div class="card-head">
     <div>
       <div class="row">
@@ -107,7 +107,7 @@
     {:else}
       <div class="row">
         {#if activePgp}
-          <button class="btn" class:primary={!activeHpke} disabled={busy} onclick={() => enable("pgp")}>Mit PGP einschalten</button>
+          <button class={["btn", { primary: !activeHpke }]} disabled={busy} onclick={() => enable("pgp")}>Mit PGP einschalten</button>
         {/if}
         {#if activeHpke}
           <button
@@ -198,8 +198,8 @@
 
 <Modal bind:open={adding} title="Schlüssel hinzufügen" wide>
   <div class="row tabs" role="tablist" aria-label="Art des Schlüssels">
-    <button type="button" class="btn sm" class:primary={addMode === "hpke"} role="tab" aria-selected={addMode === "hpke"} onclick={() => (addMode = "hpke")}>Im Browser erzeugen (Web-Modus)</button>
-    <button type="button" class="btn sm" class:primary={addMode === "pgp"} role="tab" aria-selected={addMode === "pgp"} onclick={() => (addMode = "pgp")}>PGP-Schlüssel hochladen</button>
+    <button type="button" class={["btn sm", { primary: addMode === "hpke" }]} role="tab" aria-selected={addMode === "hpke"} onclick={() => (addMode = "hpke")}>Im Browser erzeugen (Web-Modus)</button>
+    <button type="button" class={["btn sm", { primary: addMode === "pgp" }]} role="tab" aria-selected={addMode === "pgp"} onclick={() => (addMode = "pgp")}>PGP-Schlüssel hochladen</button>
   </div>
   {#if addMode === "hpke"}
     {#key keygenRun}

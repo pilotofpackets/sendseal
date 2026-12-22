@@ -94,7 +94,7 @@
       <fieldset class="types">
         <legend class="field-label">Typ</legend>
         {#each me().channelTypes as t (t)}
-          <label class="type" class:selected={type === t}>
+          <label class={["type", { selected: type === t }]}>
             <input type="radio" name="type" value={t} bind:group={type} />
             {CHANNEL_LABEL[t]}
           </label>

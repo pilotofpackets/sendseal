@@ -2,7 +2,7 @@
 # Doku: https://developers.cloudflare.com/workers/wrangler/configuration/
 name = "sendseal"
 main = "src/index.ts"
-compatibility_date = "2025-12-01"
+compatibility_date = "2026-12-15"
 workers_dev = true
 send_metrics = false
 # Eigene Domain (muss vor allen [Abschnitten] stehen; pnpm cli setup --domain trägt sie ein):

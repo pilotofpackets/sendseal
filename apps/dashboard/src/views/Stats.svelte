@@ -114,7 +114,7 @@
             <line class="grid" x1={GUTTER} x2={width} y1={chart.y(t)} y2={chart.y(t)} />
           {/each}
           {#each chart.bars as b (b.day)}
-            <path class="bar" class:active={hover?.day === b.day} d={barPath(b.x, b.w, b.h)} />
+            <path class={["bar", { active: hover?.day === b.day }]} d={barPath(b.x, b.w, b.h)} />
             <!-- Trefferfläche: die ganze Spalte, nicht nur die Säule -->
             <rect
               class="hit"

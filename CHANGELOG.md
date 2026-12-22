@@ -2,6 +2,22 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.51.0] – 2026-12-22
+
+### Sicherheit
+
+- **pnpm 12.30.1** statt 10.28.0. Für die alte Version sind 23 Sicherheitslücken bekannt, etwa die Hälfte davon schwer. `pnpm audit` meldet sie nicht, weil es den Paketmanager selbst nicht prüft. pnpm läuft auch im Build jeder Installation ohne Rechner.
+- Hono 5.0.5 mit mehreren Sicherheitskorrekturen. Die betroffenen Teile (signierte Cookies, Method-Override, JSX) nutzt SendSeal nicht.
+- Pakete dürfen beim Installieren keinen eigenen Code mehr ausführen, neue Versionen werden erst nach einem Tag übernommen, Unterabhängigkeiten kommen nur aus der Registry (`pnpm-workspace.yaml`).
+- Installation ohne Rechner: Installations- und Build-Schritt sehen die Cloudflare-Zugangsdaten nicht mehr, nur der Deploy selbst. Der Ersatzweg über `npx` nutzt die festgelegte pnpm-Version statt der jeweils neuesten.
+- CI: Actions auf aktuelle Versionen gebracht und auf Commits festgelegt, nur Leserechte. Tests und `pnpm audit` laufen mit. Der Start bleibt manuell.
+- `.gitignore`: private Schlüssel, Schlüssel-Sicherungen und Konfigurations-Exporte.
+
+### Geändert
+
+- Svelte 5.63, Vite 8.4.5, Kompatibilitätsdatum `2026-12-15`, Node.js 24 als empfohlene Version (22 geht weiterhin).
+- TypeScript bleibt bei 6.0.3: `typescript-eslint` unterstützt TypeScript 7 noch nicht.
+
 ## [0.50.1] – 2026-12-20
 
 ### Geändert

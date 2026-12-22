@@ -18,7 +18,7 @@
   });
 </script>
 
-<dialog bind:this={dialog} class:wide onclose={() => (open = false)} aria-labelledby="modal-title">
+<dialog bind:this={dialog} class={{ wide }} onclose={() => (open = false)} aria-labelledby="modal-title">
   <div class="head">
     <h2 id="modal-title">{title}</h2>
     <button type="button" class="btn ghost sm" onclick={() => (open = false)} aria-label="Schließen">✕</button>

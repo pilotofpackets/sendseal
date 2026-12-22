@@ -35,7 +35,7 @@
 {#each rows as row, i (i)}
   <div class="rule">
     {#if e2e}
-      <select bind:value={row.field} aria-label="Feld" class:invalid={legacy.includes(row.field)}>
+      <select bind:value={row.field} aria-label="Feld" class={{ invalid: legacy.includes(row.field) }}>
         <option value="" disabled>Feld wählen …</option>
         {#each META_OPTIONS as m (m.field)}<option value={m.field}>{m.label}</option>{/each}
         {#if form.e2ePlainFields.length}

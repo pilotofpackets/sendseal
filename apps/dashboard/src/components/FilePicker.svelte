@@ -50,10 +50,7 @@
 </script>
 
 <label
-  class="drop"
-  class:dragging
-  class:chosen={fileName}
-  class:disabled
+  class={["drop", { dragging, chosen: fileName, disabled }]}
   ondragenter={enter}
   ondragover={over}
   ondragleave={leave}
