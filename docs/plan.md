@@ -94,3 +94,4 @@ Umgesetzt und lokal getestet (`wrangler dev`, Headless-Chromium). **Offen:** ers
 | `v0.51.0` | **Abhängigkeiten und Build abgesichert**: alles aktuell, pnpm 12, keine Installationsskripte, Build ohne Cloudflare-Token | ✅ |
 | `v0.52.0` | **Sicherheitsaudit des eigenen Codes**: E2E sendet nie Klartext, Rate Limit, SSRF-Schutz, Spam-Score, Dateinamen | ✅ |
 | `v0.52.1` | **Repository umbenannt** in `pilotofpackets/sendseal`, jetzt öffentlich | ✅ |
+| `v0.52.2` | **E-Mail-Versand über Email Sending** (Subdomain ohne Eingriff in die Hauptdomain), Installation mit vorhandenem Repository, Lizenz AGPL-3.0 | ✅ |

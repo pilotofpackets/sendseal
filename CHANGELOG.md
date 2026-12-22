@@ -2,6 +2,22 @@
 
 Alle Änderungen pro Version. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung laut [Spezifikation](docs/anforderungen.md#-6-release---versionierungs-regeln).
 
+## [0.52.2] – 2026-12-22
+
+### Hinzugefügt
+
+- **Lizenz:** SendSeal steht unter der GNU AGPL, Version 3 (`AGPL-3.0-only`).
+- Anleitung für die Installation mit einem vorhandenen Repository, ohne dass der Deploy-Button ein neues anlegt.
+
+### Behoben
+
+- **Anleitung zum E-Mail-Versand:** Email Routing lässt sich nicht nur für eine Subdomain einschalten, es gilt immer für die Hauptdomain. Die Anleitung nutzt jetzt **Email Sending**, das für eine einzelne Subdomain eingerichtet wird und das normale Postfach nicht berührt. Bestehende Installationen mit Email Routing verschicken weiter wie bisher.
+- **Mail-Vorschau:** Cloudflare speichert bei neuen Versand-Domains verschickte Mails rund sieben Tage. Die Anleitung sagt jetzt, wo man das ausschaltet.
+
+### Geändert
+
+- Lehnt Cloudflare eine Mail ab, nennt das Dashboard den Grund: Absender-Domain nicht eingerichtet, Empfänger nicht bestätigt oder Adresse gesperrt. Solche Fehler werden nicht mehr wiederholt.
+
 ## [0.52.1] – 2026-12-22
 
 ### Geändert
