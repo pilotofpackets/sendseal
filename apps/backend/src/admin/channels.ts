@@ -52,7 +52,7 @@ channelsApi.post("/", async (c) => {
   const id = randomId(16, "ch_");
   const key = await secretsKey(c.env);
   const encrypted = await encryptJson(key, config, `channel:${id}`);
-  // Ziele gehören dem Betreiber selbst; E-Mail-Adressen bestätigt Cloudflare Email Routing
+  // Ziele gehören dem Betreiber selbst; E-Mail-Adressen bestätigt Cloudflare selbst
   await c.env.DB.prepare(
     `INSERT INTO channels (id, user_id, type, label, config_encrypted, verified_at) VALUES (?1, ?2, ?3, ?4, ?5, ${NOW_SQL})`,
   )

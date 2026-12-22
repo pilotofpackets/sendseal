@@ -117,7 +117,7 @@
     {/if}
 
     {#if type === "email" && !features.email}
-      <div class="notice">Email Routing ist auf dem Server nicht eingerichtet (MAILER/MAIL_FROM) – E-Mails können noch nicht zugestellt werden.</div>
+      <div class="notice">Der E-Mail-Versand ist auf dem Server nicht eingerichtet (MAIL_FROM fehlt) – E-Mails können noch nicht zugestellt werden.</div>
     {/if}
     {#if type === "telegram" && !features.telegram}
       <div class="notice">TELEGRAM_BOT_TOKEN ist nicht gesetzt – Telegram kann noch nicht zugestellt werden.</div>

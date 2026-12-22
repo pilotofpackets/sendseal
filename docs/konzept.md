@@ -216,7 +216,7 @@ Wie das funktioniert:
 - Der Worker darf nur an diese bestätigten Adressen senden. Damit ist Missbrauch als Spam-Schleuder technisch ausgeschlossen.
 - Absender ist eine Adresse auf der Domain der Installation (z. B. `formular@forms.kunde.de`). SPF/DKIM richtet Cloudflare ein.
 
-⚠️ **Fallstrick MX-Einträge:** Email Routing braucht eigene MX-Einträge. Läuft das normale Postfach des Kunden auf der Hauptdomain schon bei einem anderen Anbieter (z. B. Microsoft 365 oder Google), darf man dort **nicht** einfach Email Routing einschalten. Lösung: Email Routing auf einer **Subdomain** aktivieren (z. B. `forms.kunde.de`). Die Hauptdomain bleibt unberührt. Vor dem Bau noch einmal gegen die aktuelle Cloudflare-Doku prüfen.
+⚠️ **Fallstrick MX-Einträge (korrigiert in v0.52.2):** Email Routing gilt immer für die ganze Zone und braucht die MX-Einträge der Hauptdomain. Nur auf einer Subdomain lässt es sich nicht einschalten. Verschickt wird deshalb über **Email Sending**, das sich für eine einzelne Subdomain (z. B. `forms.kunde.de`) einrichten lässt und die Hauptdomain nicht anfasst. An bestätigte Adressen ist das auch im Free-Plan kostenlos. Das Binding (`send_email`) ist dasselbe. Die automatische Mail-Vorschau (rund sieben Tage) muss man ausschalten.
 
 **Folgen:**
 - **Kein Autoresponder** an Besucher, denn dafür müsste man an beliebige Adressen senden. Wenn Cloudflare das später nativ anbietet (das „Email Service"-Angebot dafür war zuletzt noch in der Beta), kann man es nachrüsten, weiterhin ohne eigenen Server.

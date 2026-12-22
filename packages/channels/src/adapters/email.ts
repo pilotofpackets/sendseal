@@ -1,6 +1,7 @@
 /**
- * Kanal E-Mail über Cloudflare Email Routing (send_email).
- * Geht nur an Adressen, die in Email Routing bestätigt sind (docs/konzept.md 4.3).
+ * Kanal E-Mail über den Cloudflare Email Service (send_email-Binding).
+ * Die Absender-Domain ist in Email Sending eingerichtet (oder hat, wie früher nötig, Email Routing). Im Free-Plan
+ * geht Mail nur an Adressen, die in Cloudflare als Destination Address bestätigt sind (docs/konzept.md 4.3).
  */
 import type { Submission } from "@sendseal/shared";
 import { buildMime } from "../mime.js";
@@ -49,22 +50,37 @@ export const emailAdapter: ChannelAdapter<EmailConfig> = {
     const recipients = [...cfg.to, ...(cfg.cc ?? [])];
     let delivered = 0;
     let retryable = true;
+    let error = "email_send_failed";
     for (const rcpt of recipients) {
       try {
         await deps.sendRawEmail(deps.mailFrom, rcpt, raw);
         delivered++;
       } catch (err) {
-        // z. B. Empfänger nicht bestätigt → Konfigurationsfehler, kein Retry
-        const msg = err instanceof Error ? err.message : "";
-        if (/destination|verified|not allowed/i.test(msg)) retryable = false;
+        const f = sendFailure(err);
+        if (!f.retryable) retryable = false;
+        if (f.error !== "email_send_failed") error = f.error;
       }
     }
     if (delivered === recipients.length) return { ok: true };
     // Teilweise zugestellt: nicht wiederholen, sonst bekämen die übrigen die Nachricht doppelt
     if (delivered > 0) return { ok: false, retryable: false, error: "email_partial" };
-    return { ok: false, retryable, error: "email_send_failed" };
+    return { ok: false, retryable, error };
   },
 };
+
+/** Fehler von send_email einordnen: Einrichtungsfehler nicht wiederholen, der Rest kann vorübergehend sein */
+export function sendFailure(err: unknown): { retryable: boolean; error: string } {
+  const msg = err instanceof Error ? err.message : "";
+  const raw = (err as { code?: unknown } | null)?.code;
+  const code = typeof raw === "string" ? raw : (/\bE_[A-Z_]+\b/.exec(msg)?.[0] ?? "");
+  if (/^E_SENDER_/.test(code)) return { retryable: false, error: "email_sender_domain" };
+  if (/^E_RECIPIENT_(NOT_ALLOWED|PLAN_RESTRICTED)$/.test(code)) return { retryable: false, error: "email_recipient_unverified" };
+  if (code === "E_RECIPIENT_SUPPRESSED") return { retryable: false, error: "email_recipient_suppressed" };
+  if (/^E_(VALIDATION|FIELD|HEADER|CONTENT_TOO_LARGE|ACCOUNT_SUSPENDED)/.test(code)) return { retryable: false, error: "email_send_failed" };
+  if (code) return { retryable: true, error: "email_send_failed" };
+  // ältere Meldungen ohne Code, z. B. Empfänger nicht bestätigt
+  return { retryable: !/destination|verified|not allowed/i.test(msg), error: "email_send_failed" };
+}
 
 export function renderHtml(sub: Submission): string {
   const body = sub.presentation?.body;

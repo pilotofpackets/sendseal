@@ -24,7 +24,7 @@ export const CHANNEL_SPECS: Record<ChannelType, ChannelSpec> = {
       { key: "to", label: "Empfänger", input: "text", placeholder: "du@sendseal.de, kollegin@sendseal.de", required: true, hint: "Eine oder mehrere Adressen, mit Komma getrennt (höchstens 10)." },
       { key: "cc", label: "Kopie an (CC, optional)", input: "text", placeholder: "chef@sendseal.de", required: false, hint: "Steht für alle sichtbar in der Mail, höchstens 10." },
     ],
-    help: "Jede Adresse (auch in CC) muss in Cloudflare Email Routing als Destination Address bestätigt sein (Bestätigungs-Mail von Cloudflare).",
+    help: "Jede Adresse (auch in CC) muss in Cloudflare als Destination Address bestätigt sein (Bestätigungs-Mail von Cloudflare).",
   },
   telegram: {
     fields: [
@@ -72,7 +72,7 @@ export const CHANNEL_SPECS: Record<ChannelType, ChannelSpec> = {
       { key: "to", label: "Empfänger", input: "text", placeholder: "du@example.com, team@example.com", required: true, hint: "Eine oder mehrere Adressen, mit Komma getrennt (höchstens 10)." },
       { key: "cc", label: "Kopie an (CC, optional)", input: "text", placeholder: "chef@example.com", required: false },
     ],
-    help: "Versand über einen eigenen Mailserver statt Cloudflare Email Routing – optional. Nur verschlüsselte Verbindungen; Zugangsdaten werden verschlüsselt gespeichert.",
+    help: "Versand über einen eigenen Mailserver statt über Cloudflare – optional. Nur verschlüsselte Verbindungen; Zugangsdaten werden verschlüsselt gespeichert.",
   },
   signal: {
     fields: [
@@ -130,11 +130,14 @@ export function deliveryErrorText(code: string | null): string {
   if (!code) return "Unbekannter Fehler.";
   if (code === "network_error") return "Ziel nicht erreichbar (Netzwerkfehler).";
   if (code === "timeout") return "Ziel hat nicht rechtzeitig geantwortet.";
-  if (code === "not_configured") return "Auf dem Server fehlt etwas (z. B. TELEGRAM_BOT_TOKEN oder Email Routing).";
+  if (code === "not_configured") return "Auf dem Server fehlt etwas (z. B. TELEGRAM_BOT_TOKEN oder MAIL_FROM).";
   if (code === "config_invalid") return "Gespeicherte Konfiguration ist ungültig – bitte neu eintragen.";
   if (code === "config_decrypt_failed") return "Konfiguration lässt sich nicht entschlüsseln (SECRETS_KEY gewechselt?) – bitte neu eintragen.";
-  if (code === "email_send_failed") return "E-Mail abgelehnt – ist die Adresse in Email Routing bestätigt?";
-  if (code === "email_partial") return "Nur an einen Teil der Empfänger zugestellt – sind alle Adressen in Email Routing bestätigt?";
+  if (code === "email_send_failed") return "E-Mail abgelehnt – ist die Adresse in Cloudflare als Destination Address bestätigt?";
+  if (code === "email_sender_domain") return "Cloudflare lehnt den Absender ab – ist die Domain von MAIL_FROM unter Email Service → Email Sending eingerichtet?";
+  if (code === "email_recipient_unverified") return "Diese Adresse ist in Cloudflare noch nicht als Destination Address bestätigt.";
+  if (code === "email_recipient_suppressed") return "Cloudflare hat diese Adresse gesperrt (frühere Mails kamen zurück) – unter Email Service → Email Sending aus der Suppression-Liste entfernen.";
+  if (code === "email_partial") return "Nur an einen Teil der Empfänger zugestellt – sind alle Adressen in Cloudflare als Destination Address bestätigt?";
   if (code === "smtp_auth_failed") return "SMTP-Anmeldung fehlgeschlagen – Benutzername und Passwort prüfen.";
   if (code === "smtp_rejected_recipient") return "Der Mailserver nimmt diesen Empfänger nicht an.";
   if (code === "smtp_no_starttls") return "Der Mailserver bietet kein STARTTLS an – „TLS/SSL“ und Port 465 versuchen.";

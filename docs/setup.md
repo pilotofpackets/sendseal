@@ -41,7 +41,7 @@ Was passiert:
 
 `--dry-run` zeigt nur, was geändert würde. `--no-deploy` schreibt nur die Einstellungen. Die geänderte `wrangler.toml` im eigenen Fork einchecken: sie enthält keine Geheimnisse.
 
-Danach fehlen nur noch die Schritte, die Cloudflare nicht per API erlaubt: Email Routing (Abschnitt 3) und Cloudflare Access (Abschnitt 11). Der Befehl zählt sie am Ende auf.
+Danach fehlen nur noch die Schritte, die Cloudflare nicht per API erlaubt: Email Sending (Abschnitt 3) und Cloudflare Access (Abschnitt 11). Der Befehl zählt sie am Ende auf.
 
 ### Von Hand
 
@@ -83,13 +83,16 @@ Für das CLI denselben Wert in der Shell setzen (nicht in Dateien speichern, die
 export SENDSEAL_SECRETS_KEY='<derselbe Wert>'
 ```
 
-## 3. E-Mail über Cloudflare Email Routing
+## 3. E-Mail über den Cloudflare Email Service
 
-1. Cloudflare-Dashboard → `sendseal.de` → **Email** → **Email Routing** aktivieren. Cloudflare setzt MX-, SPF- und DKIM-Einträge.
-2. Unter **Destination addresses** die Adresse eintragen, an die Formulare gehen sollen. Dann den Bestätigungslink in der Mail klicken.
-3. In `wrangler.toml` steht `MAIL_FROM = "formular@sendseal.de"` (setzt `pnpm cli setup --mail-from`). Die Absender-Adresse muss auf der Domain mit Email Routing liegen.
+1. Cloudflare-Dashboard → **Compute** → **Email Service** → **Email Sending** → **Onboard Domain**: `sendseal.de` oder eine Subdomain wählen. Cloudflare setzt MX, SPF und DKIM nur unter `cf-bounce.<Domain>` und einen DMARC-Eintrag, falls noch keiner da ist.
+2. Domain öffnen → **Settings** → **Enable email preview** ausschalten. Sonst speichert Cloudflare verschickte Mails rund sieben Tage.
+3. *Email Routing* → **Destination Addresses**: die Adresse eintragen, an die Formulare gehen sollen, und den Bestätigungslink in der Mail klicken. Email Routing selbst muss dafür nicht aktiv sein.
+4. In `wrangler.toml` steht `MAIL_FROM = "formular@sendseal.de"` (setzt `pnpm cli setup --mail-from`). Die Absender-Adresse muss auf der Domain aus Schritt 1 liegen.
 
-> ⚠️ Liegt das normale Postfach einer Domain schon bei einem anderen Anbieter (Microsoft 365, Google …), Email Routing **nicht** auf der Hauptdomain einschalten, sonst kommt dort keine Mail mehr an. Stattdessen eine Subdomain verwenden (z. B. `forms.kunde.de`). Bei `sendseal.de` gibt es noch kein anderes Postfach, das passt also.
+> ⚠️ Verschickt über die Hauptdomain auch ein anderer Anbieter (Microsoft 365, Google …), eine **Subdomain** nehmen (z. B. `forms.kunde.de`): Der neue DMARC-Eintrag (`p=reject`) träfe sonst auch dessen Mails. **Email Routing** (Empfang) dort nicht einschalten, es braucht die MX-Einträge der Hauptdomain.
+>
+> Bestehende Installationen mit Email Routing verschicken weiter wie bisher. Cloudflare empfiehlt aber den Umstieg auf Email Sending.
 
 ## 4. Turnstile (empfohlen, bei E2E Pflicht)
 
@@ -228,17 +231,17 @@ pnpm --silent cli help
 
 | Kanal | Was du brauchst | `--config` |
 |---|---|---|
-| E-Mail | bestätigte Destination Address in Email Routing, für jede Adresse | `{"to":"du@sendseal.de"}` oder `{"to":["du@sendseal.de","team@sendseal.de"],"cc":["chef@sendseal.de"]}` |
+| E-Mail | in Cloudflare bestätigte Destination Address, für jede Adresse | `{"to":"du@sendseal.de"}` oder `{"to":["du@sendseal.de","team@sendseal.de"],"cc":["chef@sendseal.de"]}` |
 | Telegram | Bot bei **@BotFather** anlegen und Token speichern (`wrangler secret put TELEGRAM_BOT_TOKEN`). **Am einfachsten im Dashboard:** Neuer Kanal → Telegram → *Per Link verbinden* (siehe unten). Ohne Dashboard: dem Bot schreiben, dann Chat-ID mit `TELEGRAM_BOT_TOKEN=… pnpm --silent cli telegram:chat-id` holen | `{"chatId":"123456789"}` |
 | Slack | Slack-App → **Incoming Webhooks** → Webhook für einen Kanal | `{"webhookUrl":"https://hooks.slack.com/services/…"}` |
 | Teams | Kanal → **Workflows** → Vorlage „Post to a channel when a webhook request is received" → URL kopieren | `{"webhookUrl":"https://….logic.azure.com/…"}` |
 | Discord | Kanal-Einstellungen → **Integrationen** → **Webhooks** → URL kopieren | `{"webhookUrl":"https://discord.com/api/webhooks/…"}` |
 | Webhook | eigene https-URL (z. B. n8n), Secret mit mind. 16 Zeichen | `{"url":"https://…","secret":"…"}` |
-| E-Mail (SMTP) | optional: eigener Mailserver statt Email Routing (siehe unten) | `{"host":"smtp.example.com","security":"starttls","username":"…","password":"…","from":"formular@example.com","to":"du@example.com"}` |
+| E-Mail (SMTP) | optional: eigener Mailserver statt Cloudflare (siehe unten) | `{"host":"smtp.example.com","security":"starttls","username":"…","password":"…","from":"formular@example.com","to":"du@example.com"}` |
 | ntfy | ntfy-App auf dem Handy, Thema abonnieren (ntfy.sh oder eigener Server) | `{"topic":"sendseal-k7Qp2x…","priority":4}` (optional `"server"`, `"token"`) |
 | Signal | eigene signal-cli-rest-api mit eigener Rufnummer (siehe unten) | `{"apiUrl":"https://signal.example.com","number":"+49151…","recipients":["+49170…"]}` |
 
-**E-Mail über einen eigenen Mailserver (SMTP, optional):** Standard bleibt Cloudflare Email Routing (keine Zugangsdaten, keine Abhängigkeit). Wer trotzdem über das eigene Postfach senden will, z. B. an Empfänger, die nicht in Email Routing bestätigt sind, legt einen Kanal „E-Mail (SMTP)“ an:
+**E-Mail über einen eigenen Mailserver (SMTP, optional):** Standard bleibt der Cloudflare Email Service (keine Zugangsdaten, keine Abhängigkeit). Wer trotzdem über das eigene Postfach senden will, z. B. an Empfänger, die nicht in Email Routing bestätigt sind, legt einen Kanal „E-Mail (SMTP)“ an:
 
 - `security`: `starttls` (Port 587, Standard) oder `tls` (Port 465). Unverschlüsselt geht nicht, Port 25 sperrt Cloudflare für ausgehende Verbindungen.
 - Am besten ein **App-Passwort** nur für SendSeal anlegen. Zugangsdaten werden wie jede Kanal-Konfiguration mit `SECRETS_KEY` verschlüsselt gespeichert und nie wieder angezeigt.
@@ -254,7 +257,7 @@ pnpm --silent cli help
 2. Die API **nur per HTTPS und mit Zugangsschutz** erreichbar machen, sonst kann jeder über sie Nachrichten verschicken. Am einfachsten: Cloudflare Tunnel und eine Access-Anwendung mit **Service Token**. Client-ID und Secret kommen in den Kanal (`accessClientId`, `accessClientSecret`). Alternativ ein Reverse-Proxy, der ein Bearer-Token prüft (`token`).
 3. Im Kanal die Rufnummer der Brücke (`number`) und die Empfänger eintragen: Rufnummern im Format `+49…` oder Gruppen-IDs (`group.…`, liefert `GET /v1/groups/<nummer>` der Brücke).
 
-**Mehrere Empfänger und CC** (E-Mail und SMTP): `to` und `cc` nehmen bis zu 10 Adressen, als Liste oder mit Komma getrennt. Alle stehen sichtbar im Kopf der Mail. Über Email Routing geht die Nachricht an jede Adresse einzeln, also muss jede bestätigt sein. Klappt es nur bei einem Teil, wird nicht wiederholt (sonst bekämen die anderen sie doppelt), der Fehler heißt dann `email_partial`. Bei SMTP lehnt der Server die ganze Nachricht ab, sobald er einen Empfänger nicht annimmt.
+**Mehrere Empfänger und CC** (E-Mail und SMTP): `to` und `cc` nehmen bis zu 10 Adressen, als Liste oder mit Komma getrennt. Alle stehen sichtbar im Kopf der Mail. Über Cloudflare geht die Nachricht an jede Adresse einzeln, also muss jede bestätigt sein. Klappt es nur bei einem Teil, wird nicht wiederholt (sonst bekämen die anderen sie doppelt), der Fehler heißt dann `email_partial`. Bei SMTP lehnt der Server die ganze Nachricht ab, sobald er einen Empfänger nicht annimmt.
 
 Ein Kanal kann mehreren Formularen zugeordnet werden. Ein Formular kann an mehrere Kanäle gehen. Mit `route:add … --fallback <KANAL_ID>` springt ein Ersatzkanal ein, wenn die Zustellung fehlschlägt.
 

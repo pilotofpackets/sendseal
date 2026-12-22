@@ -1,6 +1,6 @@
 /**
- * Kanal „E-Mail (SMTP)“: Versand über einen eigenen Mailserver statt über Cloudflare Email Routing.
- * Optional und nicht Standard (docs/konzept.md). Vorteil: beliebige Empfänger ohne Bestätigung in Email Routing,
+ * Kanal „E-Mail (SMTP)“: Versand über einen eigenen Mailserver statt über Cloudflare.
+ * Optional und nicht Standard (docs/konzept.md). Vorteil: beliebige Empfänger ohne Bestätigung in Cloudflare,
  * eigener Absender. Zugangsdaten liegen wie alle Kanal-Konfigurationen verschlüsselt in D1.
  *
  * Nur verschlüsselte Verbindungen (TLS auf 465 oder STARTTLS auf 587); „none“ nur lokal zum Testen.

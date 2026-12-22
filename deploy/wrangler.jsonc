@@ -11,7 +11,7 @@
   "main": "placeholder.js",
   "compatibility_date": "2026-12-15",
   "vars": {
-    // Absender der E-Mails, auf der (Sub-)Domain mit Cloudflare Email Routing, z. B. formular@forms.example.de
+    // Absender der E-Mails, auf der (Sub-)Domain aus Cloudflare Email Sending, z. B. formular@forms.example.de
     "MAIL_FROM": "",
     // E-Mail des ersten Admins (Anmeldung im Dashboard über Cloudflare Access)
     "BOOTSTRAP_ADMIN_EMAIL": "",

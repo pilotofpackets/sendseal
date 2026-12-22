@@ -56,8 +56,8 @@ migrations_dir = "../../prj-miscs/database/migrations"
 [[kv_namespaces]]
 binding = "FORMS_CACHE"
 
-# E-Mail über Cloudflare Email Routing. Voraussetzung: Email Routing ist auf der Domain
-# von MAIL_FROM aktiv und die Ziel-Adresse ist dort als „Destination Address" bestätigt.
+# E-Mail über den Cloudflare Email Service. Voraussetzung: Die Domain von MAIL_FROM ist in Email Sending
+# eingerichtet und die Ziel-Adresse als „Destination Address" bestätigt.
 [[send_email]]
 name = "MAILER"
 

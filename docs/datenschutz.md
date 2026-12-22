@@ -63,7 +63,7 @@ Nur die Kanäle übernehmen, die tatsächlich verbunden sind.
 
 | Kanal | Text |
 |---|---|
-| E-Mail (Email Routing) | > per E-Mail über Cloudflare Email Routing an unser Postfach bei [Anbieter des Postfachs]. |
+| E-Mail (Cloudflare) | > per E-Mail über den Cloudflare Email Service an unser Postfach bei [Anbieter des Postfachs]. |
 | E-Mail (SMTP) | > per E-Mail über den Mailserver von [Anbieter, Sitz] an unser Postfach. |
 | Telegram | > als Nachricht im Messenger Telegram (Telegram FZ-LLC, Dubai, Vereinigte Arabische Emirate). Für die VAE liegt kein Angemessenheitsbeschluss der EU vor. |
 | Slack | > in den Chat-Dienst Slack (Slack Technologies, LLC bzw. Salesforce; für Kunden in der EU: Slack Technologies Limited, Dublin, Irland). |

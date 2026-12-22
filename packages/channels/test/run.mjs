@@ -172,7 +172,7 @@ t("SMTP: mehrere Empfänger und Cc – ein RCPT pro Adresse, Kopfzeilen To/Cc", 
   assert.match(s.state.data, /^Cc: <c@example\.com>$/m);
 });
 
-t("E-Mail (Email Routing): jeder Empfänger einzeln, teilweise zugestellt ohne Retry", async () => {
+t("E-Mail (Cloudflare): jeder Empfänger einzeln, teilweise zugestellt ohne Retry", async () => {
   const sub = { id: "sub_4", formId: "f", formName: "Kontakt", fields: { name: "Erika" }, subject: null, replyTo: null, envelope: null, meta: { receivedAt: "2026-12-20T10:00:00Z", origin: null, country: null } };
   const cfg = emailAdapter.parseConfig({ to: ["a@example.com", "b@example.com"], cc: "c@example.com" });
   assert.deepEqual(emailAdapter.parseConfig({ to: "alt@example.com" }), { to: ["alt@example.com"] }, "alte Konfiguration mit einer Adresse");
@@ -185,6 +185,26 @@ t("E-Mail (Email Routing): jeder Empfänger einzeln, teilweise zugestellt ohne R
   assert.deepEqual(partial, { ok: false, retryable: false, error: "email_partial" });
   const none = await emailAdapter.send(sub, cfg, { fetch, timeoutMs: 1000, mailFrom: "f@example.com", sendRawEmail: async () => { throw new Error("temporarily unavailable"); } });
   assert.deepEqual(none, { ok: false, retryable: true, error: "email_send_failed" });
+});
+
+t("E-Mail (Cloudflare): Fehlercodes des Email Service werden eingeordnet", async () => {
+  const sub = { id: "sub_5", formId: "f", formName: "Kontakt", fields: { name: "Erika" }, subject: null, replyTo: null, envelope: null, meta: { receivedAt: "2026-12-20T10:00:00Z", origin: null, country: null } };
+  const cfg = emailAdapter.parseConfig({ to: "a@example.com" });
+  const fail = (err) => emailAdapter.send(sub, cfg, { fetch, timeoutMs: 1000, mailFrom: "f@example.com", sendRawEmail: async () => { throw err; } });
+  const coded = (code, message = "x") => Object.assign(new Error(message), { code });
+  for (const [err, error, retryable] of [
+    [coded("E_SENDER_DOMAIN_NOT_CONFIGURED"), "email_sender_domain", false],
+    [coded("E_SENDER_DOMAIN_NOT_AVAILABLE"), "email_sender_domain", false],
+    [new Error("E_SENDER_NOT_VERIFIED: sender address not allowed"), "email_sender_domain", false],
+    [coded("E_RECIPIENT_PLAN_RESTRICTED"), "email_recipient_unverified", false],
+    [coded("E_RECIPIENT_NOT_ALLOWED"), "email_recipient_unverified", false],
+    [coded("E_RECIPIENT_SUPPRESSED"), "email_recipient_suppressed", false],
+    [coded("E_CONTENT_TOO_LARGE"), "email_send_failed", false],
+    [coded("E_EMAIL_SENDING_NOT_READY"), "email_send_failed", true],
+    [coded("E_RATE_LIMIT_EXCEEDED"), "email_send_failed", true],
+    [coded("E_DELIVERY_FAILED", "destination not reachable"), "email_send_failed", true],
+    [new Error("destination address not verified"), "email_send_failed", false],
+  ]) assert.deepEqual(await fail(err), { ok: false, retryable, error }, String(err.code ?? err.message));
 });
 
 // ---- ntfy und Signal ----
